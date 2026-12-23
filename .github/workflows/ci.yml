@@ -28,7 +28,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
-      - run: cargo build --target wasm32v1-none --release -p keel-guard -p demo-vault
+      - uses: stellar/stellar-cli@v30.0.1
+      - run: stellar contract build
 
   publisher:
     name: Publisher (typecheck, test, dry run)
