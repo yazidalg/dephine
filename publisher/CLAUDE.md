@@ -9,5 +9,8 @@ TypeScript, Node 22.12+, ESM, run with `tsx`. Tests with `node:test`.
   because that is what judges run.
 - In production it runs on a schedule (see `ops/README.md`) until the hackathon
   winners are announced: an expired band makes every verdict `Unevaluated`.
-- Submitting (`TODO owner B`) uses `@stellar/stellar-sdk` 17.4.0 with
-  `PUBLISHER_SECRET` from `.env`. Each tx hash is appended to `docs/DEPLOYMENTS.md`.
+- `src/submit.ts` submits `publish_band` with `@stellar/stellar-sdk` 17.4.0
+  (`contract.Client` built from the deployed guard's spec), signed with
+  `PUBLISHER_SECRET` from the repo-root `.env`. Only `--source keel` is submitted,
+  never the fixture. Each tx hash is appended to `docs/DEPLOYMENTS.md`; any asset
+  not published makes the run exit non-zero.

@@ -36,3 +36,24 @@ export function toBandRecord(
     methodologyVersion,
   };
 }
+
+/** `BandRecord` as the guard's contract spec names its fields (snake_case). */
+export interface ContractBandRecord {
+  band: number;
+  confidence: number;
+  max_safe_usd: bigint;
+  source_ledger: number;
+  valid_until: bigint;
+  methodology_version: string;
+}
+
+export function toContractRecord(r: BandRecord): ContractBandRecord {
+  return {
+    band: r.band,
+    confidence: r.confidence,
+    max_safe_usd: r.maxSafeUsd,
+    source_ledger: r.sourceLedger,
+    valid_until: r.validUntil,
+    methodology_version: r.methodologyVersion,
+  };
+}
