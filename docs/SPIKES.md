@@ -103,7 +103,7 @@ data_ids were found from `FeedUpdated` events of the cache contract (last 3000 l
 | RedStone | 11425586000000 | ~7 min |
 | Chainlink | 11410365010886 | ~5 min |
 
-Median 11425586000000. Max spread (Reflector vs Chainlink) is about 18 bps.
+Median 11425586000000. Max spread (Reflector vs Chainlink) is 17.9 bps, 17 after `math::spread_bps` truncates.
 
 ## Blend oracle interface (for D-6)
 
@@ -131,3 +131,55 @@ wrapper as roadmap only. Decision to record as D-6.
    (`Stellar(Address) | Other(Symbol)`). Without touching the frozen interface, the
    adapter can keep a guard-side map `Symbol -> data_id` set by the admin.
 4. **RedStone timestamps are milliseconds**: divide by 1000 before the freshness check.
+
+## Scenario 3 candidates (day 3, for D-7)
+
+Keel snapshot: `GET https://api.keels.app/v1/assets?limit=200` on 2026-12-23T01:58Z
+(`fixtures/bands.json`, 85 assets, methodology `1.0.8-draft`). Each Keel asset was
+turned into its **mainnet** SAC id with `@stellar/stellar-sdk` 17.4.0
+`Asset.contractId(Networks.PUBLIC)` (the method checks out: it gives
+`CAS3J7GY…OWMA` for XLM and `CCW67TSZ…MI75` for USDC). Then each id was compared with
+the 9 Reflector DEX feed addresses above.
+
+Result: **0 of 9 match.** No asset in the DEX feed is monitored by Keel, so a
+single-oracle scenario 3 would end in `BandMissing`/`TooFewOracles`, never `Reject`.
+
+Keel assets whose ticker the testnet oracles do price (Reflector CEX `Other(..)`;
+RedStone and Chainlink BTC/ETH confirmed in the sections above):
+
+| Keel asset | Band | Confidence | maxSafeCollateral (USDC) | Keel ledger | Flags |
+|---|---|---|---|---|---|
+| `BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM` | CRITICAL | full | 250.3361646073046872176579 | 66139913 | MANIPULATION_CHEAP, MANIPULATION_RATIO_LOW, HOLDER_CONCENTRATION_EXTREME, THIN_DEPTH_5PCT, HOLDER_CONCENTRATION_HIGH |
+| `ETH:GBFXOHVAS43OIWNIO7XLRJAHT3BICFEIKOJLZVXNT572MISM4CMGSOCC` | CRITICAL | full | 39.46081814697957895801013657571381703597641194352 | 66139914 | ZERO_DEPTH_2PCT, MANIPULATION_CHEAP, MANIPULATION_RATIO_LOW, SPREAD_EXTREME, HOLDER_CONCENTRATION_EXTREME, THIN_DEPTH_5PCT, HOLDER_CONCENTRATION_HIGH |
+| `XRP:GBXRPL45NPHCVMFFAYZVUVFFVKSIZ362ZXFP7I2ETNQ3QKZMFLPRDTD5` | CRITICAL | full | 387.853325019311228958680975 | 66139926 | MANIPULATION_CHEAP, MANIPULATION_RATIO_LOW, HOLDER_CONCENTRATION_EXTREME, THIN_DEPTH_5PCT, HOLDER_CONCENTRATION_HIGH |
+| `XLM` native | LOW | **partial** | 72599.8627243998202636060705927337301356643910035445155 | 66139925 | none |
+
+Finding that changes the plan: XLM is `partial`, so under the provisional D-1 policy
+scenario 1 gives `Reduce`, not `Ok` (see D-1 in DECISIONS.md).
+
+## Day 3 live reads (23 Dec 2026, Stellar CLI 30.0.1)
+
+Keel `curl -s https://api.keels.app/v1/health`, called twice:
+
+| Call | `latestScanAt` | `latestScanLedgerSeq` | `assetsMonitored` | `methodologyVersion` | `buildRevision` |
+|---|---|---|---|---|---|
+| 1 | 2026-12-23T01:42:48.333228Z | 66139730 | 85 | 1.0.8-draft | 974891110aaaec2b5e7e571adbb9d6b661cad99c |
+| 2 | 2026-12-23T01:57:25.275615Z | 66139910 | 85 | 1.0.8-draft | 974891110aaaec2b5e7e571adbb9d6b661cad99c |
+
+BTC on the three testnet oracles, `stellar contract invoke --send=no`, at unix
+1797991513:
+
+| Oracle | Call | Result | Age |
+|---|---|---|---|
+| Reflector CEX | `lastprice --asset '{"Other":"BTC"}'` | `{price: 4716771215273753606, timestamp: 1797991200}` | 313 s |
+| RedStone | `read_price_data_for_feed --feed_id BTC` | `{package_timestamp: 1797991470000, price: 4692712811640, write_timestamp: 1797991477000}` | 43 s |
+| Chainlink | `latest_round --data_id 01a0b4d9…0000 --decimals 14` | `{answer: 4692818455817320000, round_id: 2682, timestamp: 1797991469}` | 44 s |
+
+Spread (14 dp): (4716771215273753606 - 4692712811640000000) * 10000 / 4692818455817320000 = 51 bps.
+Compare with the spike, when RedStone and Chainlink BTC were about 2100 s old.
+
+`read_price_data_for_feed --feed_id EURC` on RedStone: `Error(Context, InvalidAction)`
+(feed id not known).
+
+`stellar contract id asset --asset BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM --network testnet`
+gives `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK`.
