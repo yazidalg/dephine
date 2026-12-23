@@ -1,0 +1,18 @@
+[package]
+name = "mock-oracle"
+description = "TEST-ONLY SEP-40 oracle for unit tests. Never deployed to any network."
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+keel-guard-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

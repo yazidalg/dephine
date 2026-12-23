@@ -1,0 +1,8 @@
+# Replace the handles with your GitHub usernames.
+*                         @PERSON_B_HANDLE
+/contracts/               @PERSON_A_HANDLE
+/docs/DECISIONS.md        @PERSON_A_HANDLE @PERSON_B_HANDLE
+# Frozen interface: both owners review.
+/docs/INTERFACE.md        @PERSON_A_HANDLE @PERSON_B_HANDLE
+/contracts/types/         @PERSON_A_HANDLE @PERSON_B_HANDLE
+/publisher/src/types.ts   @PERSON_A_HANDLE @PERSON_B_HANDLE

@@ -1,0 +1,38 @@
+import { BAND, CONFIDENCE, type BandRecord, type KeelAssetSummary } from "./types.ts";
+
+const SCALE_DECIMALS = 7;
+
+/**
+ * Exact decimal string -> bigint with 7 decimals. Truncates extra digits toward
+ * zero, which can only make the safe amount SMALLER (the safe direction).
+ */
+export function decimalTo7(value: string): bigint {
+  if (!/^\d+(\.\d+)?$/.test(value)) throw new Error(`not a non-negative decimal: ${value}`);
+  const [whole = "0", frac = ""] = value.split(".");
+  const fracPadded = (frac + "0".repeat(SCALE_DECIMALS)).slice(0, SCALE_DECIMALS);
+  return BigInt(whole) * 10n ** BigInt(SCALE_DECIMALS) + BigInt(fracPadded);
+}
+
+export function keelAssetKey(s: KeelAssetSummary): string {
+  return s.asset.type === "native" ? "XLM:native" : `${s.asset.code}:${s.asset.issuer}`;
+}
+
+/**
+ * A null maxSafeCollateral publishes as 0: the guard then caps every amount at
+ * nothing, which is the safe reading of "Keel could not compute a safe size".
+ */
+export function toBandRecord(
+  s: KeelAssetSummary,
+  methodologyVersion: string,
+  nowSecs: bigint,
+  ttlSecs: bigint,
+): BandRecord {
+  return {
+    band: BAND[s.band],
+    confidence: CONFIDENCE[s.bandConfidence],
+    maxSafeUsd: s.maxSafeCollateral === null ? 0n : decimalTo7(s.maxSafeCollateral),
+    sourceLedger: s.ledgerSeq,
+    validUntil: nowSecs + ttlSecs,
+    methodologyVersion,
+  };
+}

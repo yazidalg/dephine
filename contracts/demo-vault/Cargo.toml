@@ -1,0 +1,19 @@
+[package]
+name = "demo-vault"
+description = "Demo lending vault: asks Keel Guard before accepting collateral, moves real SAC tokens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+keel-guard-types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+keel-guard = { path = "../guard" }
+mock-oracle = { path = "../mock-oracle" }

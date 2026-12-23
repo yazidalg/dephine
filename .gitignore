@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+contracts/target/
+publisher/node_modules/
+web/node_modules/
+.stellar/
+*.log
+.DS_Store
+**/test_snapshots/

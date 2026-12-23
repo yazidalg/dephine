@@ -1,0 +1,14 @@
+{
+  "_note": "PLACEHOLDER values for wiring only. Owner B replaces them on day 5 with a real Keel /v1/assets snapshot and records its ledgerSeq and date in fixtures/README.md.",
+  "methodologyVersion": "1.0.8-draft",
+  "items": [
+    {
+      "asset": { "code": "XLM", "type": "native", "issuer": null },
+      "quote": { "code": "USDC", "type": "credit_alphanum4", "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
+      "band": "LOW",
+      "bandConfidence": "full",
+      "maxSafeCollateral": "1000000.0000000",
+      "ledgerSeq": 0
+    }
+  ]
+}
