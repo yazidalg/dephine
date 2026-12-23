@@ -103,7 +103,7 @@ data_ids were found from `FeedUpdated` events of the cache contract (last 3000 l
 | RedStone | 11425586000000 | ~7 min |
 | Chainlink | 11410365010886 | ~5 min |
 
-Median 11425586000000. Max spread (Reflector vs Chainlink) is about 18 bps.
+Median 11425586000000. Max spread (Reflector vs Chainlink) is 17.9 bps, 17 after `math::spread_bps` truncates.
 
 ## Blend oracle interface (for D-6)
 
@@ -156,3 +156,30 @@ RedStone and Chainlink BTC/ETH confirmed in the sections above):
 
 Finding that changes the plan: XLM is `partial`, so under the provisional D-1 policy
 scenario 1 gives `Reduce`, not `Ok` (see D-1 in DECISIONS.md).
+
+## Day 3 live reads (23 Dec 2026, Stellar CLI 30.0.1)
+
+Keel `curl -s https://api.keels.app/v1/health`, called twice:
+
+| Call | `latestScanAt` | `latestScanLedgerSeq` | `assetsMonitored` | `methodologyVersion` | `buildRevision` |
+|---|---|---|---|---|---|
+| 1 | 2026-12-23T01:42:48.333228Z | 66139730 | 85 | 1.0.8-draft | 974891110aaaec2b5e7e571adbb9d6b661cad99c |
+| 2 | 2026-12-23T01:57:25.275615Z | 66139910 | 85 | 1.0.8-draft | 974891110aaaec2b5e7e571adbb9d6b661cad99c |
+
+BTC on the three testnet oracles, `stellar contract invoke --send=no`, at unix
+1797991513:
+
+| Oracle | Call | Result | Age |
+|---|---|---|---|
+| Reflector CEX | `lastprice --asset '{"Other":"BTC"}'` | `{price: 4716771215273753606, timestamp: 1797991200}` | 313 s |
+| RedStone | `read_price_data_for_feed --feed_id BTC` | `{package_timestamp: 1797991470000, price: 4692712811640, write_timestamp: 1797991477000}` | 43 s |
+| Chainlink | `latest_round --data_id 01a0b4d9…0000 --decimals 14` | `{answer: 4692818455817320000, round_id: 2682, timestamp: 1797991469}` | 44 s |
+
+Spread (14 dp): (4716771215273753606 - 4692712811640000000) * 10000 / 4692818455817320000 = 51 bps.
+Compare with the spike, when RedStone and Chainlink BTC were about 2100 s old.
+
+`read_price_data_for_feed --feed_id EURC` on RedStone: `Error(Context, InvalidAction)`
+(feed id not known).
+
+`stellar contract id asset --asset BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM --network testnet`
+gives `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK`.
