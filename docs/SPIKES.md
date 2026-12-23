@@ -131,3 +131,28 @@ wrapper as roadmap only. Decision to record as D-6.
    (`Stellar(Address) | Other(Symbol)`). Without touching the frozen interface, the
    adapter can keep a guard-side map `Symbol -> data_id` set by the admin.
 4. **RedStone timestamps are milliseconds**: divide by 1000 before the freshness check.
+
+## Scenario 3 candidates (day 3, for D-7)
+
+Keel snapshot: `GET https://api.keels.app/v1/assets?limit=200` on 2026-12-23T01:58Z
+(`fixtures/bands.json`, 85 assets, methodology `1.0.8-draft`). Each Keel asset was
+turned into its **mainnet** SAC id with `@stellar/stellar-sdk` 17.4.0
+`Asset.contractId(Networks.PUBLIC)` (the method checks out: it gives
+`CAS3J7GY…OWMA` for XLM and `CCW67TSZ…MI75` for USDC). Then each id was compared with
+the 9 Reflector DEX feed addresses above.
+
+Result: **0 of 9 match.** No asset in the DEX feed is monitored by Keel, so a
+single-oracle scenario 3 would end in `BandMissing`/`TooFewOracles`, never `Reject`.
+
+Keel assets whose ticker the testnet oracles do price (Reflector CEX `Other(..)`;
+RedStone and Chainlink BTC/ETH confirmed in the sections above):
+
+| Keel asset | Band | Confidence | maxSafeCollateral (USDC) | Keel ledger | Flags |
+|---|---|---|---|---|---|
+| `BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM` | CRITICAL | full | 250.3361646073046872176579 | 66139913 | MANIPULATION_CHEAP, MANIPULATION_RATIO_LOW, HOLDER_CONCENTRATION_EXTREME, THIN_DEPTH_5PCT, HOLDER_CONCENTRATION_HIGH |
+| `ETH:GBFXOHVAS43OIWNIO7XLRJAHT3BICFEIKOJLZVXNT572MISM4CMGSOCC` | CRITICAL | full | 39.46081814697957895801013657571381703597641194352 | 66139914 | ZERO_DEPTH_2PCT, MANIPULATION_CHEAP, MANIPULATION_RATIO_LOW, SPREAD_EXTREME, HOLDER_CONCENTRATION_EXTREME, THIN_DEPTH_5PCT, HOLDER_CONCENTRATION_HIGH |
+| `XRP:GBXRPL45NPHCVMFFAYZVUVFFVKSIZ362ZXFP7I2ETNQ3QKZMFLPRDTD5` | CRITICAL | full | 387.853325019311228958680975 | 66139926 | MANIPULATION_CHEAP, MANIPULATION_RATIO_LOW, HOLDER_CONCENTRATION_EXTREME, THIN_DEPTH_5PCT, HOLDER_CONCENTRATION_HIGH |
+| `XLM` native | LOW | **partial** | 72599.8627243998202636060705927337301356643910035445155 | 66139925 | none |
+
+Finding that changes the plan: XLM is `partial`, so under the provisional D-1 policy
+scenario 1 gives `Reduce`, not `Ok` (see D-1 in DECISIONS.md).
