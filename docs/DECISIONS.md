@@ -5,14 +5,14 @@ carries the PROVISIONAL value below, and the README says so.
 
 | ID | Question | Provisional | Status |
 |---|---|---|---|
-| D-1 | Band to verdict: what do LOW, MEDIUM, HIGH, CRITICAL map to? | LOW/MEDIUM: cap at max safe. HIGH/CRITICAL: Reject. | PROPOSED, see below |
-| D-2 | Minimum fresh oracles for a price | 2 of the configured sources | PROPOSED, see below |
-| D-3 | Unit of `maxSafeCollateral` and how it compares to `value_usd` | USDC treated as USD, 7 decimals | PROPOSED, see below |
-| D-4 | Default `max_age_secs` and `max_dev_bps` per asset | 300 s, 200 bps | PROPOSED, see below |
-| D-5 | Band TTL (`valid_until`) set by the publisher | 3600 s, publisher every 15 min | PROPOSED, see below |
-| D-6 | Is the guard a drop-in oracle wrapper for Blend, or a separate call? | separate call | PROPOSED, see below |
-| D-7 | Which real asset is scenario 3 (Keel HIGH/CRITICAL and priced by a real oracle)? | none yet. Fallback: a MEDIUM asset with a small max safe, shown as `Reduce` | PROPOSED, see below |
-| D-8 | Also deploy to mainnet? | testnet only | OPEN, day 8 |
+| D-1 | Band to verdict: what do LOW, MEDIUM, HIGH, CRITICAL map to? | LOW/MEDIUM: cap at max safe. HIGH/CRITICAL: Reject. | DECIDED (2026-12-23, Al) |
+| D-2 | Minimum fresh oracles for a price | 2 of the configured sources | DECIDED (2026-12-23, Al) |
+| D-3 | Unit of `maxSafeCollateral` and how it compares to `value_usd` | USDC treated as USD, 7 decimals | DECIDED (2026-12-23, Al) |
+| D-4 | Default `max_age_secs` and `max_dev_bps` per asset | 300 s, 200 bps | DECIDED (2026-12-23, Al) |
+| D-5 | Band TTL (`valid_until`) set by the publisher | 3600 s, publisher every 15 min | DECIDED (2026-12-23, Al) |
+| D-6 | Is the guard a drop-in oracle wrapper for Blend, or a separate call? | separate call | DECIDED (2026-12-23, Al) |
+| D-7 | Which real asset is scenario 3 (Keel HIGH/CRITICAL and priced by a real oracle)? | none yet. Fallback: a MEDIUM asset with a small max safe, shown as `Reduce` | DECIDED (2026-12-23, Al) |
+| D-8 | Also deploy to mainnet? | testnet only, why: testnet is enough to deploy the apps | DECIDED (2026-12-23, Al) |
 
 Template for closing one:
 
@@ -23,6 +23,116 @@ Decision:
 Why:
 Rejected alternative and why:
 ```
+
+## Recommended decisions (draft by Claude, 23 Dec 2026)
+
+Each block below is the closing template filled with the recommendation. To adopt
+one, Al replaces `RECOMMENDED, awaiting Al` with `DECIDED (date, Al)`, edits anything
+that should differ, and updates the status table. Evidence for every figure is in the
+Proposals section further down and in `docs/SPIKES.md`. Decide D-4 and D-7 together:
+D-7 only works with the D-4 values below.
+
+## D-1: band to verdict
+Status: DECIDED (2026-12-23, Al)
+Decision: keep the provisional policy. LOW and MEDIUM: `Ok` up to `max_safe_usd`,
+`Reduce` with `cap_amount = max_safe_usd / price` above it. `Partial` confidence
+gives at best `Reduce`. HIGH and CRITICAL: `Reject`. Scenario 1 in `docs/PLAN.md`
+and the README becomes "XLM, size under the real cap: `Reduce`, the vault accepts
+the whole deposit"; `Ok` with `Full` confidence stays shown in the unit test
+`scenario_1_position_within_max_safe_is_ok`, labelled as a unit test.
+Why: Keel rates XLM `LOW` with `partial` confidence today. Partial confidence is
+uncertainty, and rule I-2 says uncertainty never gives `Ok`. The demo still shows a
+real deposit accepted. If Keel's XLM row turns `full`, scenario 1 gives `Ok` with no
+code change.
+Rejected alternative and why: let `Partial` only lower the cap and return `Ok` under
+it. It produces `Ok` under uncertainty, which breaks I-2.
+
+## D-2: minimum fresh oracles
+Status: DECIDED (2026-12-23, Al)
+Decision: `MIN_FRESH_ORACLES = 2`, the same for every asset. No code change.
+Why: agreement between oracles is the first check the guard promises, and a single
+price cannot agree with anything. Both demo assets (XLM, and BTC from D-7) have three
+independent testnet sources.
+Rejected alternative and why: a per-asset minimum. It changes the frozen interface
+(a new `AssetConfig` field or a new admin entrypoint) and allows single-oracle
+verdicts, for a case the demo no longer needs.
+
+## D-3: unit of `maxSafeCollateral`
+Status: DECIDED (2026-12-23, Al)
+Decision: treat Keel's `maxSafeCollateral` as USD with 7 decimals (USDC = USD),
+truncated by `decimalTo7`. The publisher skips any row whose quote is not
+`USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN` and publishes 99 % of
+the value (a 1 % haircut). Precondition: Al confirms in Keel methodology
+`08-collateral.md` that the field is a value in quote units, not an amount of the
+asset. If it is an amount, this decision is void and must be redone.
+Why: all 85 snapshot rows are quoted in that USDC. Reading 0.99979 USD as 1 USD
+overstates the cap by about 2 bps (the unsafe direction); the haircut more than
+covers that. All of it lives in the publisher (lane B), with no contract or
+interface change.
+Rejected alternative and why: convert USDC to USD on chain with a USDC price feed.
+It adds a second oracle read to every `check` to fix a 2 bps difference.
+
+## D-4: `max_age_secs` and `max_dev_bps`
+Status: DECIDED (2026-12-23, Al)
+Decision: values per asset, passed to `set_asset`. XLM: `max_age_secs` 3600,
+`max_dev_bps` 100. BTC (D-7): `max_age_secs` 3600, `max_dev_bps` 200. Other assets
+added later start from 3600 s / 200 bps and are tightened with observed data. No code
+change: `scripts/deploy.sh` carries the values.
+Why: RedStone updates on deviation, not on a clock. Its answers were 430 s old for
+XLM and about 2100 s for BTC at the day 1 spike, so 300 s would often leave too few
+oracles and give `Unevaluated`. The XLM spread was 17.9 bps, so 100 bps is still
+generous. The BTC spread was 51 bps on day 3, with Reflector as the outlier. 200 bps
+keeps scenario 3 a `Reject` for depth (`BandCritical`), not for `OracleDeviation`.
+Accepted cost: with one `max_age_secs` per asset, a Reflector feed that stopped up to
+an hour ago still counts. The median of three and the spread check still apply.
+Rejected alternative and why: 300 s / 200 bps for every asset. It turns RedStone's
+normal update pattern into frequent `Unevaluated` verdicts.
+
+## D-5: band TTL
+Status: DECIDED (2026-12-23, Al)
+Decision: the publisher sets `valid_until = now + 3600` and runs every 15 minutes
+(`BAND_TTL_SECS=3600`, cron `*/15`). No code change.
+Why: Keel rescans at least every 15 minutes, so the band is never staler than Keel
+itself by much. Up to 3 missed runs are tolerated before verdicts become
+`Unevaluated`, and the status page can alert well before expiry.
+Rejected alternative and why: TTL 900 s. One late cron run would turn every verdict
+into `Unevaluated`, possibly during judging.
+
+## D-6: Blend wrapper or separate call
+Status: DECIDED (2026-12-23, Al)
+Decision: the guard is a separate `check()` call that the integrator makes on the
+collateral-increase path only (deposit, new borrow), as demo-vault does. A Blend
+oracle wrapper is roadmap only.
+Why: the Blend pool unwraps `lastprice` and panics on `None`. A wrapper that hides a
+price on a bad verdict would make every pool action that needs that price panic,
+liquidations included. That contradicts INTERFACE.md section 4.
+Rejected alternative and why: a drop-in SEP-40 wrapper. It blocks liquidations
+exactly when the pool must act.
+
+## D-7: scenario 3 asset
+Status: DECIDED (2026-12-23, Al)
+Decision: scenario 3 is `BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM`,
+guard asset `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK` (its testnet SAC
+id). Oracles: Reflector CEX `Other("BTC")`, RedStone `"BTC"`, and Chainlink BTC/USD
+data_id `01a0b4d920000332000000000000000000000000000000000000000000000000`, with the
+D-4 BTC values. Expected verdict: `Reject` with `BandCritical`, 3 oracles. The README
+states that the oracles price BTC in general, not this token's peg, and that this is
+the risk the depth check exists for.
+Why: Keel rates it `CRITICAL` with `full` confidence, flagging `THIN_DEPTH_5PCT`,
+`MANIPULATION_CHEAP` and `HOLDER_CONCENTRATION_EXTREME`. Three oracles agree on the
+price, yet this token has almost no market, which is exactly the case the guard
+exists to catch. None of the 9 Reflector DEX feed assets is monitored by Keel, so
+the single-oracle route cannot show `Reject` at all.
+Rejected alternative and why: a Reflector DEX feed token with one oracle. It ends in
+`Unevaluated` (no Keel band, too few oracles), never `Reject`.
+
+## Related, not RED zone (recommended, Al to approve)
+
+- A price dated in the future counts as stale (`check()` step 1, `lib.rs:136`).
+  The ignored test `future_timestamp_is_not_fresh` already states the expected result.
+- `math::spread_bps` rounds up, so 17.9 bps does not pass a 17 bps limit.
+
+Both make the guard stricter and change no interface.
 
 ## Proposals (23 Dec 2026, drafted by Claude for Al)
 
