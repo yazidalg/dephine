@@ -50,3 +50,10 @@ Simulated `check(XLM, 10000000000)`: `{"cap_amount":"0","oracles_used":3,"price"
 
 Simulated `check(XLM, 10000000000)`: `{"cap_amount":"0","oracles_used":3,"price":"11325825000000","reasons":[4],"status":3,"value_usd":"1132582500"}`
 Simulated `check(BTC, 10000000)`: `{"cap_amount":"0","oracles_used":3,"price":"4721951332591337611","reasons":[4],"status":3,"value_usd":"472195133259"}`
+
+### 2026-12-23T12:24:20Z, publisher, source keel
+
+| Guard asset | Band | Confidence | max_safe_usd | Source ledger (mainnet) | Valid until | Tx |
+|---|---|---|---|---|---|---|
+| `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | 0 | 1 | 716711544535 | 66147305 | 1798032290 | 1ee5c882f527da37fd160d95af635c4e88b7dea565e44790d8a20de8daaa0da9 |
+| `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK` | 3 | 0 | 2493823015 | 66147292 | 1798032290 | cb615dfcc9817e3dcc2708ecfc0422d452eea606fa810a876938e9736b4e6630 |
