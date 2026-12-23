@@ -1,14 +1,2212 @@
 {
-  "_note": "PLACEHOLDER values for wiring only. Owner B replaces them on day 5 with a real Keel /v1/assets snapshot and records its ledgerSeq and date in fixtures/README.md.",
-  "methodologyVersion": "1.0.8-draft",
   "items": [
     {
-      "asset": { "code": "XLM", "type": "native", "issuer": null },
-      "quote": { "code": "USDC", "type": "credit_alphanum4", "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
+      "asset": {
+        "code": "1",
+        "type": "credit_alphanum4",
+        "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0002415294788706",
+      "priceSource": "pool",
+      "depth5PctBuySide": "0.0947949643932384641506360981",
+      "maxSafeCollateral": "0.097902537511282436639355900970473643810157766378",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139910
+    },
+    {
+      "asset": {
+        "code": "1x",
+        "type": "credit_alphanum4",
+        "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.000000004213571",
+      "priceSource": "pool",
+      "depth5PctBuySide": "0.006354820966821623009026888",
+      "maxSafeCollateral": "0.00656314501581388860855706731080789112449134071",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH",
+        "WASH_TRADE_SUSPECTED"
+      ],
+      "ledgerSeq": 66139910
+    },
+    {
+      "asset": {
+        "code": "4T",
+        "type": "credit_alphanum4",
+        "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.000003195432977",
+      "priceSource": "pool",
+      "depth5PctBuySide": "0.0000804038998376582057947657",
+      "maxSafeCollateral": "0.000083039704379816236827079473563105226581792298",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH",
+        "WASH_TRADE_SUSPECTED"
+      ],
+      "ledgerSeq": 66139911
+    },
+    {
+      "asset": {
+        "code": "ACT",
+        "type": "credit_alphanum4",
+        "issuer": "GAHHULDPDVGB5WS5PH7BCGLJ7ZHECDBIIMKB62UPVDUOCHNFL7HX3FS7"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0003526947562869",
+      "priceSource": "pool",
+      "depth5PctBuySide": "3.2689217234058835412919094642",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139911
+    },
+    {
+      "asset": {
+        "code": "AFR",
+        "type": "credit_alphanum4",
+        "issuer": "GBX6YI45VU7WNAAKA3RBFDR3I3UKNFHTJPQ5F6KOOKSGYIAM4TRQN54W"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0003224401011943",
+      "priceSource": "pool",
+      "depth5PctBuySide": "43.9257533777996965471820193398",
+      "maxSafeCollateral": "53.217637600007612153048225",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139911
+    },
+    {
+      "asset": {
+        "code": "AIus",
+        "type": "credit_alphanum4",
+        "issuer": "GDBYZGMIKX6AVEH53TH2MEXQVUPSWOMSDBTRNAEYTKSHYNBLQK3Z4QWU"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.00128540023283065",
+      "priceSource": "book",
+      "depth5PctBuySide": "0",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139911
+    },
+    {
+      "asset": {
+        "code": "AIXDOGEX",
+        "type": "credit_alphanum12",
+        "issuer": "GDQ3MN2EOI46K5CM5I3IONKRMPC2KVEAI5ZIWZ4F4RUJC4IJNHPBJUJL"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000126131055892",
+      "priceSource": "pool",
+      "depth5PctBuySide": "3.0618611747502789621224973404",
+      "maxSafeCollateral": "3.162235256208504478073932058107143735391525598064",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139912
+    },
+    {
+      "asset": {
+        "code": "AMM",
+        "type": "credit_alphanum4",
+        "issuer": "GARQ7O5JPBD2DDVEFFZ2LVWH77BYSC7K7RMGI7W5GLRVSWPHZBNGBDOQ"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0009154416655143",
+      "priceSource": "pool",
+      "depth5PctBuySide": "29.356242798156143354689429225",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139912
+    },
+    {
+      "asset": {
+        "code": "AQUA",
+        "type": "credit_alphanum4",
+        "issuer": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0001870787800308",
+      "priceSource": "book",
+      "depth5PctBuySide": "7796.5547640264575633861130650429",
+      "maxSafeCollateral": "1803.145882442950724879491997224995718971703730671928",
+      "band": "HIGH",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_RATIO_LOW",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139912
+    },
+    {
+      "asset": {
+        "code": "AUDD",
+        "type": "credit_alphanum4",
+        "issuer": "GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.6731459377422655",
+      "priceSource": "book",
+      "depth5PctBuySide": "236.0328713346397327409735553301",
+      "maxSafeCollateral": "59.820703972304477125815775",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139912
+    },
+    {
+      "asset": {
+        "code": "BASH",
+        "type": "credit_alphanum4",
+        "issuer": "GBQ42A3K32ZFOKGB3JJCDXJW7LNAS3GEPQM7J43KYCR7OKVIUON7D65N"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000068560404887",
+      "priceSource": "pool",
+      "depth5PctBuySide": "53.4543478401917186566098259635",
+      "maxSafeCollateral": "55.206690862355459199516447169326742891429200775068",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139912
+    },
+    {
+      "asset": {
+        "code": "BEER",
+        "type": "credit_alphanum4",
+        "issuer": "GBL2VH6MT5QGTNQ7P725U2U6HI4MXEAKDCX3NO7OHAM2B6JNZSXLSHNN"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000019152201195",
+      "priceSource": "pool",
+      "depth5PctBuySide": "5.0927809549044595375293754551",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139913
+    },
+    {
+      "asset": {
+        "code": "BTC",
+        "type": "credit_alphanum4",
+        "issuer": "GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "47392.67751703296703295",
+      "priceSource": "book",
+      "depth5PctBuySide": "875.0720683051299604088684834758",
+      "maxSafeCollateral": "250.3361646073046872176579",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139913
+    },
+    {
+      "asset": {
+        "code": "BTCLN",
+        "type": "credit_alphanum12",
+        "issuer": "GDPKQ2TSNJOFSEE7XSUXPWRP27H6GFGLWD7JCHNEYYWQVGFA543EVBVT"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0004789946839573",
+      "priceSource": "book",
+      "depth5PctBuySide": "8.2439232625110649959853265696",
+      "maxSafeCollateral": "0.0045179750243713549075",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139913
+    },
+    {
+      "asset": {
+        "code": "Cleanshave",
+        "type": "credit_alphanum12",
+        "issuer": "GCTZJCIPAJQ5OTNL5MJGA6ETMG7A3GOKYYZUO6JJPWUZCJSSUYNVAISG"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000000355102098",
+      "priceSource": "pool",
+      "depth5PctBuySide": "2.1924517697622543155630843129",
+      "maxSafeCollateral": "2.264324829960450735751533766187617567215867848994",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139913
+    },
+    {
+      "asset": {
+        "code": "DicInu",
+        "type": "credit_alphanum12",
+        "issuer": "GDMNBJWZBNQFCDUDPTG4DFLLUT6WPTMALBNX63OIM2YP5RLULTCFCNEA"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000072744981315",
+      "priceSource": "pool",
+      "depth5PctBuySide": "9.813493783492799198062423322",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139913
+    },
+    {
+      "asset": {
+        "code": "eBTC",
+        "type": "credit_alphanum4",
+        "issuer": "GCEAHWRSUTM2T6ATHI7DFGLXV4COMFL4OGJLAELLJIE6S6AWBGUEEBTC"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000416153059977",
+      "priceSource": "pool",
+      "depth5PctBuySide": "0.0013116305692472201510102223",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH",
+        "WASH_TRADE_SUSPECTED"
+      ],
+      "ledgerSeq": 66139913
+    },
+    {
+      "asset": {
+        "code": "EMN",
+        "type": "credit_alphanum4",
+        "issuer": "GAKIOVTNEZUTBT7EZMGAIGNW536KS7JBPBBLEBN6ZPWKVGW45TDPV74I"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "105.4849580398448684",
+      "priceSource": "pool",
+      "depth5PctBuySide": "6.237501712234994677100351996",
+      "maxSafeCollateral": "3.4200802",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139914
+    },
+    {
+      "asset": {
+        "code": "ETH",
+        "type": "credit_alphanum4",
+        "issuer": "GBFXOHVAS43OIWNIO7XLRJAHT3BICFEIKOJLZVXNT572MISM4CMGSOCC"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "1433",
+      "priceSource": "book",
+      "depth5PctBuySide": "0",
+      "maxSafeCollateral": "39.46081814697957895801013657571381703597641194352",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "SPREAD_EXTREME",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139914
+    },
+    {
+      "asset": {
+        "code": "EURC",
+        "type": "credit_alphanum4",
+        "issuer": "GAQRF3UGHBT6JYQZ7YSUYCIYWAF4T2SAA5237Q5LIQYJOHHFAWDXZ7NM"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.4721667505639441",
+      "priceSource": "pool",
+      "depth5PctBuySide": "4.7299765239922719257495198208",
+      "maxSafeCollateral": "4.88503484369333283466582017348071988077525434764",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139914
+    },
+    {
+      "asset": {
+        "code": "EURC",
+        "type": "credit_alphanum4",
+        "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "1.0666998",
+      "priceSource": "book",
+      "depth5PctBuySide": "71399.864226346130003356021615488",
+      "maxSafeCollateral": "21728.5706408621506801781374825",
       "band": "LOW",
       "bandConfidence": "full",
-      "maxSafeCollateral": "1000000.0000000",
-      "ledgerSeq": 0
+      "flags": [],
+      "ledgerSeq": 66139914
+    },
+    {
+      "asset": {
+        "code": "EURMTL",
+        "type": "credit_alphanum12",
+        "issuer": "GACKTN5DAZGWXRWB2WLM6OPBDHAMT6SJNGLJZPQMEZBUR4JUGBX2UK7V"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "1.071",
+      "priceSource": "book",
+      "depth5PctBuySide": "13048.5181831240757145311143080546",
+      "maxSafeCollateral": "1658.72474827658918122923593158183907894302548687158",
+      "band": "MEDIUM",
+      "bandConfidence": "full",
+      "flags": [
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139914
+    },
+    {
+      "asset": {
+        "code": "FRED",
+        "type": "credit_alphanum4",
+        "issuer": "GCA73U2PZFWAXJSNVMEVPNPPJCZGETWPWZC6E4DJAIWP3ZW3BAGYZLV6"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.00007192919111005",
+      "priceSource": "book",
+      "depth5PctBuySide": "36.6342028293955513253537740074",
+      "maxSafeCollateral": "0.00000672500114089236384",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139914
+    },
+    {
+      "asset": {
+        "code": "Fucupcakes",
+        "type": "credit_alphanum12",
+        "issuer": "GAYLMXU2ACEUZCHCFZM4OAIUJCJTU6QZBWUTVRGOB5JHLWKNVGNP2P6B"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000130369368568",
+      "priceSource": "pool",
+      "depth5PctBuySide": "3.1307870680185518623171752505",
+      "maxSafeCollateral": "3.233420681451167051402394480456845865900693212982",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139915
+    },
+    {
+      "asset": {
+        "code": "FUNT",
+        "type": "credit_alphanum4",
+        "issuer": "GBUYUAI75XXWDZEKLY66CFYKQPET5JR4EENXZBUZ3YXZ7DS56Z4OKOFU"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "1.2161164732346809",
+      "priceSource": "pool",
+      "depth5PctBuySide": "18.1792021964282080143012173928",
+      "maxSafeCollateral": "18.775153684091151711276610950005419786485413804976",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139915
+    },
+    {
+      "asset": {
+        "code": "GOLD",
+        "type": "credit_alphanum4",
+        "issuer": "GBC5ZGK6MQU3XG5Y72SXPA7P5R5NHYT2475SNEJB2U3EQ6J56QLVGOLD"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "76.499",
+      "priceSource": "book",
+      "depth5PctBuySide": "8.3932015649187664321026575763",
+      "maxSafeCollateral": "1.464572461447073893417079459679477267558012490725",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "SPREAD_EXTREME",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139915
+    },
+    {
+      "asset": {
+        "code": "GOLD",
+        "type": "credit_alphanum4",
+        "issuer": "GBCB4WO6J4ET55RWK2SVX76LUQ4PQ7TCDHG2YFILQML7D6XR3HACLXAU"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000099270931794",
+      "priceSource": "pool",
+      "depth5PctBuySide": "8.9832663920369288128251265587",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139915
+    },
+    {
+      "asset": {
+        "code": "GQX",
+        "type": "credit_alphanum4",
+        "issuer": "GD7TC72O5HML5UMZXQCIXGBR4KJ3MYM2ICPOR4BBN56K6JUSRVWTDAQF"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "3.5102906306142177",
+      "priceSource": "pool",
+      "depth5PctBuySide": "16.5321438138886333003494945772",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139916
+    },
+    {
+      "asset": {
+        "code": "GROG",
+        "type": "credit_alphanum4",
+        "issuer": "GBE2P44LQXAXCRGGQARWIIM6C6Y6MS3S5FE2RENGO3S5JZFA6H5YTECL"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.00000015",
+      "priceSource": "book",
+      "depth5PctBuySide": "10.0673682412812046693420682232",
+      "maxSafeCollateral": "34.949077459837448973561549275515461304838864519526",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139916
+    },
+    {
+      "asset": {
+        "code": "GYEN",
+        "type": "credit_alphanum4",
+        "issuer": "GDF6VOEGRWLOZ64PQQGKD2IYWA22RLT37GJKS2EJXZHT2VLAGWLC5TOB"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0053835",
+      "priceSource": "book",
+      "depth5PctBuySide": "0.5496896178686056240090673276",
+      "maxSafeCollateral": "0.668298397743536486482227478661980819457347314244",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "SPREAD_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139916
+    },
+    {
+      "asset": {
+        "code": "GZC",
+        "type": "credit_alphanum4",
+        "issuer": "GCGZCF3IK52DJ6JAFAMDQUGSSTFXNCCLZI5YL2WQZ4SJ4B66T4FRIGZC"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "14.2942672880146778",
+      "priceSource": "pool",
+      "depth5PctBuySide": "69.2051004683419705913790668242",
+      "maxSafeCollateral": "71.473785426699227308883128484936727786322572510654",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139916
+    },
+    {
+      "asset": {
+        "code": "HU",
+        "type": "credit_alphanum4",
+        "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000005386014496",
+      "priceSource": "pool",
+      "depth5PctBuySide": "0.021943183088580605008674848",
+      "maxSafeCollateral": "0.022662525580313784638602510514731764999745493892",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH",
+        "WASH_TRADE_SUSPECTED"
+      ],
+      "ledgerSeq": 66139916
+    },
+    {
+      "asset": {
+        "code": "IDRT",
+        "type": "credit_alphanum4",
+        "issuer": "GDPKQ2TSNJOFSEE7XSUXPWRP27H6GFGLWD7JCHNEYYWQVGFA543EVBVT"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.000034",
+      "priceSource": "book",
+      "depth5PctBuySide": "100.2836261497539201375839021958",
+      "maxSafeCollateral": "0.63934137500025",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139916
+    },
+    {
+      "asset": {
+        "code": "Indocoin",
+        "type": "credit_alphanum12",
+        "issuer": "GDJZKTSK7S5C5ATFX5JCPXW4IBF55XHWMWLDHA5XK6WJEW6NL2RPFTSS"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000011971552501",
+      "priceSource": "pool",
+      "depth5PctBuySide": "0.6749294646331455669870364571",
+      "maxSafeCollateral": "0.697055035060801912640500835501518428073859832426",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139917
+    },
+    {
+      "asset": {
+        "code": "JDMC",
+        "type": "credit_alphanum4",
+        "issuer": "GDZ7MGCU3TH4EVXU6S7EZSCRH6VCL36L4Q436MNVLEEFFVXRLRMHGZX2"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000945331404189",
+      "priceSource": "pool",
+      "depth5PctBuySide": "3.8799358440731067835852727728",
+      "maxSafeCollateral": "4.007128088998269196815449165819286487966935695784",
+      "band": "MEDIUM",
+      "bandConfidence": "partial",
+      "flags": [
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139917
+    },
+    {
+      "asset": {
+        "code": "LFI",
+        "type": "credit_alphanum4",
+        "issuer": "GDX4QYQYGNMZXFTYLFZWUJSP32ASCBVQVOIRV55IVMDZKTRSYGZ3TWNJ"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.1671773923420782",
+      "priceSource": "pool",
+      "depth5PctBuySide": "2.5363884091658322044665727605",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139917
+    },
+    {
+      "asset": {
+        "code": "LGSb",
+        "type": "credit_alphanum4",
+        "issuer": "GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.2333985841430425",
+      "priceSource": "pool",
+      "depth5PctBuySide": "2.2555812009655602622205591685",
+      "maxSafeCollateral": "2.329523773237741838004918395930587955502048924816",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139917
+    },
+    {
+      "asset": {
+        "code": "LGSr",
+        "type": "credit_alphanum4",
+        "issuer": "GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.2338462240628716",
+      "priceSource": "pool",
+      "depth5PctBuySide": "1.9834066980004628735588006124",
+      "maxSafeCollateral": "2.048426832522442124142113186018793973891802999022",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139917
+    },
+    {
+      "asset": {
+        "code": "LGSu",
+        "type": "credit_alphanum4",
+        "issuer": "GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.232961054148589",
+      "priceSource": "pool",
+      "depth5PctBuySide": "1.9165804163076802141255537809",
+      "maxSafeCollateral": "1.979409848423718817951871690161756765251500434056",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139918
+    },
+    {
+      "asset": {
+        "code": "LGSw",
+        "type": "credit_alphanum4",
+        "issuer": "GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.2336323101285982",
+      "priceSource": "pool",
+      "depth5PctBuySide": "1.9677797204078783134368415592",
+      "maxSafeCollateral": "2.03228757059288011249233532024646959447197504522",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139918
+    },
+    {
+      "asset": {
+        "code": "LIBRE",
+        "type": "credit_alphanum12",
+        "issuer": "GAYCCWKECNGDRHYU3UTREBD2XLC3CUQN6FV22TKM4WCQER3IWR7TF5CY"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.000782057963074",
+      "priceSource": "pool",
+      "depth5PctBuySide": "6.2295809534256954230475836516",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139918
+    },
+    {
+      "asset": {
+        "code": "LSP",
+        "type": "credit_alphanum4",
+        "issuer": "GAB7STHVD5BDH3EEYXPI3OM7PCS4V443PYB5FNT6CFGJVPDLMKDM24WK"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000867320960244",
+      "priceSource": "pool",
+      "depth5PctBuySide": "33.8389341298636734555397862755",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139918
+    },
+    {
+      "asset": {
+        "code": "LTC",
+        "type": "credit_alphanum4",
+        "issuer": "GBVOL67TMUQBGL4TZYNMY3ZQ5WGQYFPFD5VJRWXR72VA33VFNL225PL5"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "38.3775348409312429",
+      "priceSource": "pool",
+      "depth5PctBuySide": "3.5617924071690045639689555481",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139918
+    },
+    {
+      "asset": {
+        "code": "neco",
+        "type": "credit_alphanum4",
+        "issuer": "GB5NWTBDWP4S5YEPLXOPAUFAENOK7KM3Q6ZFZ55TGGQYIZEPFT22OL4S"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0038117447942498",
+      "priceSource": "pool",
+      "depth5PctBuySide": "2.3846140140166714512722336205",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139919
+    },
+    {
+      "asset": {
+        "code": "PAYBO",
+        "type": "credit_alphanum12",
+        "issuer": "GDNUDY5LNUVCO55LLK6H2RCOILB6EO7UOVAOGDTV3FB7Y2U45TMAXD3D"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000755175178933",
+      "priceSource": "pool",
+      "depth5PctBuySide": "17.8796972806535906194113405165",
+      "maxSafeCollateral": "18.4658303836487342565394667878049670651032279961",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139919
+    },
+    {
+      "asset": {
+        "code": "PYBC",
+        "type": "credit_alphanum4",
+        "issuer": "GBVB43NLVIP2USHXSKI7QQCZKZU2Z6U6A5PAHMIW7LLNVMQJTOX2BZI5"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000137633540992",
+      "priceSource": "pool",
+      "depth5PctBuySide": "2.4218225416804835435447905743",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139919
+    },
+    {
+      "asset": {
+        "code": "Ral",
+        "type": "credit_alphanum4",
+        "issuer": "GDIPUPLA4BOINFWB4TQURSOUCGSUYTCB7BC6XBXH7ZRY454R2GN2UTHV"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000021097640916",
+      "priceSource": "pool",
+      "depth5PctBuySide": "2.0832468665422559326786425308",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139919
+    },
+    {
+      "asset": {
+        "code": "RBT",
+        "type": "credit_alphanum4",
+        "issuer": "GCMSCRWZ3QBOI6AF75B5ZWDBXOSMIRW4FSBZH5OI65Y4H4GVH7LPSOYS"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000144642871581",
+      "priceSource": "pool",
+      "depth5PctBuySide": "6.4375006455299303775069546502",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139919
+    },
+    {
+      "asset": {
+        "code": "RCW",
+        "type": "credit_alphanum4",
+        "issuer": "GCEDS7HGAF5OEPC6BRY42OOZF5IKLFNDGVQJ5AG767K6TNBWY26CFYXG"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "1.4886504923276252",
+      "priceSource": "pool",
+      "depth5PctBuySide": "6.3716934729263719026192853606",
+      "maxSafeCollateral": "6.580570637231679282130029826260792425854012515102",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139920
+    },
+    {
+      "asset": {
+        "code": "REAL8",
+        "type": "credit_alphanum12",
+        "issuer": "GBVYYQ7XXRZW6ZCNNCL2X2THNPQ6IM4O47HAA25JTAG7Z3CXJCQ3W4CD"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0006831240293186",
+      "priceSource": "pool",
+      "depth5PctBuySide": "39.9366478055098751546003702009",
+      "maxSafeCollateral": "41.245852929849206954502370509238999082133705416106",
+      "band": "MEDIUM",
+      "bandConfidence": "partial",
+      "flags": [
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139920
+    },
+    {
+      "asset": {
+        "code": "RUV",
+        "type": "credit_alphanum4",
+        "issuer": "GBJGR7HDC4QPCZ6SA5VBH73V7L5SSZ5GAS6US23PFSGV4SQXJLYGERYX"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0004588525304568",
+      "priceSource": "pool",
+      "depth5PctBuySide": "1.6096084623597409705253525263",
+      "maxSafeCollateral": "1.662374725000607634028054362288321001739407689948",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139920
+    },
+    {
+      "asset": {
+        "code": "SBB",
+        "type": "credit_alphanum4",
+        "issuer": "GCJJT5KK5AHQOZ2P33AO2G36KJVTHSACOR3I7U4UISKDC6TMZ2BIRFSD"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000067302321614",
+      "priceSource": "pool",
+      "depth5PctBuySide": "3.9593027711412589530436906819",
+      "maxSafeCollateral": "4.089096826516980894430431241006289081659608930066",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139920
+    },
+    {
+      "asset": {
+        "code": "SCROOGE",
+        "type": "credit_alphanum12",
+        "issuer": "GD2TQV2VEAVBXMPR6YKFJLPXTA6AUBIWZ753NVLAKKAG6KVLJ5SPE6YA"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.01025",
+      "priceSource": "book",
+      "depth5PctBuySide": "81.7887678665050736320132258563",
+      "maxSafeCollateral": "53.601351615927541400452899860458917948427248447216",
+      "band": "MEDIUM",
+      "bandConfidence": "full",
+      "flags": [
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139920
+    },
+    {
+      "asset": {
+        "code": "SHX",
+        "type": "credit_alphanum4",
+        "issuer": "GDSTRSHXHGJ7ZIVRBXEYE5Q74XUVCUSEKEBR7UCHEUUEK72N7I7KJ6JH"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0029168764597109",
+      "priceSource": "book",
+      "depth5PctBuySide": "583.2981884465498679797164656411",
+      "maxSafeCollateral": "295.38910485074568256453645",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139921
+    },
+    {
+      "asset": {
+        "code": "SLVR",
+        "type": "credit_alphanum4",
+        "issuer": "GBZVELEQD3WBN3R3VAG64HVBDOZ76ZL6QPLSFGKWPFED33Q3234NSLVR"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.8759007050326199",
+      "priceSource": "book",
+      "depth5PctBuySide": "3.2402313039684198882790315123",
+      "maxSafeCollateral": "1.003849596237325388790759741105510208168336442616",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139921
+    },
+    {
+      "asset": {
+        "code": "SOLS",
+        "type": "credit_alphanum4",
+        "issuer": "GAWTJMZIR4KPCZ7BQZK6QRAJYT6FOIM3YP2MKGWOYHPJYQQOIEJWFRED"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000008299321837",
+      "priceSource": "pool",
+      "depth5PctBuySide": "4.4431450843726239945708420526",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139921
+    },
+    {
+      "asset": {
+        "code": "SSLX",
+        "type": "credit_alphanum4",
+        "issuer": "GBHFGY3ZNEJWLNO4LBUKLYOCEK4V7ENEBJGPRHHX7JU47GWHBREH37UR"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000178",
+      "priceSource": "book",
+      "depth5PctBuySide": "12.6713000949857599906778551857",
+      "maxSafeCollateral": "28.597552441861854708707433705237378605969289021881",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139921
+    },
+    {
+      "asset": {
+        "code": "sUSD",
+        "type": "credit_alphanum4",
+        "issuer": "GCHW7CWI7GMIYQYFXMFJNJX5645XGWIINIAEQK3SABQO6CAYL5T7JYIH"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.99102230115755685",
+      "priceSource": "book",
+      "depth5PctBuySide": "184350.0808241998487084986441820574",
+      "maxSafeCollateral": "6008.059737168141951585969032786528239832628678172928",
+      "band": "MEDIUM",
+      "bandConfidence": "full",
+      "flags": [
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139922
+    },
+    {
+      "asset": {
+        "code": "SWTHRT",
+        "type": "credit_alphanum12",
+        "issuer": "GAFLLIM32XXHOVKRDTMI7SKLR6XHRDOSJXMA3ZBBF3X7L4JTCEXQUDDZ"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000017653017137",
+      "priceSource": "pool",
+      "depth5PctBuySide": "4.2060394255851995669222780783",
+      "maxSafeCollateral": "4.34392201392777165061526895735476414860790099811",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139922
+    },
+    {
+      "asset": {
+        "code": "TFT",
+        "type": "credit_alphanum4",
+        "issuer": "GBOVQKJYHXRR3DX6NOX2RRYFRCUMSADGDESTDNBDS6CDVLGVESRTAC47"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0037187318490585",
+      "priceSource": "book",
+      "depth5PctBuySide": "37.4675704955369116421106778674",
+      "maxSafeCollateral": "0.0000035000358703762035",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139922
+    },
+    {
+      "asset": {
+        "code": "TGM",
+        "type": "credit_alphanum4",
+        "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000000023598847",
+      "priceSource": "pool",
+      "depth5PctBuySide": "0.0014344025017001133652803727",
+      "maxSafeCollateral": "0.001481425154045307359455106262247463911438207854",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH",
+        "WASH_TRADE_SUSPECTED"
+      ],
+      "ledgerSeq": 66139922
+    },
+    {
+      "asset": {
+        "code": "THE1",
+        "type": "credit_alphanum4",
+        "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000000000058267",
+      "priceSource": "pool",
+      "depth5PctBuySide": "0.0001202751784700719989212357",
+      "maxSafeCollateral": "0.000124218045201168073314110011314416179179898044",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH",
+        "WASH_TRADE_SUSPECTED"
+      ],
+      "ledgerSeq": 66139922
+    },
+    {
+      "asset": {
+        "code": "TREAD",
+        "type": "credit_alphanum12",
+        "issuer": "GANMKTF7SVYEHZ4CTLRKT2MG2OUJNDEA3JGZGTUTHQZOZSWJHHUF6VLM"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.2199469853857662",
+      "priceSource": "pool",
+      "depth5PctBuySide": "2.2475820817306652423257488905",
+      "maxSafeCollateral": "2.321262426488321148924903304561108043708763130932",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139923
+    },
+    {
+      "asset": {
+        "code": "TRNPC",
+        "type": "credit_alphanum12",
+        "issuer": "GBOCPMDDPVEROZINIDLCQYW3JVVKY7FWZTM2TSLLGAJ5OF4JB4WDHH7K"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0002035170516681",
+      "priceSource": "pool",
+      "depth5PctBuySide": "5.3502550905757853646365879416",
+      "maxSafeCollateral": "5.525647412315368730561099650245469208152101110046",
+      "band": "HIGH",
+      "bandConfidence": "partial",
+      "flags": [
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139923
+    },
+    {
+      "asset": {
+        "code": "UAF",
+        "type": "credit_alphanum4",
+        "issuer": "GDT5EUZMXIABSKZAQA4HNTWYOJI2D64DATP6KNVTV4WDZJ3K7FZDRC5E"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000003315486717",
+      "priceSource": "pool",
+      "depth5PctBuySide": "11.2949049809341463043325942369",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139923
+    },
+    {
+      "asset": {
+        "code": "USDGLO",
+        "type": "credit_alphanum12",
+        "issuer": "GBBS25EGYQPGEZCGCFBKG4OAGFXU6DSOQBGTHELLJT3HZXZJ34HWS6XV"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "1.005",
+      "priceSource": "book",
+      "depth5PctBuySide": "65.3520673272175212769260238062",
+      "maxSafeCollateral": "26.555213722491075",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139923
+    },
+    {
+      "asset": {
+        "code": "USDM",
+        "type": "credit_alphanum4",
+        "issuer": "GDHDC4GBNPMENZAOBB4NCQ25TGZPDRK6ZGWUGSI22TVFATOLRPSUUSDM"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.9082257157413874",
+      "priceSource": "book",
+      "depth5PctBuySide": "10.2358255944547682843142979163",
+      "maxSafeCollateral": "7.5438825256742521316275353197983345434708481915485",
+      "band": "MEDIUM",
+      "bandConfidence": "full",
+      "flags": [
+        "THIN_DEPTH_5PCT",
+        "WASH_TRADE_SUSPECTED"
+      ],
+      "ledgerSeq": 66139923
+    },
+    {
+      "asset": {
+        "code": "USDT",
+        "type": "credit_alphanum4",
+        "issuer": "GCQTGZQQ5G4PTM2GL7CDIFKUBIPEC52BROAQIAPW53XBRJVN6ZJVTG6V"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0993351239794833",
+      "priceSource": "pool",
+      "depth5PctBuySide": "10.1767962821474209920097298379",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139923
+    },
+    {
+      "asset": {
+        "code": "USDx",
+        "type": "credit_alphanum4",
+        "issuer": "GAVH5ZWACAY2PHPUG4FL3LHHJIYIHOFPSIUGM2KHK25CJWXHAV6QKDMN"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "1.01",
+      "priceSource": "book",
+      "depth5PctBuySide": "4.1209291569066934006715862004",
+      "maxSafeCollateral": "0.000003978",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139924
+    },
+    {
+      "asset": {
+        "code": "USDZ",
+        "type": "credit_alphanum4",
+        "issuer": "GAKTLPC4ZV37SSCITQ5IS5AQ4WPF4CF4VZJQPPAROSGXMYOATF5U6XPR"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.99987064880014655",
+      "priceSource": "book",
+      "depth5PctBuySide": "4659.5866097517320024077258618932",
+      "maxSafeCollateral": "1051.126632769999767242929295",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139924
+    },
+    {
+      "asset": {
+        "code": "USTRY",
+        "type": "credit_alphanum12",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "1.0844669999995",
+      "priceSource": "book",
+      "depth5PctBuySide": "264785.6270417991675360942725797926",
+      "maxSafeCollateral": "66196.300183155574851070528515",
+      "band": "HIGH",
+      "bandConfidence": "full",
+      "flags": [
+        "HOLDER_CONCENTRATION_EXTREME",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139924
+    },
+    {
+      "asset": {
+        "code": "VAQM",
+        "type": "credit_alphanum4",
+        "issuer": "GC2BHMM5X2OYOVQPYC3PZ4SJ5BFF52QFWF2NRXFDOJ4NIS47PU5QBVCD"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.2125688763603562",
+      "priceSource": "pool",
+      "depth5PctBuySide": "4.8863418924046840142349443503",
+      "maxSafeCollateral": "5.046526189193048026732061524223994509513735084334",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139924
+    },
+    {
+      "asset": {
+        "code": "VELO",
+        "type": "credit_alphanum4",
+        "issuer": "GDM4RQUQQUVSKQA7S6EM7XBZP3FCGH4Q7CL6TABQ7B2BEJ5ERARM2M5M"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.00154164470296725",
+      "priceSource": "book",
+      "depth5PctBuySide": "185.3449760207329731649847634433",
+      "maxSafeCollateral": "56.7393619143216745584711269532091687492118142594495",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "ZERO_DEPTH_2PCT",
+        "MANIPULATION_CHEAP",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139925
+    },
+    {
+      "asset": {
+        "code": "X",
+        "type": "credit_alphanum4",
+        "issuer": "GB3JS5OPYP46NLVXWQ5V77B3NVDCEUKZ7JS77HJ76KHU5GIMCFJP4LEA"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0027485845731793",
+      "priceSource": "pool",
+      "depth5PctBuySide": "6.8008640298092066638099076692",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139925
+    },
+    {
+      "asset": {
+        "code": "XAG",
+        "type": "credit_alphanum4",
+        "issuer": "GB4I3O6EGAQU2HV62DKBPQXBCQVSCUHB3TLOGEPTVKFCZMPNGKYCLXAG"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000962619924247",
+      "priceSource": "pool",
+      "depth5PctBuySide": "14.6908560382748048357688212142",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "partial",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "NO_GENUINE_TRADE_30D",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139925
+    },
+    {
+      "asset": {
+        "code": "XAU",
+        "type": "credit_alphanum4",
+        "issuer": "GBCB4WO6J4ET55RWK2SVX76LUQ4PQ7TCDHG2YFILQML7D6XR3HACLXAU"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000016627855943",
+      "priceSource": "pool",
+      "depth5PctBuySide": "11.7747694548215512954732478436",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139925
+    },
+    {
+      "asset": {
+        "code": "XH5",
+        "type": "credit_alphanum4",
+        "issuer": "GA6N7EVPWJL4266JTJN52TRIRPDAKMUJWFZ5Q2RN4Z23KXCKPUTURFBF"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0250410916844958",
+      "priceSource": "pool",
+      "depth5PctBuySide": "16.3793363025631721185889448462",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D"
+      ],
+      "ledgerSeq": 66139925
+    },
+    {
+      "asset": {
+        "code": "XLM",
+        "type": "native",
+        "issuer": null
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.113604841543497",
+      "priceSource": "book",
+      "depth5PctBuySide": "292827.8597174734870915949806214817",
+      "maxSafeCollateral": "72599.8627243998202636060705927337301356643910035445155",
+      "band": "LOW",
+      "bandConfidence": "partial",
+      "flags": [],
+      "ledgerSeq": 66139925
+    },
+    {
+      "asset": {
+        "code": "XLMFISHz",
+        "type": "credit_alphanum12",
+        "issuer": "GBLLGU7TWV4QKUKNQ7IAXC7VA55PLBY7LZSAKUQW2WBLUVHI3475SLGZ"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.51666875",
+      "priceSource": "book",
+      "depth5PctBuySide": "113.7941599532603160444105812937",
+      "maxSafeCollateral": "88.447294348743782040248658025867964214949470907211",
+      "band": "HIGH",
+      "bandConfidence": "full",
+      "flags": [
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139925
+    },
+    {
+      "asset": {
+        "code": "XRF",
+        "type": "credit_alphanum4",
+        "issuer": "GCHI6I3X62ND5XUMWINNNKXS2HPYZWKFQBZZYBSMHJ4MIP2XJXSZTXRF"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0694756739063254",
+      "priceSource": "pool",
+      "depth5PctBuySide": "6.6041445036086754290906014834",
+      "maxSafeCollateral": "0.247134577253109919354995",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139925
+    },
+    {
+      "asset": {
+        "code": "XRP",
+        "type": "credit_alphanum4",
+        "issuer": "GBXRPL45NPHCVMFFAYZVUVFFVKSIZ362ZXFP7I2ETNQ3QKZMFLPRDTD5"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.76684174960493445",
+      "priceSource": "book",
+      "depth5PctBuySide": "1342.0394967821928444128707603743",
+      "maxSafeCollateral": "387.853325019311228958680975",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "HOLDER_CONCENTRATION_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139926
+    },
+    {
+      "asset": {
+        "code": "xRUNES",
+        "type": "credit_alphanum12",
+        "issuer": "GCLQS7XDYZN4KPW5STJVVLHSSYH5DYBQXDCMZG5PCWBGTX2EAUI54ZCS"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0023934172065549",
+      "priceSource": "pool",
+      "depth5PctBuySide": "4.4233836902473194035990258098",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "NO_GENUINE_TRADE_30D",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139926
+    },
+    {
+      "asset": {
+        "code": "XTAR",
+        "type": "credit_alphanum4",
+        "issuer": "GAORYJ3KBDGIM7FFSKVUJHJ5NEFWIRDIAGGBJBJS7TY6ECZS53257IG4"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.0000033399594107",
+      "priceSource": "pool",
+      "depth5PctBuySide": "108.9140611810465042745093399439",
+      "maxSafeCollateral": "0",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "PRICE_SOURCE_CONFLICT",
+        "SPREAD_EXTREME",
+        "THIN_DEPTH_5PCT",
+        "NO_GENUINE_TRADE_7D",
+        "HOLDER_CONCENTRATION_HIGH"
+      ],
+      "ledgerSeq": 66139926
+    },
+    {
+      "asset": {
+        "code": "yUSDC",
+        "type": "credit_alphanum12",
+        "issuer": "GDGTVWSM4MGS4T7Z6W4RPWOCHE2I6RDFCIFZGS3DOA63LWQTRNZNTTFF"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.99913029554450505",
+      "priceSource": "book",
+      "depth5PctBuySide": "779829.3565670551290839636906871572",
+      "maxSafeCollateral": "194604.0102503213053979732261975",
+      "band": "LOW",
+      "bandConfidence": "full",
+      "flags": [],
+      "ledgerSeq": 66139927
+    },
+    {
+      "asset": {
+        "code": "yXLM",
+        "type": "credit_alphanum4",
+        "issuer": "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55"
+      },
+      "quote": {
+        "code": "USDC",
+        "type": "credit_alphanum4",
+        "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      },
+      "midPrice": "0.1135259199466403",
+      "priceSource": "book",
+      "depth5PctBuySide": "438.2701173405692375385860468045",
+      "maxSafeCollateral": "12.59409773590065367780832",
+      "band": "CRITICAL",
+      "bandConfidence": "full",
+      "flags": [
+        "MANIPULATION_CHEAP",
+        "MANIPULATION_RATIO_LOW",
+        "THIN_DEPTH_5PCT"
+      ],
+      "ledgerSeq": 66139927
     }
-  ]
+  ],
+  "total": 85,
+  "limit": 200,
+  "offset": 0,
+  "methodologyVersion": "1.0.8-draft"
 }
