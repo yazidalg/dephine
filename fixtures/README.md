@@ -7,8 +7,12 @@ historical replay test has its inputs.
 
 | File | What | Source | Mainnet ledger | Taken on |
 |---|---|---|---|---|
-| `bands.json` | `GET /v1/assets` rows | PLACEHOLDER, replace on day 3 with a real snapshot | | |
-| `asset-map.json` | Keel asset (mainnet) to guard asset (testnet SAC address) | hand written from real SAC addresses | | |
+| `bands.json` | `GET /v1/assets` rows, 85 assets | `curl -sf 'https://api.keels.app/v1/assets?limit=200' -o fixtures/bands.json`, unedited | rows 66139910 to 66139927 (scan `latestScanLedgerSeq` 66139910) | 2026-12-23T01:58:33Z |
+| `asset-map.json` | Keel asset (mainnet) to guard asset (testnet SAC address) | `stellar contract id asset --asset native --network testnet` (Stellar CLI 30.0.1) | n/a, testnet address | 2026-12-23 |
+
+`bands.json` engine: `methodologyVersion` `1.0.8-draft`, `buildRevision`
+`974891110aaaec2b5e7e571adbb9d6b661cad99c`, from `GET /v1/health` at the same time
+(`latestScanAt` `2026-12-23T01:57:25.275615Z`).
 | `ustry-pre-exploit.json` | USTRY/USDC before the 22 Feb 2026 exploit, for the replay test | TODO day 6, from keel-backend `testdata/fixtures/ustry_pre_exploit.md` | | |
 
 Rules:
