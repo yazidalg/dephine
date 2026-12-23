@@ -29,3 +29,24 @@ block is the deployment of record; its ids are also written to `.env`.
 | guard `set_asset` XLM SAC `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` (3600 s, 200 bps) | f1560443797aa5c940b86decbb23506260d76707badb0ac14d38ea473df852f9 |
 
 Simulated `check(XLM, 10000000000)`: `{"cap_amount":"0","oracles_used":3,"price":"11302357000000","reasons":[4],"status":3,"value_usd":"1130235700"}`
+
+### 2026-12-23T03:00:16Z, testnet (stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390))
+
+| Contract | Address | Wasm hash | Upload tx | Deploy tx |
+|---|---|---|---|---|
+| keel-guard | `CARYFNGSAPEVQ56BBQZ3MZ5EAE262WQYMC77LYEEHWJZVARGHCZTIO42` | `7497376729c8428e2b162f799c6144246ae540365018443696e37f550aa19f6a` | none, CLI: wasm already installed | 6876c615d97f204e109a507370b34d17a7ec7984f2b381c55aa5a644172c0b71 |
+| demo-vault | `CBVLUZQCNNF5PW62OC7UIRGKDHUKIQVKIZBGFEBJEOMS22PL4PSCMH3G` | `75e1404f9f0b2373a50888db7fcad5050f7154616c40e4e9d6584948078a57a5` | none, CLI: wasm already installed | 6f98046aab133b7d4bdde458e85c7a8c0ef4d13937ea265dd38d33f399c88c90 |
+
+| Call | Tx |
+|---|---|
+| guard `init` (admin `GATGDL55ZPWTNXTPBRVISXYXZADTBQYB7QASQ4CIEMCFOFS4AOME7HWP`, publisher `GAHVGVTXEMIDXT5K3PE5QYK4RHM3X36432SNOXULOV4FIEJNKRB6YJG2`) | 98c560ff039d37db03e0c26ebe0c91750c04d692838544119415f5c90cf6de2a |
+| vault `init` (guard `CARYFNGSAPEVQ56BBQZ3MZ5EAE262WQYMC77LYEEHWJZVARGHCZTIO42`) | a4751ae324439a59fec5daa717202c565bb01ca28dd4dbc134fc271bfd852625 |
+| guard `set_feed_id` RedStone `XLM` | f0495f0c60c88578c8d2e0f29ce7e165ff6137eb0f0785206d08a5bec8fb797f |
+| guard `set_feed_id` Chainlink XLM/USD | 0fc699d0eb9803e142819d41096c5d8de07414b2c821c8b550b8acf7ae12fcdc |
+| guard `set_asset` XLM SAC `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` (3600 s, 100 bps) | fd8ae078e55615472ccf885d561f04dbc8da66e41698abd92de8982c4097ca99 |
+| guard `set_feed_id` RedStone `BTC` | 049a4b12e30d8bb7ce9d57a07c6160c9c0cc95e1ae874ea38fd73d2a16c50659 |
+| guard `set_feed_id` Chainlink BTC/USD | 9af6608c4cd65a078338bb1a1c47f6b70756609ce29a96ab90c511febf8be629 |
+| guard `set_asset` `BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM` SAC `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK` (3600 s, 200 bps) | 595178a943bfe85e319ed2356ebad074c94459a83e14431ad3c1dfb0e45ed98d |
+
+Simulated `check(XLM, 10000000000)`: `{"cap_amount":"0","oracles_used":3,"price":"11325825000000","reasons":[4],"status":3,"value_usd":"1132582500"}`
+Simulated `check(BTC, 10000000)`: `{"cap_amount":"0","oracles_used":3,"price":"4721951332591337611","reasons":[4],"status":3,"value_usd":"472195133259"}`
