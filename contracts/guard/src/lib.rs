@@ -9,9 +9,12 @@ mod math;
 mod oracle;
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_adapters;
 
 pub use keel_guard_types::*;
-use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, Env, Vec};
+pub use oracle::FeedId;
+use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, Env, Symbol, Vec};
 
 /// Fewer fresh answers than this and the guard refuses to form a price.
 /// PROVISIONAL, see docs/DECISIONS.md D-2.
@@ -20,11 +23,13 @@ pub const MAX_ORACLES: u32 = 5;
 
 #[contracttype]
 #[derive(Clone)]
-enum DataKey {
+pub(crate) enum DataKey {
     Admin,
     Publisher,
     Config(Address),
     Band(Address),
+    /// (oracle contract, symbol in `OracleAsset::Other`) -> how that oracle names it.
+    Feed(Address, Symbol),
 }
 
 #[contract]
@@ -52,6 +57,33 @@ impl KeelGuard {
             .persistent()
             .set(&DataKey::Config(asset), &config);
         Ok(())
+    }
+
+    /// Admin only. Tells the guard how a RedStone or Chainlink oracle names the
+    /// feed that an `OracleSource` refers to as `OracleAsset::Other(symbol)`.
+    /// Needed because Chainlink feeds are keyed by a 32 byte data_id
+    /// (docs/SPIKES.md). Not part of the publisher's interface.
+    pub fn set_feed_id(
+        env: Env,
+        kind: OracleKind,
+        oracle: Address,
+        symbol: Symbol,
+        feed: FeedId,
+    ) -> Result<(), GuardError> {
+        Self::admin(&env)?.require_auth();
+        if !oracle::feed_matches(kind, &feed) {
+            return Err(GuardError::InvalidConfig);
+        }
+        env.storage()
+            .persistent()
+            .set(&DataKey::Feed(oracle, symbol), &feed);
+        Ok(())
+    }
+
+    pub fn get_feed_id(env: Env, oracle: Address, symbol: Symbol) -> Option<FeedId> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Feed(oracle, symbol))
     }
 
     #[allow(deprecated)]
