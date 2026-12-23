@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Lane B. Build and deploy keel-guard and demo-vault to testnet, configure XLM with
-# the REAL oracles recorded in docs/SPIKES.md, then append what the CLI printed to
-# docs/DEPLOYMENTS.md (rule I-4: real outputs only). A run that stops halfway still
-# records what it already put on chain, marked INCOMPLETE.
+# Lane B. Build and deploy keel-guard and demo-vault to testnet, configure XLM and
+# the scenario 3 asset (BTC, D-7) with the REAL oracles recorded in docs/SPIKES.md,
+# then append what the CLI printed to docs/DEPLOYMENTS.md (rule I-4: real outputs
+# only). A run that stops halfway still records what it already put on chain,
+# marked INCOMPLETE.
 # mock-oracle is TEST-ONLY and is never built to wasm or deployed (rule I-5).
 # Keys live in the Stellar CLI keystore (identities `admin`, `publisher`), never here.
 # Needs Stellar CLI 30.0.1.
@@ -19,9 +20,14 @@ REFLECTOR_CEX=CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63
 REDSTONE=CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3
 CHAINLINK=CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4
 XLM_DATA_ID=017be2f55a000332000000000000000000000000000000000000000000000000
-# PROVISIONAL until docs/DECISIONS.md D-4 is DECIDED.
-MAX_AGE_SECS=3600
-MAX_DEV_BPS=200
+BTC_DATA_ID=01a0b4d920000332000000000000000000000000000000000000000000000000
+# Scenario 3 (docs/DECISIONS.md D-7): Keel CRITICAL, priced by all three oracles.
+BTC_ASSET=BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM
+# Per asset freshness and deviation limits (docs/DECISIONS.md D-4).
+XLM_MAX_AGE_SECS=3600
+XLM_MAX_DEV_BPS=100
+BTC_MAX_AGE_SECS=3600
+BTC_MAX_DEV_BPS=200
 
 # Runs a stellar command: stdout is returned, stderr goes to $LOG so the tx hash
 # can be read back. On failure the CLI output is shown and the script stops.
@@ -51,6 +57,24 @@ invoke() { # invoke <contract> <fn> [args...]: submits, prints the tx hash
   run stellar contract invoke --id "$id" --source admin --network "$NET" -- "$@" >/dev/null
   tx "$1"
 }
+# AssetConfig JSON for one ticker priced by Reflector CEX, RedStone and Chainlink.
+three_oracles() { # three_oracles <symbol> <max_age_secs> <max_dev_bps>
+  cat <<EOF
+{
+  "oracles": [
+    {"kind": 0, "address": "$REFLECTOR_CEX", "asset": {"Other": "$1"}},
+    {"kind": 1, "address": "$REDSTONE", "asset": {"Other": "$1"}},
+    {"kind": 2, "address": "$CHAINLINK", "asset": {"Other": "$1"}}
+  ],
+  "max_age_secs": $2,
+  "max_dev_bps": $3
+}
+EOF
+}
+simulate_check() { # simulate_check <asset> <amount>: read only, no fee
+  run stellar contract invoke --id "$GUARD" --source admin --network "$NET" --send=no -- \
+    check --asset "$1" --amount "$2"
+}
 
 # Writes whatever is known so far to docs/DEPLOYMENTS.md. Runs on every exit.
 DONE=0
@@ -73,13 +97,15 @@ record() {
     echo "|---|---|"
     echo "| guard \`init\` (admin \`$ADMIN\`, publisher \`$PUBLISHER\`) | ${GUARD_INIT_TX:-$nr} |"
     echo "| vault \`init\` (guard \`${GUARD:-$nr}\`) | ${VAULT_INIT_TX:-$nr} |"
-    echo "| guard \`set_feed_id\` RedStone \`XLM\` | ${FEED_RS_TX:-$nr} |"
-    echo "| guard \`set_feed_id\` Chainlink XLM/USD | ${FEED_CL_TX:-$nr} |"
-    echo "| guard \`set_asset\` XLM SAC \`${XLM_SAC:-$nr}\` ($MAX_AGE_SECS s, $MAX_DEV_BPS bps) | ${XLM_TX:-$nr} |"
-    if [ -n "${VERDICT:-}" ]; then
-      echo
-      echo "Simulated \`check(XLM, 10000000000)\`: \`$VERDICT\`"
-    fi
+    echo "| guard \`set_feed_id\` RedStone \`XLM\` | ${FEED_RS_XLM_TX:-$nr} |"
+    echo "| guard \`set_feed_id\` Chainlink XLM/USD | ${FEED_CL_XLM_TX:-$nr} |"
+    echo "| guard \`set_asset\` XLM SAC \`${XLM_SAC:-$nr}\` ($XLM_MAX_AGE_SECS s, $XLM_MAX_DEV_BPS bps) | ${XLM_TX:-$nr} |"
+    echo "| guard \`set_feed_id\` RedStone \`BTC\` | ${FEED_RS_BTC_TX:-$nr} |"
+    echo "| guard \`set_feed_id\` Chainlink BTC/USD | ${FEED_CL_BTC_TX:-$nr} |"
+    echo "| guard \`set_asset\` \`$BTC_ASSET\` SAC \`${BTC_SAC:-$nr}\` ($BTC_MAX_AGE_SECS s, $BTC_MAX_DEV_BPS bps) | ${BTC_TX:-$nr} |"
+    echo
+    [ -z "${XLM_VERDICT:-}" ] || echo "Simulated \`check(XLM, 10000000000)\`: \`$XLM_VERDICT\`"
+    [ -z "${BTC_VERDICT:-}" ] || echo "Simulated \`check(BTC, 10000000)\`: \`$BTC_VERDICT\`"
   } >>docs/DEPLOYMENTS.md
   echo "appended to docs/DEPLOYMENTS.md"
 }
@@ -111,33 +137,38 @@ VAULT_TX=$(tx "deploy demo_vault")
 echo "GUARD=$GUARD"
 echo "DEMO_VAULT=$VAULT"
 
-# 3. Initialise and configure.
-XLM_SAC=$(run stellar contract id asset --asset native --network "$NET")
+# 3. Initialise.
 GUARD_INIT_TX=$(invoke "$GUARD" init --admin "$ADMIN" --publisher "$PUBLISHER")
 VAULT_INIT_TX=$(invoke "$VAULT" init --admin "$ADMIN" --guard "$GUARD")
-FEED_RS_TX=$(invoke "$GUARD" set_feed_id --kind 1 --oracle $REDSTONE --symbol XLM \
-  --feed '{"RedStone":"XLM"}')
-FEED_CL_TX=$(invoke "$GUARD" set_feed_id --kind 2 --oracle $CHAINLINK --symbol XLM \
-  --feed "{\"Chainlink\":\"$XLM_DATA_ID\"}")
-XLM_TX=$(invoke "$GUARD" set_asset --asset "$XLM_SAC" --config "{
-  \"oracles\": [
-    {\"kind\": 0, \"address\": \"$REFLECTOR_CEX\", \"asset\": {\"Other\": \"XLM\"}},
-    {\"kind\": 1, \"address\": \"$REDSTONE\", \"asset\": {\"Other\": \"XLM\"}},
-    {\"kind\": 2, \"address\": \"$CHAINLINK\", \"asset\": {\"Other\": \"XLM\"}}
-  ],
-  \"max_age_secs\": $MAX_AGE_SECS,
-  \"max_dev_bps\": $MAX_DEV_BPS
-}")
-# TODO(D-7): set_feed_id and set_asset for the scenario 3 asset once DECIDED.
 
-# 4. Read-only check (simulated, no fee). Before the publisher runs, expect
-#    Unevaluated with BandMissing and oracles_used 3.
-VERDICT=$(run stellar contract invoke --id "$GUARD" --source admin --network "$NET" --send=no -- \
-  check --asset "$XLM_SAC" --amount 10000000000)
-echo "check(XLM, 1000 XLM) = $VERDICT"
+# 4. XLM (scenarios 1 and 2).
+XLM_SAC=$(run stellar contract id asset --asset native --network "$NET")
+FEED_RS_XLM_TX=$(invoke "$GUARD" set_feed_id --kind 1 --oracle $REDSTONE --symbol XLM \
+  --feed '{"RedStone":"XLM"}')
+FEED_CL_XLM_TX=$(invoke "$GUARD" set_feed_id --kind 2 --oracle $CHAINLINK --symbol XLM \
+  --feed "{\"Chainlink\":\"$XLM_DATA_ID\"}")
+XLM_TX=$(invoke "$GUARD" set_asset --asset "$XLM_SAC" \
+  --config "$(three_oracles XLM $XLM_MAX_AGE_SECS $XLM_MAX_DEV_BPS)")
+
+# 5. BTC (scenario 3). The SAC id is derived, not deployed: check() only uses it as
+#    a key, and a vault deposit is refused before any transfer.
+BTC_SAC=$(run stellar contract id asset --asset "$BTC_ASSET" --network "$NET")
+FEED_RS_BTC_TX=$(invoke "$GUARD" set_feed_id --kind 1 --oracle $REDSTONE --symbol BTC \
+  --feed '{"RedStone":"BTC"}')
+FEED_CL_BTC_TX=$(invoke "$GUARD" set_feed_id --kind 2 --oracle $CHAINLINK --symbol BTC \
+  --feed "{\"Chainlink\":\"$BTC_DATA_ID\"}")
+BTC_TX=$(invoke "$GUARD" set_asset --asset "$BTC_SAC" \
+  --config "$(three_oracles BTC $BTC_MAX_AGE_SECS $BTC_MAX_DEV_BPS)")
+
+# 6. Read-only checks. Before the publisher runs, expect Unevaluated with
+#    BandMissing and oracles_used 3 for both.
+XLM_VERDICT=$(simulate_check "$XLM_SAC" 10000000000)
+echo "check(XLM, 1000 XLM) = $XLM_VERDICT"
+BTC_VERDICT=$(simulate_check "$BTC_SAC" 10000000)
+echo "check(BTC, 1 BTC) = $BTC_VERDICT"
 DONE=1
 
-# 5. Contract ids go to .env for the publisher and demo.sh (DEPLOYMENTS.md is
+# 7. Contract ids go to .env for the publisher and demo.sh (DEPLOYMENTS.md is
 #    written by the exit trap whatever happens here).
 [ -f .env ] || cp .env.example .env
 for kv in "GUARD_CONTRACT_ID=$GUARD" "DEMO_VAULT_ID=$VAULT"; do
