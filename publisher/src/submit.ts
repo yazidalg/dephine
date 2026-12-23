@@ -11,7 +11,7 @@ export interface SubmitConfig {
   publisherSecret: string;
 }
 
-interface GuardClient {
+export interface GuardClient {
   publish_band(args: {
     asset: string;
     record: ContractBandRecord;

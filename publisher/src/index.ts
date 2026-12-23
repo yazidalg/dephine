@@ -39,11 +39,12 @@ interface Published {
   tx: string;
 }
 
-async function record(rows: Published[], startedAt: string, complete: boolean) {
+async function record(rows: Published[], startedAt: string, guardId: string, complete: boolean) {
   if (rows.length === 0) return;
+  const network = process.env.STELLAR_NETWORK ?? "testnet";
   const lines = [
     "",
-    `### ${startedAt}, publisher, source keel${complete ? "" : ", INCOMPLETE: some assets were not published"}`,
+    `### ${startedAt}, publisher, source keel, guard \`${guardId}\`, ${network}${complete ? "" : ", INCOMPLETE: some assets were not published"}`,
     "",
     "| Guard asset | Band | Confidence | max_safe_usd | Source ledger (mainnet) | Valid until | Tx |",
     "|---|---|---|---|---|---|---|",
@@ -63,9 +64,11 @@ async function main() {
   const list = await load();
   const mappings = JSON.parse(await readFile(`${root}fixtures/asset-map.json`, "utf8")) as AssetMapping[];
   const now = BigInt(Math.floor(Date.now() / 1000));
-  const client = dryRun ? null : await guardClient(submitConfig(process.env));
+  const cfg = dryRun ? null : submitConfig(process.env);
+  const client = cfg ? await guardClient(cfg) : null;
   const published: Published[] = [];
   let failures = 0;
+  let finished = false;
   try {
     for (const m of mappings) {
       const row = list.items.find((s) => keelAssetKey(s) === m.keelAsset);
@@ -86,8 +89,11 @@ async function main() {
         console.error(`publish ${m.guardAsset} failed: ${e instanceof Error ? e.message : e}`);
       }
     }
+    finished = true;
   } finally {
-    await record(published, startedAt, failures === 0);
+    // A crash mid-loop (for example a malformed Keel decimal) still records what
+    // was published, marked INCOMPLETE.
+    if (cfg) await record(published, startedAt, cfg.guardId, finished && failures === 0);
   }
   if (failures > 0) throw new Error(`${failures} asset(s) not published`);
 }
