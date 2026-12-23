@@ -28,7 +28,7 @@ Fields to watch: `status` (`ok`), `latestScanAt` and `latestScanLedgerSeq` (main
 `assetsMonitored`, `methodologyVersion`, `buildRevision`. On 23 Dec 2026 two calls
 saw scans at `2026-12-23T01:42:48Z` (ledger 66139730) and `2026-12-23T01:57:25Z`
 (ledger 66139910): 14 min 37 s and 180 ledgers apart, so Keel scans at least that
-often. `/v1/assets` is slow: one call took about 12 s and another timed out at 15 s,
+often. `/v1/assets` is slow: calls took 12 s and 19.7 s, and one timed out at 15 s,
 so cron timeouts and alerts must allow for it.
 
 TODO(owner B): the commands that run the scanner on the VPS (process manager, restart
