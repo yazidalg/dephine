@@ -8,6 +8,28 @@ keep running from day 5 **until the hackathon winners are announced**:
    publisher at `KEEL_URL`.
 2. **The publisher**, on a schedule shorter than the TTL.
 
+## Keel
+
+Keel is an external service: this repo only calls its API. Public URL:
+
+```
+KEEL_URL=https://api.keels.app
+```
+
+The publisher reads `$KEEL_URL/v1/assets?limit=200`. Check it is alive:
+
+```bash
+curl -s https://api.keels.app/v1/health
+```
+
+Fields to watch: `status` (`ok`), `latestScanAt` and `latestScanLedgerSeq` (mainnet),
+`assetsMonitored`, `methodologyVersion`, `buildRevision`. On 23 Dec 2026 two calls
+15 minutes apart returned `latestScanAt` `2026-12-23T01:42:48Z` (ledger 66139730) and
+`2026-12-23T01:57:25Z` (ledger 66139910): Keel rescans about every 15 minutes.
+
+TODO(owner B): the commands that run the scanner on the VPS (process manager, restart
+policy, reverse proxy for `api.keels.app`).
+
 ## Cron on the VPS
 
 ```cron
