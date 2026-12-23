@@ -16,16 +16,20 @@ Keel is an external service: this repo only calls its API. Public URL:
 KEEL_URL=https://api.keels.app
 ```
 
-The publisher reads `$KEEL_URL/v1/assets?limit=200`. Check it is alive:
+The publisher reads `$KEEL_URL/v1/assets?limit=200`. Check both the health route and
+the route the publisher actually uses:
 
 ```bash
 curl -s https://api.keels.app/v1/health
+curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' --max-time 60 "https://api.keels.app/v1/assets?limit=200"
 ```
 
 Fields to watch: `status` (`ok`), `latestScanAt` and `latestScanLedgerSeq` (mainnet),
 `assetsMonitored`, `methodologyVersion`, `buildRevision`. On 23 Dec 2026 two calls
-15 minutes apart returned `latestScanAt` `2026-12-23T01:42:48Z` (ledger 66139730) and
-`2026-12-23T01:57:25Z` (ledger 66139910): Keel rescans about every 15 minutes.
+saw scans at `2026-12-23T01:42:48Z` (ledger 66139730) and `2026-12-23T01:57:25Z`
+(ledger 66139910): 14 min 37 s and 180 ledgers apart, so Keel scans at least that
+often. `/v1/assets` is slow: one call took about 12 s and another timed out at 15 s,
+so cron timeouts and alerts must allow for it.
 
 TODO(owner B): the commands that run the scanner on the VPS (process manager, restart
 policy, reverse proxy for `api.keels.app`).
