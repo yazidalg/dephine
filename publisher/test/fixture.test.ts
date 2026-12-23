@@ -1,0 +1,28 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { keelAssetKey, toBandRecord } from "../src/map.ts";
+import type { KeelAssetList } from "../src/types.ts";
+
+// fixtures/bands.json is a real Keel snapshot (see fixtures/README.md). Its
+// maxSafeCollateral strings carry up to ~50 decimals.
+const list = JSON.parse(
+  await readFile(new URL("../../fixtures/bands.json", import.meta.url), "utf8"),
+) as KeelAssetList;
+
+test("every row of the real Keel snapshot maps to a BandRecord", () => {
+  assert.ok(list.items.length > 0);
+  for (const row of list.items) {
+    const r = toBandRecord(row, list.methodologyVersion, 0n, 3600n);
+    assert.ok(r.maxSafeUsd >= 0n, keelAssetKey(row));
+  }
+});
+
+test("XLM row truncates its long decimal to 7 places", () => {
+  const xlm = list.items.find((s) => keelAssetKey(s) === "XLM:native");
+  assert.ok(xlm);
+  const r = toBandRecord(xlm, list.methodologyVersion, 0n, 3600n);
+  // 72599.8627243998... -> 72599.8627243
+  assert.equal(r.maxSafeUsd, 725998627243n);
+  assert.equal(r.sourceLedger, 66139925);
+});
