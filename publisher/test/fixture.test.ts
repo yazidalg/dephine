@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { keelAssetKey, toBandRecord } from "../src/map.ts";
-import type { KeelAssetList } from "../src/types.ts";
+import type { AssetMapping, KeelAssetList } from "../src/types.ts";
 
 // fixtures/bands.json is a real Keel snapshot (see fixtures/README.md). Its
 // maxSafeCollateral strings carry up to ~50 decimals.
@@ -25,4 +25,16 @@ test("XLM row truncates its long decimal to 7 places", () => {
   // 72599.8627243998... -> 72599.8627243
   assert.equal(r.maxSafeUsd, 725998627243n);
   assert.equal(r.sourceLedger, 66139925);
+});
+
+test("asset map sends Keel BTC (GDPJ) to its testnet SAC as CRITICAL (D-7)", async () => {
+  const map = JSON.parse(
+    await readFile(new URL("../../fixtures/asset-map.json", import.meta.url), "utf8"),
+  ) as AssetMapping[];
+  const key = "BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM";
+  const m = map.find((x) => x.keelAsset === key);
+  assert.equal(m?.guardAsset, "CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK");
+  const row = list.items.find((s) => keelAssetKey(s) === key);
+  assert.ok(row);
+  assert.equal(toBandRecord(row, list.methodologyVersion, 0n, 3600n).band, 3);
 });
