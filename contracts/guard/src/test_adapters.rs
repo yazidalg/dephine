@@ -430,7 +430,8 @@ fn redstone_milliseconds_truncate_to_the_older_second() {
 
 #[test]
 fn real_redstone_lag_is_stale_under_a_300s_max_age() {
-    // Ages at the day 1 spike call (docs/SPIKES.md): Reflector 240 s, Chainlink
+    // Ages worked out from the approximate spike call time (unix ~1797987540) and
+    // the oracle timestamps recorded in docs/SPIKES.md: Reflector 240 s, Chainlink
     // 286 s, RedStone 430 s (it updates on deviation, not on a clock).
     let s = setup();
     reconfigure(&s, |c| c.max_age_secs = 300);
@@ -501,6 +502,21 @@ fn chainlink_feed_stored_for_a_redstone_address_is_not_used() {
 }
 
 #[test]
+fn redstone_feed_stored_for_a_chainlink_address_is_not_used() {
+    let s = setup();
+    feed_all(&s, NOW);
+    s.guard.set_feed_id(
+        &OracleKind::RedStone,
+        &s.chainlink.address,
+        &symbol_short!("XLM"),
+        &FeedId::RedStone(String::from_str(&s.env, "XLM")),
+    );
+    let v = s.guard.check(&s.asset, &(1_000 * USD));
+    assert_eq!(v.oracles_used, 2);
+    assert!(v.reasons.contains(Reason::OracleMissing));
+}
+
+#[test]
 fn oracle_address_without_a_contract_never_panics() {
     let s = setup();
     feed_all(&s, NOW);
@@ -516,7 +532,8 @@ fn oracle_address_without_a_contract_never_panics() {
 
 #[test]
 fn real_xlm_prices_spread_17_bps() {
-    // Spike prices: (11430794500162 - 11410365010886) * 10000 / 11425586000000 = 17.
+    // Spike prices: (11430794500162 - 11410365010886) * 10000 / 11425586000000 = 17.88,
+    // truncated to 17 by math::spread_bps. Rounding up instead is an open question for Al.
     let s = setup();
     feed_all(&s, NOW);
     reconfigure(&s, |c| c.max_dev_bps = 17);
@@ -528,10 +545,11 @@ fn real_xlm_prices_spread_17_bps() {
 }
 
 #[test]
-fn future_timestamp_counts_as_fresh_today() {
-    // Pins CURRENT behaviour: `now.saturating_sub(ts)` is 0 for ts > now, so an
-    // answer dated in the future is fresh. Open question for Al (oracle.rs is
-    // YELLOW): treat ts > now + tolerance as stale instead?
+#[ignore = "TODO(owner A): check() step 1 uses now.saturating_sub(ts), so ts > now is fresh"]
+fn future_timestamp_is_not_fresh() {
+    // An answer dated in the future comes from a broken clock or a forged feed.
+    // Today lib.rs check() counts it as fresh (age 0), which can complete the
+    // quorum and lead to Ok. Expected safe behaviour below; fix waits for Al.
     let s = setup();
     feed_all(&s, NOW);
     s.reflector.set_price(
@@ -540,5 +558,6 @@ fn future_timestamp_counts_as_fresh_today() {
         &(NOW + 86_400),
     );
     let v = s.guard.check(&s.asset, &(1_000 * USD));
-    assert_eq!(v.oracles_used, 3);
+    assert_eq!(v.oracles_used, 2);
+    assert!(v.reasons.contains(Reason::OracleStale));
 }
