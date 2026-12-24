@@ -7,6 +7,12 @@ Testnet resets roughly quarterly; redeploy with `./scripts/deploy.sh`.
 
 | Date | Scenario | Call | Verdict | Tx hash |
 |---|---|---|---|---|
+| 2026-12-24T19:28:10Z | 1 | vault `deposit` 100 XLM | Reduce, accepted | 5ecb70417e96af402b23b2df8f8ef6240d578337a5ed32b5c0002b2e8ae059dd |
+| 2026-12-24T19:28:11Z | 2 | vault `deposit` 566637.6643698 XLM | Reduce, refused #5 AboveCap | none, refused in simulation |
+| 2026-12-24T19:28:13Z | 3 | vault `deposit` 1 BTC | Reject, refused #3 Rejected | none, refused in simulation |
+| 2026-12-24T19:27:18Z | 1 | vault `deposit` 100 XLM | Reduce, accepted | c74da59277f1c97e49da165b42278d07d432f9e5ecc81169724f9e633ebc5747 |
+| 2026-12-24T19:27:20Z | 2 | vault `deposit` 566637.6643698 XLM | Reduce, refused #5 AboveCap | none, refused in simulation |
+| 2026-12-24T19:27:22Z | 3 | vault `deposit` 1 BTC | Reject, refused #3 Rejected | none, refused in simulation |
 
 ## Deployment runs
 
