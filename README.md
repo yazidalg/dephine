@@ -71,6 +71,15 @@ and says so: the publisher runs every 15 minutes from GitHub Actions
 `scenario_1_position_within_max_safe_is_ok`, and appears on testnet with no code
 change once Keel rates XLM with full confidence.
 
+### Status page
+
+```bash
+python3 -m http.server 8000 -d web   # open http://localhost:8000
+```
+
+Live verdicts, how long each band has left and the bands published in the last
+day, read straight from the testnet guard (added with the `web/` page).
+
 ### Development checks (no network)
 
 ```bash
