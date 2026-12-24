@@ -41,6 +41,11 @@ Requirements: Stellar CLI 30.0.1, Node 22.12+, and for the contracts Rust with t
 `wasm32v1-none` target. No key or `.env` is needed for the demo.
 
 ```bash
+cargo install --locked stellar-cli@30.0.1   # check: stellar --version
+rustup target add wasm32v1-none
+```
+
+```bash
 git clone https://github.com/yazidalg/dephine && cd dephine
 ./scripts/demo.sh
 ```
@@ -89,6 +94,9 @@ On Linux use `sed -i` without `''`.
 ## On chain
 
 Contract IDs and the transaction behind each scenario: [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md).
+The BTC asset contract id there (`CAHRMPCS…`) is derived with
+`stellar contract id asset`, not deployed: the guard uses it only as a key, and the
+vault refuses BTC before any transfer, so no BTC token contract is needed.
 
 ## Built during the hackathon vs before
 
