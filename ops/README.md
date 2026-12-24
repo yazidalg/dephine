@@ -34,7 +34,22 @@ so cron timeouts and alerts must allow for it.
 TODO(owner B): the commands that run the scanner on the VPS (process manager, restart
 policy, reverse proxy for `api.keels.app`).
 
-## Cron on the VPS
+## Schedule
+
+The publisher runs from GitHub Actions, `.github/workflows/publisher.yml`, every
+15 minutes, with a manual "Run workflow" button for an immediate refresh. It
+needs one repo secret, set once by the key owner without printing it:
+
+```bash
+grep '^PUBLISHER_SECRET=' .env | cut -d= -f2- | gh secret set PUBLISHER_SECRET
+```
+
+GitHub may start scheduled runs a few minutes late and skips some under load; with
+a 3600 s TTL a band survives three missed runs. A failed run shows red in the
+Actions tab and emails whoever last edited the schedule. GitHub pauses schedules after 60 days with
+no commits, which is after the judging period.
+
+### Fallback: cron on a VPS
 
 ```cron
 # every 15 minutes, publish live Keel bands to the testnet guard

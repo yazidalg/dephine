@@ -1,0 +1,44 @@
+name: Publisher
+
+# Publishes live Keel bands to the testnet guard every 15 minutes (D-5: TTL 3600 s),
+# so verdicts never fall back to Unevaluated for an expired band. Needs the repo
+# secret PUBLISHER_SECRET. Tx hashes are in the job log; the DEPLOYMENTS.md block the
+# publisher appends stays on the runner and is discarded.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: publisher
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish Keel bands
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: publisher
+    env:
+      STELLAR_NETWORK: testnet
+      STELLAR_RPC_URL: https://soroban-testnet.stellar.org
+      STELLAR_NETWORK_PASSPHRASE: "Test SDF Network ; September 2015"
+      # Deployment of record (docs/DEPLOYMENTS.md). Update after a redeploy.
+      GUARD_CONTRACT_ID: CARYFNGSAPEVQ56BBQZ3MZ5EAE262WQYMC77LYEEHWJZVARGHCZTIO42
+      KEEL_URL: https://api.keels.app
+      BAND_TTL_SECS: "3600"
+      PUBLISHER_SECRET: ${{ secrets.PUBLISHER_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: publisher/package-lock.json
+      - run: npm ci
+      - run: npm run publish:keel
