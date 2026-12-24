@@ -43,7 +43,25 @@ export async function guardClient(cfg: SubmitConfig): Promise<GuardClient> {
   });
 }
 
-/** Simulates, then signs and sends. Returns the tx hash. A failed simulation is never sent. */
+/**
+ * A tx that was signed and handed to the network but not confirmed as SUCCESS. It
+ * carries the hash, so the run can still record it: it may land later, or it may
+ * have failed on chain, and either way it must not disappear from the record.
+ */
+export class UnconfirmedError extends Error {
+  constructor(
+    readonly hash: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Simulates, signs, then sends. Returns the tx hash. A failed simulation is never
+ * sent. The hash is taken from the signed envelope BEFORE sending, so a send that
+ * times out or fails still reports which tx it was (UnconfirmedError).
+ */
 export async function publishBand(
   client: GuardClient,
   asset: string,
@@ -53,12 +71,19 @@ export async function publishBand(
   if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) {
     throw new Error(`simulation failed for ${asset}: ${tx.simulation.error}`);
   }
-  const sent = await tx.signAndSend();
-  const hash = sent.sendTransactionResponse?.hash;
-  if (!hash) throw new Error(`no tx hash returned for ${asset}`);
-  const status = sent.getTransactionResponse?.status;
+  await tx.sign();
+  const signedHash = tx.built?.hash();
+  const hash = signedHash ? Buffer.from(signedHash).toString("hex") : undefined;
+  if (!hash) throw new Error(`no tx hash after signing for ${asset}`);
+  let status: string | undefined;
+  try {
+    const sent = await tx.send();
+    status = sent.getTransactionResponse?.status;
+  } catch (e) {
+    throw new UnconfirmedError(hash, `tx ${hash} for ${asset} not confirmed: ${e instanceof Error ? e.message : e}`);
+  }
   if (status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new Error(`tx ${hash} for ${asset} ended with status ${status}`);
+    throw new UnconfirmedError(hash, `tx ${hash} for ${asset} ended with status ${status}`);
   }
   return hash;
 }
