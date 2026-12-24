@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keel Guard status</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --ink: #1b1d1f; --muted: #5f6368; --line: #e2e2de;
+    --ok: #1e7f4f; --reduce: #a66300; --reject: #b3261e; --unknown: #5f6368;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121314; --card: #1c1e20; --ink: #ececea; --muted: #a0a4a8; --line: #2e3134;
+      --ok: #5cc68f; --reduce: #f0a640; --reject: #f2786f; --unknown: #a0a4a8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 32px 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+  .pill { font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; }
+  .Ok { color: var(--ok); } .Reduce { color: var(--reduce); }
+  .Reject { color: var(--reject); } .Unevaluated { color: var(--unknown); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .stale { color: var(--reject); font-weight: 600; }
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  a { color: inherit; }
+  code { font-size: 13px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 32px; }
+  #error { color: var(--reject); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Keel Guard status</h1>
+  <p class="sub">Live from Stellar testnet. Guard <code id="guard"></code>.
+    <span id="read">Reading…</span></p>
+  <p id="error" hidden></p>
+
+  <div class="grid" id="assets"></div>
+
+  <h2>Bands published in the last day</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Closed (UTC)</th><th>Asset</th><th>Keel band</th><th>Max safe (USD)</th><th>Mainnet ledger</th><th>Tx</th></tr></thead>
+      <tbody id="events"><tr><td colspan="6">Reading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <footer>
+    Every value above is read on page load by simulating <code>get_band</code> and
+    <code>check</code> on the guard, and by reading its <code>band</code> events. Nothing is
+    signed or sent. A band older than its expiry means the publisher is down, and every
+    verdict for that asset becomes <code>Unevaluated</code>. Refreshes every 60 s.
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.4.0/dist/stellar-sdk.min.js"
+  integrity="sha384-XFLlFedMV0w1RG+x1e/VrR49BGtuDQzvn5/guUY+sDYOP/+yiKIVgBn8OuTH/eye"
+  crossorigin="anonymous"></script>
+<script type="module">
+  import { CONFIG, loadStatus, fixed } from "./status.js";
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    n.append(...kids);
+    return n;
+  };
+  const row = (dl, k, v, cls) => dl.append(el("dt", {}, k), el("dd", cls ? { class: cls } : {}, v));
+  const short = (s) => `${s.slice(0, 8)}…${s.slice(-4)}`;
+  const expert = (kind, id) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
+  const age = (secs) => {
+    const m = Math.round(Math.abs(secs) / 60);
+    return secs >= 0 ? `expires in ${m} min` : `EXPIRED ${m} min ago`;
+  };
+
+  $("guard").append(el("a", { href: expert("contract", CONFIG.guard) }, short(CONFIG.guard)));
+
+  function render(s) {
+    $("read").textContent = `Read at ${s.readAt.toISOString().slice(11, 19)} UTC.`;
+    const grid = $("assets");
+    grid.replaceChildren();
+    for (const a of s.assets) {
+      const v = a.verdict;
+      const dl = el("dl");
+      row(dl, `check(${a.sampleLabel})`, `${v.status}${v.reasons.length ? ": " + v.reasons.join(", ") : ""}`, v.status);
+      row(dl, "Oracles used", `${v.oraclesUsed} of 3`);
+      row(dl, "Median price", v.price > 0n ? `$${fixed(v.price, 14, 4)}` : "none");
+      row(dl, "Cap now", `${fixed(v.cap, 7, 2)} ${a.name}`);
+      if (a.band) {
+        row(dl, "Keel band", `${a.band.band}, ${a.band.confidence} confidence`);
+        row(dl, "Max safe", `$${fixed(a.band.maxSafeUsd, 7, 0)}`);
+        row(dl, "Mainnet ledger", String(a.band.sourceLedger));
+        row(dl, "Band", age(a.band.secondsLeft), a.band.secondsLeft < 0 ? "stale" : "");
+      } else {
+        row(dl, "Keel band", "none published", "stale");
+      }
+      grid.append(el("div", { class: "card" },
+        el("h3", {}, el("a", { href: expert("contract", a.id) }, a.name), el("span", { class: `pill ${v.status}` }, v.status)),
+        dl));
+    }
+    const body = $("events");
+    body.replaceChildren();
+    if (s.eventsError) {
+      body.append(el("tr", {}, el("td", { colspan: "6" }, `Could not read events: ${s.eventsError}`)));
+    } else if (s.events.length === 0) {
+      body.append(el("tr", {}, el("td", { colspan: "6" }, "No band published in the last day.")));
+    }
+    for (const e of s.events) {
+      body.append(el("tr", {},
+        el("td", {}, e.closedAt.replace("T", " ").replace("Z", "")),
+        el("td", {}, e.asset),
+        el("td", {}, `${e.band}, ${e.confidence}`),
+        el("td", {}, `$${fixed(e.maxSafeUsd, 7, 0)}`),
+        el("td", {}, String(e.sourceLedger)),
+        el("td", {}, el("a", { href: expert("tx", e.tx) }, el("code", {}, short(e.tx))))));
+    }
+  }
+
+  async function refresh() {
+    try {
+      render(await loadStatus(window.StellarSdk));
+      $("error").hidden = true;
+    } catch (e) {
+      $("error").hidden = false;
+      $("error").textContent = `Could not read the guard: ${e instanceof Error ? e.message : e}`;
+    }
+  }
+  refresh();
+  setInterval(refresh, 60_000);
+</script>
+</body>
+</html>
