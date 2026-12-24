@@ -9,9 +9,9 @@ real Keel bands.
 
 | # | Asset | Amount | Expected | Data |
 |---|---|---|---|---|
-| 1 | XLM | below Keel `maxSafeCollateral` | `Ok` | Reflector + RedStone + Chainlink, live Keel band |
+| 1 | XLM | below Keel `maxSafeCollateral` | `Reduce`, deposit accepted (Keel XLM is `partial`; D-1). `Ok` with `full` confidence is a unit test | Reflector + RedStone + Chainlink, live Keel band |
 | 2 | XLM | above Keel `maxSafeCollateral` | `Reduce` with the real cap | same |
-| 3 | an asset Keel marks HIGH/CRITICAL that a real oracle prices (chosen on day 1, D-7) | any | `Reject` | Reflector DEX feed, live Keel band |
+| 3 | BTC on Stellar, Keel `CRITICAL` (D-7) | any | `Reject` | Reflector + RedStone + Chainlink, live Keel band |
 
 Shown in unit tests only, labelled as such: oracle disagreement (cannot be forced on
 real feeds) and the USTRY historical replay (no oracle carries USTRY).
