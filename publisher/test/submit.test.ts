@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toContractRecord } from "../src/map.ts";
-import { publishBand, submitConfig, type GuardClient } from "../src/submit.ts";
+import { scanSecs, toContractRecord } from "../src/map.ts";
+import { UnconfirmedError, publishBand, submitConfig, type GuardClient } from "../src/submit.ts";
 
 test("contract record uses the guard's snake_case field names and keeps bigints", () => {
   const r = toContractRecord({
@@ -43,37 +43,62 @@ const REC = toContractRecord({
   methodologyVersion: "test",
 });
 
-function fakeClient(opts: { simError?: boolean; hash?: string; status?: string }) {
+function fakeClient(opts: { simError?: boolean; hash?: string; status?: string; sendThrows?: boolean }) {
   let sent = 0;
+  let signed = 0;
   const client = {
     async publish_band() {
-      return {
+      const tx = {
         simulation: opts.simError ? { error: "HostError: InvalidBand", events: [], id: "1", latestLedger: 1, _parsed: true } : {},
-        async signAndSend() {
+        built: undefined as undefined | { hash(): Buffer },
+        async sign() {
+          signed++;
+          if (opts.hash) tx.built = { hash: () => Buffer.from(opts.hash!, "hex") };
+        },
+        async send() {
           sent++;
-          return {
-            sendTransactionResponse: opts.hash ? { hash: opts.hash } : undefined,
-            getTransactionResponse: { status: opts.status ?? "SUCCESS" },
-          };
+          if (opts.sendThrows) throw new Error("TransactionStillPending");
+          return { getTransactionResponse: { status: opts.status ?? "SUCCESS" } };
         },
       };
+      return tx;
     },
   } as unknown as GuardClient;
-  return { client, sentCount: () => sent };
+  return { client, sentCount: () => sent, signedCount: () => signed };
 }
 
 test("a failed simulation is never signed or sent", async () => {
-  const f = fakeClient({ simError: true, hash: "h" });
+  const f = fakeClient({ simError: true, hash: "ab" });
   await assert.rejects(publishBand(f.client, "CASSET", REC), /simulation failed/);
+  assert.equal(f.signedCount(), 0);
   assert.equal(f.sentCount(), 0);
 });
 
-test("a confirmed tx returns its hash", async () => {
-  const f = fakeClient({ hash: "abc" });
-  assert.equal(await publishBand(f.client, "CASSET", REC), "abc");
+test("a confirmed tx returns the hash of the signed envelope", async () => {
+  const f = fakeClient({ hash: "abcd" });
+  assert.equal(await publishBand(f.client, "CASSET", REC), "abcd");
+  assert.equal(f.sentCount(), 1);
 });
 
-test("a tx without hash or not SUCCESS is an error", async () => {
-  await assert.rejects(publishBand(fakeClient({}).client, "CASSET", REC), /no tx hash/);
-  await assert.rejects(publishBand(fakeClient({ hash: "abc", status: "FAILED" }).client, "CASSET", REC), /FAILED/);
+test("no hash after signing is an error and nothing is sent", async () => {
+  const f = fakeClient({});
+  await assert.rejects(publishBand(f.client, "CASSET", REC), /no tx hash/);
+  assert.equal(f.sentCount(), 0);
+});
+
+test("a sent tx that is not confirmed still reports its hash", async () => {
+  for (const opts of [{ hash: "abcd", status: "FAILED" }, { hash: "abcd", sendThrows: true }]) {
+    await assert.rejects(
+      publishBand(fakeClient(opts).client, "CASSET", REC),
+      (e: unknown) => e instanceof UnconfirmedError && e.hash === "abcd",
+    );
+  }
+});
+
+test("Keel scan time parses to unix seconds, dropping fractions, and rejects junk", () => {
+  assert.equal(scanSecs("2026-12-24T20:12:27.515544Z"), 1798143147n);
+  assert.equal(scanSecs("2026-12-24T20:12:27Z"), 1798143147n);
+  for (const bad of [undefined, "", "2026-12-24 20:12:27", "2026-12-24T20:12:27+07:00", 1798142747]) {
+    assert.throws(() => scanSecs(bad), /not a UTC timestamp/);
+  }
 });

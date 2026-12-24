@@ -57,3 +57,14 @@ export function toContractRecord(r: BandRecord): ContractBandRecord {
     methodology_version: r.methodologyVersion,
   };
 }
+
+/**
+ * Keel's "2026-12-24T20:12:27.515544Z" -> unix seconds. Throws on anything else.
+ * Fractional seconds are dropped, which makes the scan look older (the safe side).
+ */
+export function scanSecs(iso: unknown): bigint {
+  const m = typeof iso === "string" ? /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z$/.exec(iso) : null;
+  const ms = m ? Date.parse(`${m[1]}Z`) : NaN;
+  if (Number.isNaN(ms)) throw new Error(`Keel latestScanAt is not a UTC timestamp: ${String(iso)}`);
+  return BigInt(ms / 1000);
+}

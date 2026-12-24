@@ -44,6 +44,11 @@ needs one repo secret, set once by the key owner without printing it:
 grep '^PUBLISHER_SECRET=' .env | cut -d= -f2- | gh secret set PUBLISHER_SECRET
 ```
 
+A run refuses to publish when Keel's latest scan is older than
+`KEEL_MAX_SCAN_AGE_SECS` (default 1800 s), and each band expires `BAND_TTL_SECS`
+after Keel measured it. So a stalled Keel scanner shows up as a failed run and,
+within the hour, as `Unevaluated` verdicts: never as stale bands that look fresh.
+
 GitHub may start scheduled runs a few minutes late and skips some under load; with
 a 3600 s TTL a band survives three missed runs. A failed run shows red in the
 Actions tab and emails whoever last edited the schedule. GitHub pauses schedules after 60 days with
