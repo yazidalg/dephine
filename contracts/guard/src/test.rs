@@ -9,10 +9,13 @@
 //! The first three tests mirror the three on-chain demo scenarios, so the verdict
 //! each scenario must produce is pinned here before it runs on testnet.
 
+extern crate std;
+
 use super::*;
 use mock_oracle::{MockOracle, MockOracleClient};
 use soroban_sdk::testutils::{Address as _, Ledger};
 use soroban_sdk::{vec, String};
+use std::format;
 
 const USD: i128 = 10_000_000; // 7 decimals
 const NOW: u64 = 1_000_000;
@@ -193,13 +196,49 @@ fn partial_confidence_never_returns_ok() {
 
 // ---- Historical replay ----------------------------------------------------
 
-/// USTRY/USDC on Blend V2, 22 February 2026. Must be filled ONLY with values
-/// copied from Keel's recorded pre-exploit output (keel-backend
-/// testdata/fixtures/ustry_pre_exploit.md) into fixtures/ustry-pre-exploit.json,
-/// with the mainnet ledger it came from. Never invent them (rule I-4).
-/// This is an off-chain historical replay, not a testnet transaction.
+/// USTRY/USDC on Blend V2, 22 February 2026, mainnet ledger 61340263. The inputs
+/// are Keel's recorded pre-exploit output (keel-backend
+/// testdata/fixtures/ustry_pre_exploit.md), copied into
+/// fixtures/ustry-pre-exploit.json by the command in fixtures/README.md (rule I-4).
+/// This is an off-chain historical replay with mock oracles, not a testnet
+/// transaction: no oracle prices USTRY.
+const USTRY: &str = include_str!("../../../fixtures/ustry-pre-exploit.json");
+
+/// The string value of `"key": "..."` (or a bare number) in the flat fixture JSON.
+fn fixture(key: &str) -> &'static str {
+    let at = USTRY.find(&format!("\"{key}\": ")).expect(key) + key.len() + 4;
+    let rest = &USTRY[at..];
+    let rest = rest.strip_prefix('"').unwrap_or(rest);
+    &rest[..rest.find(['"', ',', '\n']).expect(key)]
+}
+
+/// "106.7372828" -> 1067372828 (7 decimals), exact: the fixture has 7 decimals.
+fn decimal7(s: &str) -> i128 {
+    let (whole, frac) = s.split_once('.').unwrap_or((s, ""));
+    assert!(frac.len() <= 7, "{s}");
+    whole.parse::<i128>().unwrap() * USD + format!("{frac:0<7}").parse::<i128>().unwrap()
+}
+
+/// Keel rated the book CRITICAL. Even in the worst case, where every oracle agrees
+/// on the price the attacker can push it to for free (maxReachablePrice, cost 0),
+/// the depth check refuses: the guard never reads that market as safe. The same
+/// holds at the mid price and at the real price. max_safe_usd is not in the fixture
+/// and does not matter for CRITICAL, so it is 0; confidence is the most permissive.
 #[test]
-#[ignore = "TODO(owner A, day 6): fill from Keel's recorded pre-exploit values"]
 fn historical_replay_ustry_pre_exploit_is_not_ok() {
-    unimplemented!("load fixtures/ustry-pre-exploit.json and assert status != Ok");
+    assert_eq!(fixture("ledger"), "61340263");
+    assert_eq!(fixture("band"), "CRITICAL");
+    assert_eq!(fixture("costToMaxReachablePrice"), "0");
+    for key in ["maxReachablePrice", "p0", "bestBid"] {
+        let s = setup();
+        let p = decimal7(fixture(key));
+        prices(&s, [p, p, p], NOW); // all three oracles agree: no deviation to catch
+        band(&s, Band::Critical, BandConfidence::Full, 0);
+        let v = s.guard.check(&s.asset, &(1_000 * USD));
+        assert_eq!(v.status, Status::Reject, "{key}");
+        assert!(v.reasons.contains(Reason::BandCritical), "{key}");
+        assert_eq!(v.oracles_used, 3);
+        assert_eq!(v.cap_amount, 0);
+        assert_eq!(v.price, p * 10_000_000); // 7 -> 14 decimals
+    }
 }

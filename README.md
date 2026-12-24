@@ -118,8 +118,10 @@ vault refuses BTC before any transfer, so no BTC token contract is needed.
 
 - Two paths cannot be produced on chain with real feeds, so they are unit tests:
   oracles disagreeing (`oracle_disagreement_rejects`), and the USTRY history (no
-  oracle prices USTRY). The USTRY replay from Keel's recorded pre-exploit data is
-  not written yet (`historical_replay_ustry_pre_exploit_is_not_ok` is ignored).
+  oracle prices USTRY). `historical_replay_ustry_pre_exploit_is_not_ok` replays
+  Keel's recorded book at mainnet ledger 61340263: with all three oracles agreeing
+  on the price an attacker could reach for free (106.7372828), the guard returns
+  `Reject` (`BandCritical`).
 - The depth check trusts the publisher key to relay Keel's band. Records expire and
   carry the mainnet ledger they were measured at, so anyone can recompute them.
 - Verdict policy and thresholds are recorded in `docs/DECISIONS.md` (D-1 to D-8).

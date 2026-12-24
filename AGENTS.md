@@ -34,4 +34,5 @@ The accepted deposit prints its transaction hash; refused deposits fail in
 simulation and send nothing. `docs/DEPLOYMENTS.md` lists every run.
 
 Unit tests only (cannot be produced with real feeds): `Ok` with full confidence,
-oracle disagreement. The USTRY historical replay test is not written yet.
+oracle disagreement, and the USTRY historical replay from Keel's recorded
+pre-exploit book (`fixtures/ustry-pre-exploit.json`): `Reject`.
