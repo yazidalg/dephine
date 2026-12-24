@@ -102,3 +102,119 @@ mod tests {
         assert_eq!(cap_amount(20_0000000, price), Some(10_0000000));
     }
 }
+
+/// Property tests: invariants checked over many generated inputs. A fixed-seed
+/// xorshift generator keeps them deterministic and needs no extra dependency.
+#[cfg(test)]
+mod props {
+    use super::*;
+
+    const CASES: usize = 20_000;
+
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+        /// Uniform-ish in 1..=max, spread over orders of magnitude.
+        fn pos(&mut self, max: i128) -> i128 {
+            let digits = (self.next() % 39) as u32;
+            let bound = pow10(digits).unwrap_or(i128::MAX).min(max);
+            let wide = ((self.next() as u128) << 64) | self.next() as u128;
+            1 + (wide % bound as u128) as i128
+        }
+    }
+
+    // Realistic ranges: price up to 10^6 USD at 14 decimals, amounts up to 10^10
+    // units at 7 decimals, max safe up to 10^9 USD at 7 decimals.
+    const MAX_PRICE: i128 = 1_000_000 * PRICE_SCALE;
+    const MAX_AMOUNT: i128 = 10_000_000_000 * 10_000_000;
+    const MAX_USD: i128 = 1_000_000_000 * 10_000_000;
+
+    #[test]
+    fn median_lies_between_min_and_max_and_ignores_order() {
+        let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
+        for _ in 0..CASES {
+            let n = 1 + (rng.next() % 5) as usize;
+            let mut v = [0i128; 5];
+            for x in v.iter_mut().take(n) {
+                *x = rng.pos(MAX_PRICE);
+            }
+            let mut a = v;
+            let m = median(&mut a[..n]).unwrap();
+            assert!(a[0] <= m && m <= a[n - 1], "{:?} -> {}", &a[..n], m);
+            if n % 2 == 1 {
+                assert!(a[..n].contains(&m));
+            }
+            let mut b = v;
+            b[..n].reverse();
+            assert_eq!(median(&mut b[..n]), Some(m));
+        }
+    }
+
+    #[test]
+    fn spread_is_zero_for_equal_prices_and_never_negative() {
+        let mut rng = Rng(0xD1B5_4A32_D192_ED03);
+        for _ in 0..CASES {
+            let n = 2 + (rng.next() % 2) as usize;
+            let p = rng.pos(MAX_PRICE);
+            let mut same = [p; 3];
+            let m = median(&mut same[..n]).unwrap();
+            assert_eq!(spread_bps(&same[..n], m), Some(0));
+
+            let mut v = [rng.pos(MAX_PRICE), rng.pos(MAX_PRICE), rng.pos(MAX_PRICE)];
+            let m = median(&mut v[..n]).unwrap();
+            let s = spread_bps(&v[..n], m).unwrap();
+            assert!(s >= 0);
+            assert_eq!(s, (v[n - 1] - v[0]) * 10_000 / m);
+        }
+    }
+
+    #[test]
+    fn cap_never_exceeds_max_safe_and_is_the_largest_such_amount() {
+        let mut rng = Rng(0x2545_F491_4F6C_DD1D);
+        for _ in 0..CASES {
+            let price = rng.pos(MAX_PRICE);
+            let max_usd = rng.pos(MAX_USD);
+            let cap = cap_amount(max_usd, price).unwrap();
+            // Safe direction: the cap's exact value is at most max_usd.
+            assert!(cap * price <= max_usd * PRICE_SCALE);
+            assert!(value_usd(cap, price).unwrap() <= max_usd);
+            // And one more unit is already above it.
+            assert!((cap + 1) * price > max_usd * PRICE_SCALE);
+        }
+    }
+
+    #[test]
+    fn value_is_monotonic_in_amount_and_truncates_down() {
+        let mut rng = Rng(0xA076_1D64_78BD_642F);
+        for _ in 0..CASES {
+            let price = rng.pos(MAX_PRICE);
+            let a = rng.pos(MAX_AMOUNT);
+            let b = rng.pos(MAX_AMOUNT);
+            let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
+            let (vl, vh) = (value_usd(lo, price).unwrap(), value_usd(hi, price).unwrap());
+            assert!(vl <= vh);
+            assert!(vl * PRICE_SCALE <= lo * price);
+        }
+    }
+
+    #[test]
+    fn normalize_scales_up_exactly_and_down_by_truncation() {
+        let mut rng = Rng(0xE703_7ED1_A0B4_28DB);
+        for _ in 0..CASES {
+            let d = (rng.next() % 19) as u32;
+            let p = rng.pos(pow10(18).unwrap());
+            let n = normalize(p, d).unwrap();
+            if d <= PRICE_DECIMALS {
+                assert_eq!(n, p * pow10(PRICE_DECIMALS - d).unwrap());
+            } else {
+                let k = pow10(d - PRICE_DECIMALS).unwrap();
+                assert!(n * k <= p && p < (n + 1) * k);
+            }
+        }
+    }
+}
