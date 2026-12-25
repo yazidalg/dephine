@@ -41,14 +41,12 @@ pub struct DemoVault;
 
 #[contractimpl]
 impl DemoVault {
-    pub fn init(env: Env, admin: Address, guard: Address) -> Result<(), VaultError> {
+    /// Runs once, inside the deploy transaction. `AlreadyInitialized` is kept so
+    /// error codes stay stable.
+    pub fn __constructor(env: Env, admin: Address, guard: Address) {
         let s = env.storage().instance();
-        if s.has(&Key::Guard) {
-            return Err(VaultError::AlreadyInitialized);
-        }
         s.set(&Key::Admin, &admin);
         s.set(&Key::Guard, &guard);
-        Ok(())
     }
 
     /// Moves `amount` of `asset` from `user` into the vault if the guard allows it.
