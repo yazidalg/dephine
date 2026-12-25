@@ -531,25 +531,23 @@ fn oracle_address_without_a_contract_never_panics() {
 }
 
 #[test]
-fn real_xlm_prices_spread_17_bps() {
+fn real_xlm_prices_spread_18_bps() {
     // Spike prices: (11430794500162 - 11410365010886) * 10000 / 11425586000000 = 17.88,
-    // truncated to 17 by math::spread_bps. Rounding up instead is an open question for Al.
+    // rounded up to 18 by math::spread_bps.
     let s = setup();
     feed_all(&s, NOW);
-    reconfigure(&s, |c| c.max_dev_bps = 17);
+    reconfigure(&s, |c| c.max_dev_bps = 18);
     assert_eq!(s.guard.check(&s.asset, &(1_000 * USD)).status, Status::Ok);
-    reconfigure(&s, |c| c.max_dev_bps = 16);
+    reconfigure(&s, |c| c.max_dev_bps = 17);
     let v = s.guard.check(&s.asset, &(1_000 * USD));
     assert_eq!(v.status, Status::Reject);
     assert!(v.reasons.contains(Reason::OracleDeviation));
 }
 
 #[test]
-#[ignore = "TODO(owner A): check() step 1 uses now.saturating_sub(ts), so ts > now is fresh"]
 fn future_timestamp_is_not_fresh() {
-    // An answer dated in the future comes from a broken clock or a forged feed.
-    // Today lib.rs check() counts it as fresh (age 0), which can complete the
-    // quorum and lead to Ok. Expected safe behaviour below; fix waits for Al.
+    // An answer dated in the future comes from a broken clock or a forged feed,
+    // so check() counts it as stale.
     let s = setup();
     feed_all(&s, NOW);
     s.reflector.set_price(

@@ -47,13 +47,17 @@ pub fn median(vals: &mut [i128]) -> Option<i128> {
     }
 }
 
-/// (max - min) * 10_000 / median. `vals` must be sorted (call `median` first).
+/// (max - min) * 10_000 / median, rounded up. `vals` must be sorted (call `median` first).
 pub fn spread_bps(sorted: &[i128], median: i128) -> Option<i128> {
     if sorted.is_empty() || median <= 0 {
         return None;
     }
     let range = sorted[sorted.len() - 1].checked_sub(sorted[0])?;
-    range.checked_mul(10_000)?.checked_div(median)
+    // Rounded up, so a spread of 17.1 bps does not pass a 17 bps limit.
+    range
+        .checked_mul(10_000)?
+        .checked_add(median - 1)?
+        .checked_div(median)
 }
 
 /// amount (7 decimals) x price (14 decimals) -> USD (7 decimals).
@@ -93,6 +97,15 @@ mod tests {
         let mut v = [99, 100, 101];
         let m = median(&mut v).unwrap();
         assert_eq!(spread_bps(&v, m), Some(200)); // 2 / 100 = 2%
+        let mut v = [9_999, 10_000, 10_001]; // 2 / 10_000 = 2 bps exactly
+        let m = median(&mut v).unwrap();
+        assert_eq!(spread_bps(&v, m), Some(2));
+        let mut v = [10_000, 10_000, 10_001]; // 1 / 10_000 = 1 bp exactly
+        let m = median(&mut v).unwrap();
+        assert_eq!(spread_bps(&v, m), Some(1));
+        let mut v = [100_000, 100_000, 100_001]; // 0.1 bp rounds up to 1
+        let m = median(&mut v).unwrap();
+        assert_eq!(spread_bps(&v, m), Some(1));
     }
 
     #[test]
@@ -169,7 +182,9 @@ mod props {
             let m = median(&mut v[..n]).unwrap();
             let s = spread_bps(&v[..n], m).unwrap();
             assert!(s >= 0);
-            assert_eq!(s, (v[n - 1] - v[0]) * 10_000 / m);
+            // Rounded up: the smallest s with s * m >= range * 10_000.
+            let scaled = (v[n - 1] - v[0]) * 10_000;
+            assert!(s * m >= scaled && (s - 1) * m < scaled || s == 0 && scaled == 0);
         }
     }
 
