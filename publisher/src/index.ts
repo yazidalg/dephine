@@ -14,6 +14,7 @@ import { appendFile, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { keelAssetKey, scanSecs, toBandRecord, toContractRecord } from "./map.ts";
+import { withRetry } from "./retry.ts";
 import { UnconfirmedError, guardClient, publishBand, submitConfig } from "./submit.ts";
 import type { AssetMapping, BandRecord, KeelAssetList } from "./types.ts";
 
@@ -38,13 +39,17 @@ async function load(now: bigint): Promise<{ list: KeelAssetList; measuredAt: big
   if (source === "keel") {
     // Health first: the scan time read before the list can only be older than
     // the list's own scan, so the expiry errs early (the safe direction).
-    const health = (await keelGet("/v1/health")) as { latestScanAt?: unknown };
-    const scannedAt = scanSecs(health.latestScanAt);
+    const scannedAt = await withRetry(
+      "Keel /v1/health",
+      async () => scanSecs(((await keelGet("/v1/health")) as { latestScanAt?: unknown }).latestScanAt),
+      4,
+      20_000,
+    );
     const age = now - scannedAt;
     if (age > maxScanAge) {
       throw new Error(`Keel's latest scan is ${age} s old (limit ${maxScanAge} s); not publishing stale bands`);
     }
-    const list = (await keelGet("/v1/assets?limit=200")) as KeelAssetList;
+    const list = (await withRetry("Keel /v1/assets", () => keelGet("/v1/assets?limit=200"), 2, 10_000)) as KeelAssetList;
     return { list, measuredAt: scannedAt < now ? scannedAt : now };
   }
   // The fixture is a past snapshot and is only ever dry-run: show records as if now.
