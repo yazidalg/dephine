@@ -48,6 +48,9 @@ A run refuses to publish when Keel's latest scan is older than
 `KEEL_MAX_SCAN_AGE_SECS` (default 1800 s), and each band expires `BAND_TTL_SECS`
 after Keel measured it. So a stalled Keel scanner shows up as a failed run and,
 within the hour, as `Unevaluated` verdicts: never as stale bands that look fresh.
+Before giving up, a run retries `/v1/health` 4 times 20 s apart (it briefly returns
+`latestScanAt: null`, likely during a scan) and `/v1/assets` twice. The worst case
+is about 7 minutes, inside the workflow's 10 minute timeout.
 
 GitHub may start scheduled runs a few minutes late and skips some under load; with
 a 3600 s TTL a band survives three missed runs. A failed run shows red in the

@@ -4,7 +4,7 @@ The contract between lane A (contracts) and lane B (publisher, demo, docs). Sour
 truth for types: `contracts/types/src/lib.rs`, mirrored in `publisher/src/types.ts`.
 Executable form: `contracts/guard/src/test.rs`.
 
-Status: DRAFT. Frozen when both sign: A ____ B ____ (date ____)
+Status: FROZEN. Signed: A Al, B Al for Rega (lane B handed over to Al on 2026-12-25) (date 2026-12-25)
 
 ## 1. Units
 
@@ -24,8 +24,10 @@ D-3: only rows quoted in `USDC:GA5ZSEJY…KZVN` are published, at 99 % of the va
 
 | Function | Auth | Returns |
 |---|---|---|
-| `init(admin, publisher)` | none, once | `()` or `AlreadyInitialized` |
+| constructor `(admin, publisher)` | deployer, inside the deploy tx | `()` |
 | `set_asset(asset, AssetConfig)` | admin | `()` or `InvalidConfig` |
+| `set_feed_id(kind, oracle, symbol, FeedId)` | admin | `()` or `InvalidConfig`; not used by the publisher |
+| `get_feed_id(oracle, symbol)` | none | `Option<FeedId>` |
 | `publish_band(asset, BandRecord)` | publisher | `()` or `InvalidBand`; emits event `("band", asset)` |
 | `check(asset, amount)` | none, read only | `Verdict` or `AssetNotConfigured` |
 | `get_config(asset)`, `get_band(asset)` | none | `Option<..>` |
@@ -43,7 +45,9 @@ Order of evaluation (PROVISIONAL policy, see DECISIONS.md D-1):
 3. Band missing or expired: `Unevaluated`.
 4. Band `Critical` or `High`: `Reject`.
 5. Confidence `Partial`: at best `Reduce`.
-6. `value_usd > max_safe_usd`: `Reduce` with `cap_amount = max_safe_usd / price`.
+6. `amount > cap_amount`: `Reduce` (`AboveMaxSafe`), where `cap_amount = max_safe_usd / price`
+   rounded down. Oracle answers dated after the ledger time count as stale, and the
+   spread is rounded up to whole bps.
 
 ## 4. Integration rule
 

@@ -32,9 +32,11 @@ fn setup<'a>() -> Setup<'a> {
     env.mock_all_auths();
     env.ledger().set_timestamp(NOW);
 
-    let guard_id = env.register(KeelGuard, ());
+    let guard_id = env.register(
+        KeelGuard,
+        (Address::generate(&env), Address::generate(&env)),
+    );
     let guard = KeelGuardClient::new(&env, &guard_id);
-    guard.init(&Address::generate(&env), &Address::generate(&env));
 
     let asset = Address::generate(&env);
     let mk = |env: &Env| {
@@ -93,6 +95,42 @@ fn band(s: &Setup, b: Band, c: BandConfidence, max_safe_usd: i128) {
             methodology_version: String::from_str(&s.env, "test"),
         },
     );
+}
+
+#[test]
+fn constructor_sets_the_admin_and_publisher_at_deploy() {
+    // There is no init() left to front-run: the roles are fixed in the deploy tx.
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(NOW);
+    let (admin, publisher) = (Address::generate(&env), Address::generate(&env));
+    let guard = KeelGuardClient::new(
+        &env,
+        &env.register(KeelGuard, (admin.clone(), publisher.clone())),
+    );
+    let asset = Address::generate(&env);
+    let oracle = Address::generate(&env);
+    guard.set_asset(
+        &asset,
+        &AssetConfig {
+            oracles: vec![&env, src(&oracle, &asset)],
+            max_age_secs: 300,
+            max_dev_bps: 200,
+        },
+    );
+    assert_eq!(env.auths()[0].0, admin);
+    guard.publish_band(
+        &asset,
+        &BandRecord {
+            band: Band::Low,
+            confidence: BandConfidence::Full,
+            max_safe_usd: USD,
+            source_ledger: 1,
+            valid_until: NOW + 3_600,
+            methodology_version: String::from_str(&env, "test"),
+        },
+    );
+    assert_eq!(env.auths()[0].0, publisher);
 }
 
 // ---- Mirrors of the on-chain demo scenarios -------------------------------

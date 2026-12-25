@@ -67,6 +67,12 @@ simulation, so nothing is sent for them. If a band has expired, the script stops
 and says so: the publisher runs every 15 minutes from GitHub Actions
 (`.github/workflows/publisher.yml`).
 
+If fewer than 2 of the three oracles have a price newer than `max_age_secs`, the
+guard answers `Unevaluated` (`OracleStale`) and the script stops and says so. This
+happens when the testnet RedStone and Chainlink relays pause (on 25 Dec 2026 they
+were 79 and 107 min old). It is the fail-safe path working, not a crash: run the demo
+again once they update.
+
 `Ok` needs a Keel band with `full` confidence; it is shown in the unit test
 `scenario_1_position_within_max_safe_is_ok`, and appears on testnet with no code
 change once Keel rates XLM with full confidence.

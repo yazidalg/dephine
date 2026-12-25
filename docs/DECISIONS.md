@@ -139,12 +139,13 @@ Status: DECIDED (2026-12-25, Al)
 - `AboveMaxSafe` compares `amount > cap_amount` (`check()` step 3) instead of the
   truncated `value_usd > max_safe_usd`. Below 1 USD a few stroops above the cap used
   to pass. Test: `one_stroop_above_cap_is_reduced_below_one_dollar`.
+- `init()` had no auth, so the first caller after a deploy became admin. The guard
+  and demo-vault now set their roles in `__constructor`, inside the deploy
+  transaction (`docs/INTERFACE.md` section 2, signed 2026-12-25). Test:
+  `constructor_sets_the_admin_and_publisher_at_deploy`.
 
-All three make the guard stricter and change no interface.
-
-Still open: `init()` has no auth, so the first caller after a deploy becomes admin.
-The fix (a `__constructor` run inside the deploy transaction) changes
-`docs/INTERFACE.md` and needs both owners (rule I-1).
+The first three make the guard stricter and change no interface; the fourth changes
+the interface, signed by both lanes.
 
 ## Proposals (23 Dec 2026, drafted by Claude for Al)
 

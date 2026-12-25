@@ -37,14 +37,12 @@ pub struct KeelGuard;
 
 #[contractimpl]
 impl KeelGuard {
-    pub fn init(env: Env, admin: Address, publisher: Address) -> Result<(), GuardError> {
+    /// Runs once, inside the deploy transaction, so nobody can claim admin between
+    /// deploy and setup. `GuardError::AlreadyInitialized` is kept for stable codes.
+    pub fn __constructor(env: Env, admin: Address, publisher: Address) {
         let s = env.storage().instance();
-        if s.has(&DataKey::Admin) {
-            return Err(GuardError::AlreadyInitialized);
-        }
         s.set(&DataKey::Admin, &admin);
         s.set(&DataKey::Publisher, &publisher);
-        Ok(())
     }
 
     pub fn set_asset(env: Env, asset: Address, config: AssetConfig) -> Result<(), GuardError> {
