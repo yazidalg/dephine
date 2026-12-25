@@ -35,9 +35,11 @@ fn setup<'a>(max_safe_usd: i128, band: Band) -> Setup<'a> {
     let user = Address::generate(&env);
     StellarAssetClient::new(&env, &asset).mint(&user, &(1_000_000 * UNIT));
 
-    let guard_id = env.register(KeelGuard, ());
+    let guard_id = env.register(
+        KeelGuard,
+        (Address::generate(&env), Address::generate(&env)),
+    );
     let guard = KeelGuardClient::new(&env, &guard_id);
-    guard.init(&Address::generate(&env), &Address::generate(&env));
     let mut sources = vec![&env];
     for _ in 0..3 {
         let o = MockOracleClient::new(&env, &env.register(MockOracle, ()));
@@ -69,8 +71,10 @@ fn setup<'a>(max_safe_usd: i128, band: Band) -> Setup<'a> {
         },
     );
 
-    let vault = DemoVaultClient::new(&env, &env.register(DemoVault, ()));
-    vault.init(&Address::generate(&env), &guard_id);
+    let vault = DemoVaultClient::new(
+        &env,
+        &env.register(DemoVault, (Address::generate(&env), guard_id.clone())),
+    );
     Setup {
         env: env.clone(),
         guard,

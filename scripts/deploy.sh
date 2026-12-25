@@ -95,8 +95,8 @@ record() {
     echo
     echo "| Call | Tx |"
     echo "|---|---|"
-    echo "| guard \`init\` (admin \`$ADMIN\`, publisher \`$PUBLISHER\`) | ${GUARD_INIT_TX:-$nr} |"
-    echo "| vault \`init\` (guard \`${GUARD:-$nr}\`) | ${VAULT_INIT_TX:-$nr} |"
+    echo "| guard constructor (admin \`$ADMIN\`, publisher \`$PUBLISHER\`) | ${GUARD_TX:-$nr} |"
+    echo "| vault constructor (admin \`$ADMIN\`, guard \`${GUARD:-$nr}\`) | ${VAULT_TX:-$nr} |"
     echo "| guard \`set_feed_id\` RedStone \`XLM\` | ${FEED_RS_XLM_TX:-$nr} |"
     echo "| guard \`set_feed_id\` Chainlink XLM/USD | ${FEED_CL_XLM_TX:-$nr} |"
     echo "| guard \`set_asset\` XLM SAC \`${XLM_SAC:-$nr}\` ($XLM_MAX_AGE_SECS s, $XLM_MAX_DEV_BPS bps) | ${XLM_TX:-$nr} |"
@@ -130,18 +130,18 @@ GUARD_HASH=$(run stellar contract upload --wasm $WASM/keel_guard.wasm --source a
 GUARD_UPLOAD_TX=$(upload_tx "upload keel_guard")
 VAULT_HASH=$(run stellar contract upload --wasm $WASM/demo_vault.wasm --source admin --network "$NET")
 VAULT_UPLOAD_TX=$(upload_tx "upload demo_vault")
-GUARD=$(run stellar contract deploy --wasm-hash "$GUARD_HASH" --source admin --network "$NET")
+# Each contract's __constructor sets its roles inside the deploy tx, so there is
+# no separate init call for anyone to front-run.
+GUARD=$(run stellar contract deploy --wasm-hash "$GUARD_HASH" --source admin --network "$NET" \
+  -- --admin "$ADMIN" --publisher "$PUBLISHER")
 GUARD_TX=$(tx "deploy keel_guard")
-VAULT=$(run stellar contract deploy --wasm-hash "$VAULT_HASH" --source admin --network "$NET")
+VAULT=$(run stellar contract deploy --wasm-hash "$VAULT_HASH" --source admin --network "$NET" \
+  -- --admin "$ADMIN" --guard "$GUARD")
 VAULT_TX=$(tx "deploy demo_vault")
 echo "GUARD=$GUARD"
 echo "DEMO_VAULT=$VAULT"
 
-# 3. Initialise.
-GUARD_INIT_TX=$(invoke "$GUARD" init --admin "$ADMIN" --publisher "$PUBLISHER")
-VAULT_INIT_TX=$(invoke "$VAULT" init --admin "$ADMIN" --guard "$GUARD")
-
-# 4. XLM (scenarios 1 and 2).
+# 3. XLM (scenarios 1 and 2).
 XLM_SAC=$(run stellar contract id asset --asset native --network "$NET")
 FEED_RS_XLM_TX=$(invoke "$GUARD" set_feed_id --kind 1 --oracle $REDSTONE --symbol XLM \
   --feed '{"RedStone":"XLM"}')
@@ -150,7 +150,7 @@ FEED_CL_XLM_TX=$(invoke "$GUARD" set_feed_id --kind 2 --oracle $CHAINLINK --symb
 XLM_TX=$(invoke "$GUARD" set_asset --asset "$XLM_SAC" \
   --config "$(three_oracles XLM $XLM_MAX_AGE_SECS $XLM_MAX_DEV_BPS)")
 
-# 5. BTC (scenario 3). The SAC id is derived, not deployed: check() only uses it as
+# 4. BTC (scenario 3). The SAC id is derived, not deployed: check() only uses it as
 #    a key, and a vault deposit is refused before any transfer.
 BTC_SAC=$(run stellar contract id asset --asset "$BTC_ASSET" --network "$NET")
 FEED_RS_BTC_TX=$(invoke "$GUARD" set_feed_id --kind 1 --oracle $REDSTONE --symbol BTC \
@@ -160,7 +160,7 @@ FEED_CL_BTC_TX=$(invoke "$GUARD" set_feed_id --kind 2 --oracle $CHAINLINK --symb
 BTC_TX=$(invoke "$GUARD" set_asset --asset "$BTC_SAC" \
   --config "$(three_oracles BTC $BTC_MAX_AGE_SECS $BTC_MAX_DEV_BPS)")
 
-# 6. Read-only checks. Before the publisher runs, expect Unevaluated with
+# 5. Read-only checks. Before the publisher runs, expect Unevaluated with
 #    BandMissing and oracles_used 3 for both.
 XLM_VERDICT=$(simulate_check "$XLM_SAC" 10000000000)
 echo "check(XLM, 1000 XLM) = $XLM_VERDICT"
@@ -168,7 +168,7 @@ BTC_VERDICT=$(simulate_check "$BTC_SAC" 10000000)
 echo "check(BTC, 1 BTC) = $BTC_VERDICT"
 DONE=1
 
-# 7. Contract ids go to .env for the publisher and demo.sh (DEPLOYMENTS.md is
+# 6. Contract ids go to .env for the publisher and demo.sh (DEPLOYMENTS.md is
 #    written by the exit trap whatever happens here).
 [ -f .env ] || cp .env.example .env
 for kv in "GUARD_CONTRACT_ID=$GUARD" "DEMO_VAULT_ID=$VAULT"; do

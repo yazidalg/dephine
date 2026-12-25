@@ -150,8 +150,13 @@ fn setup<'a>() -> S<'a> {
     env.mock_all_auths();
     env.ledger().set_timestamp(NOW);
 
-    let guard = KeelGuardClient::new(&env, &env.register(KeelGuard, ()));
-    guard.init(&Address::generate(&env), &Address::generate(&env));
+    let guard = KeelGuardClient::new(
+        &env,
+        &env.register(
+            KeelGuard,
+            (Address::generate(&env), Address::generate(&env)),
+        ),
+    );
     let asset = Address::generate(&env);
 
     let reflector = MockOracleClient::new(&env, &env.register(MockOracle, ()));
@@ -287,8 +292,13 @@ fn missing_feed_ids_leave_too_few_oracles_unevaluated() {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_timestamp(NOW);
-    let guard = KeelGuardClient::new(&env, &env.register(KeelGuard, ()));
-    guard.init(&Address::generate(&env), &Address::generate(&env));
+    let guard = KeelGuardClient::new(
+        &env,
+        &env.register(
+            KeelGuard,
+            (Address::generate(&env), Address::generate(&env)),
+        ),
+    );
     let asset = Address::generate(&env);
     let redstone = RedStoneStubClient::new(&env, &env.register(RedStoneStub, ()));
     let chainlink = ChainlinkStubClient::new(&env, &env.register(ChainlinkStub, ()));
