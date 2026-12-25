@@ -65,6 +65,9 @@ truncated by `decimalTo7`. The publisher skips any row whose quote is not
 the value (a 1 % haircut). Precondition: Al confirms in Keel methodology
 `08-collateral.md` that the field is a value in quote units, not an amount of the
 asset. If it is an amount, this decision is void and must be redone.
+Precondition met (2026-12-25, Al): `08-collateral.md` and `12-exposure-comparison.md`
+state that the quote asset is USDC and every absolute figure, `C_max` included, is a
+USDC value. Implemented in `publisher/src/map.ts` (`isUsdcQuote`, `haircut`).
 Why: all 85 snapshot rows are quoted in that USDC. Reading 0.99979 USD as 1 USD
 overstates the cap by about 2 bps (the unsafe direction); the haircut more than
 covers that. All of it lives in the publisher (lane B), with no contract or

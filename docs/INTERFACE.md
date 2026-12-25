@@ -17,7 +17,8 @@ Status: DRAFT. Frozen when both sign: A ____ B ____ (date ____)
 
 Keel `maxSafeCollateral` is a decimal string in quote units (USDC). The publisher
 converts it with `decimalTo7`, truncating toward zero. A null becomes 0.
-OPEN for Al: confirm the unit against Keel methodology `08-collateral.md` (D-3).
+D-3: only rows quoted in `USDC:GA5ZSEJY…KZVN` are published, at 99 % of the value
+(rounded down). Unit confirmed against Keel methodology `08-collateral.md` (2026-12-25).
 
 ## 2. Entrypoints
 

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { keelAssetKey, toBandRecord } from "../src/map.ts";
+import { isUsdcQuote, keelAssetKey, toBandRecord } from "../src/map.ts";
 import type { AssetMapping, KeelAssetList } from "../src/types.ts";
 
 // fixtures/bands.json is a real Keel snapshot (see fixtures/README.md). Its
@@ -18,12 +18,16 @@ test("every row of the real Keel snapshot maps to a BandRecord", () => {
   }
 });
 
+test("every row of the snapshot is quoted in the USDC D-3 accepts", () => {
+  for (const row of list.items) assert.ok(isUsdcQuote(row), keelAssetKey(row));
+});
+
 test("XLM row truncates its long decimal to 7 places", () => {
   const xlm = list.items.find((s) => keelAssetKey(s) === "XLM:native");
   assert.ok(xlm);
   const r = toBandRecord(xlm, list.methodologyVersion, 0n, 3600n);
-  // 72599.8627243998... -> 72599.8627243
-  assert.equal(r.maxSafeUsd, 725998627243n);
+  // 72599.8627243998... -> 72599.8627243, then 99 % rounded down (D-3)
+  assert.equal(r.maxSafeUsd, (725998627243n * 99n) / 100n);
   assert.equal(r.sourceLedger, 66139925);
 });
 

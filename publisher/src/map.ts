@@ -13,6 +13,16 @@ export function decimalTo7(value: string): bigint {
   return BigInt(whole) * 10n ** BigInt(SCALE_DECIMALS) + BigInt(fracPadded);
 }
 
+/** The only quote D-3 accepts: Keel's figures are values in this USDC (08-collateral.md). */
+export const USDC_QUOTE = "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
+
+export function isUsdcQuote(s: KeelAssetSummary): boolean {
+  return `${s.quote.code}:${s.quote.issuer}` === USDC_QUOTE;
+}
+
+/** D-3: publish 99 % of Keel's figure, rounded down, so reading USDC as USD never overstates it. */
+export const haircut = (usd7: bigint): bigint => (usd7 * 99n) / 100n;
+
 export function keelAssetKey(s: KeelAssetSummary): string {
   return s.asset.type === "native" ? "XLM:native" : `${s.asset.code}:${s.asset.issuer}`;
 }
@@ -20,6 +30,8 @@ export function keelAssetKey(s: KeelAssetSummary): string {
 /**
  * A null maxSafeCollateral publishes as 0: the guard then caps every amount at
  * nothing, which is the safe reading of "Keel could not compute a safe size".
+ * Otherwise the value is truncated to 7 decimals, then cut by 1 % (D-3). The
+ * caller must have checked `isUsdcQuote` first.
  */
 export function toBandRecord(
   s: KeelAssetSummary,
@@ -30,7 +42,7 @@ export function toBandRecord(
   return {
     band: BAND[s.band],
     confidence: CONFIDENCE[s.bandConfidence],
-    maxSafeUsd: s.maxSafeCollateral === null ? 0n : decimalTo7(s.maxSafeCollateral),
+    maxSafeUsd: s.maxSafeCollateral === null ? 0n : haircut(decimalTo7(s.maxSafeCollateral)),
     sourceLedger: s.ledgerSeq,
     validUntil: nowSecs + ttlSecs,
     methodologyVersion,

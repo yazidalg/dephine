@@ -13,7 +13,7 @@
 import { appendFile, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { keelAssetKey, scanSecs, toBandRecord, toContractRecord } from "./map.ts";
+import { isUsdcQuote, keelAssetKey, scanSecs, toBandRecord, toContractRecord } from "./map.ts";
 import { UnconfirmedError, guardClient, publishBand, submitConfig } from "./submit.ts";
 import type { AssetMapping, BandRecord, KeelAssetList } from "./types.ts";
 
@@ -96,6 +96,12 @@ async function main() {
       const row = list.items.find((s) => keelAssetKey(s) === m.keelAsset);
       if (!row) {
         console.warn(`skip ${m.keelAsset}: not in Keel output`);
+        failures++;
+        continue;
+      }
+      if (!isUsdcQuote(row)) {
+        // D-3: the guard reads max_safe_usd as USD; any other quote has no such reading.
+        console.warn(`skip ${m.keelAsset}: quoted in ${row.quote.code}:${row.quote.issuer}, not the D-3 USDC`);
         failures++;
         continue;
       }
