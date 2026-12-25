@@ -18,6 +18,9 @@ Each run of `scripts/demo.sh` adds three rows, newest last.
 | 2026-12-24T19:31:30Z | 1 | vault `deposit` 100 XLM | Reduce, accepted | ead579333e3c3a8059d50c8b4d8ebab154329e6b1ff52abb88be2f228847af2c |
 | 2026-12-24T19:31:30Z | 2 | vault `deposit` 567292.2742465 XLM | Reduce, refused #5 AboveCap | none, refused in simulation |
 | 2026-12-24T19:31:30Z | 3 | vault `deposit` 1 BTC | Reject, refused #3 Rejected | none, refused in simulation |
+| 2026-12-25T17:13:47Z | 1 | vault `deposit` 100 XLM | Reduce, accepted | 2d72826d4a7b37677521daba2956b69bdda90bbc217e75936c8206eed6489c67 |
+| 2026-12-25T17:13:47Z | 2 | vault `deposit` 684489.2242782 XLM | Reduce, refused #5 AboveCap | none, refused in simulation |
+| 2026-12-25T17:13:47Z | 3 | vault `deposit` 1 BTC | Reject, refused #3 Rejected | none, refused in simulation |
 
 ## Deployment runs
 
@@ -110,3 +113,31 @@ Simulated `check(BTC, 10000000)`: `{"cap_amount":"0","oracles_used":1,"price":"0
 |---|---|---|---|---|---|---|
 | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | 0 | 1 | 802600180738 | 66185099 | 1798220548 | e6702b46c1d033203e9e45fe152b5eec5ce331ec84004dea5a9da4991e08e1ee |
 | `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK` | 3 | 0 | 2526405896 | 66185085 | 1798220548 | 3df4fbbf2b1a9088826cffd3364d06e1ad2f23b1f01eef51401badf5f0bd5fd3 |
+
+### 2026-12-25T17:11:49Z, testnet (stellar 30.0.1 (f2a7b74175c34585f3b30a1abf42a2d41cbcc390))
+
+| Contract | Address | Wasm hash | Upload tx | Deploy tx |
+|---|---|---|---|---|
+| keel-guard | `CC4P2GUERSTKUSSCQXVVV3TXAYGABOZA6TX6M6JVD3FIGAKME7JOVTG7` | `fae3699bbdaff9c7c167f9bc33c5fe1ef4d4e7fe8914c33305a158a7755aa37d` | none, CLI: wasm already installed | b26f3be2845b5d1e49b9334bda1e7fa2cb1e536c3f4600cadd3bbafceb47b35a |
+| demo-vault | `CABJYDGRSPE2S5LU6PLV2DYQ42ZPSDYNOMHAJJLVBHDQLDG6NIBHOUY3` | `44f515b287cba32c94ab786c45df071b14bc59dd96ba47d7fd48815b3ad17449` | 3d2165c4c15bbffbb8fef83c4360cb67c3a2de294587e4d857f55e92b6f3ea02 | ad322402558a0fd3b4c9f60031dbec67a1b55cd977cdd9f72c7ba8faee0533f4 |
+
+| Call | Tx |
+|---|---|
+| guard constructor (admin `GATGDL55ZPWTNXTPBRVISXYXZADTBQYB7QASQ4CIEMCFOFS4AOME7HWP`, publisher `GAHVGVTXEMIDXT5K3PE5QYK4RHM3X36432SNOXULOV4FIEJNKRB6YJG2`) | b26f3be2845b5d1e49b9334bda1e7fa2cb1e536c3f4600cadd3bbafceb47b35a |
+| vault constructor (admin `GATGDL55ZPWTNXTPBRVISXYXZADTBQYB7QASQ4CIEMCFOFS4AOME7HWP`, guard `CC4P2GUERSTKUSSCQXVVV3TXAYGABOZA6TX6M6JVD3FIGAKME7JOVTG7`) | ad322402558a0fd3b4c9f60031dbec67a1b55cd977cdd9f72c7ba8faee0533f4 |
+| guard `set_feed_id` RedStone `XLM` | 3fdddda4de12d8e5377cec31aaf51fb9abb7b43b1872b888e175ed3686dc6464 |
+| guard `set_feed_id` Chainlink XLM/USD | 3879e1c3c146c28317dc09cd75664329c26e65c3da61bb621c32797471348a53 |
+| guard `set_asset` XLM SAC `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` (21600 s, 100 bps) | 68870c8144e0e2fef7317f6d1b84ac1df03bd5c1615dfb35dce486b19397bf2f |
+| guard `set_feed_id` RedStone `BTC` | a51f724cd1b9e922638b4738f3c3194d609a06e725ad7f826e3bdd070069adf4 |
+| guard `set_feed_id` Chainlink BTC/USD | 8b64f0ab7f5f34c8b53471b52dd28bd75e702ede9c01b4bb472df9ba09f8e6d1 |
+| guard `set_asset` `BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM` SAC `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK` (21600 s, 200 bps) | 3b20e4c5910de5d74711348f08f52212d41bfa1393dff8abd4445c62db01370d |
+
+Simulated `check(XLM, 10000000000)`: `{"cap_amount":"0","oracles_used":3,"price":"11801500347530","reasons":[4],"status":3,"value_usd":"1180150034"}`
+Simulated `check(BTC, 10000000)`: `{"cap_amount":"0","oracles_used":3,"price":"4952148000000000000","reasons":[4],"status":3,"value_usd":"495214800000"}`
+
+### 2026-12-25T17:12:58Z, publisher, source keel, guard `CC4P2GUERSTKUSSCQXVVV3TXAYGABOZA6TX6M6JVD3FIGAKME7JOVTG7`, testnet
+
+| Guard asset | Band | Confidence | max_safe_usd | Source ledger (mainnet) | Valid until | Tx |
+|---|---|---|---|---|---|---|
+| `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | 0 | 1 | 807798801670 | 66185459 | 1798222348 | 601ff6f8ab5a04fcf20ce510c10033cf10b2d68f6d094997d72693d73d594468 |
+| `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK` | 3 | 0 | 2526975597 | 66185445 | 1798222348 | 62a10db71931941888c6caec1c954bd69882838757d755f6e9a27e798bbaa47b |

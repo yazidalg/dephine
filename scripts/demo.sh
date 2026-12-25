@@ -140,8 +140,11 @@ fi
 CAP=$(field cap_amount "$V1")
 # Shell arithmetic is 64-bit; i128 values beyond 18 digits are not handled here.
 [ ${#CAP} -le 18 ] || { echo "cap too large for shell arithmetic" >&2; exit 1; }
-[ "$(field status "$V1")" -le 1 ] && [ "$AMOUNT" -le "$CAP" ] ||
-  { echo "expected Ok or Reduce with 100 XLM under the cap" >&2; exit 1; }
+# The vault asks check(asset, total + amount): the cap is for the whole market.
+TOTAL=$(read_only "$VAULT" total --asset "$XLM" | tr -d '"')
+echo "  vault total  $(fmt7 "$TOTAL") XLM held; it asks the guard about total + deposit"
+[ "$(field status "$V1")" -le 1 ] && [ $((TOTAL + AMOUNT)) -le "$CAP" ] ||
+  { echo "expected Ok or Reduce with the vault total + 100 XLM under the cap" >&2; exit 1; }
 
 # 3. Scenario 2: XLM, 1 XLM above the real cap -> Reduce, deposit refused.
 OVER=$((CAP + 10000000))

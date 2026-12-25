@@ -29,7 +29,7 @@ jobs:
       STELLAR_RPC_URL: https://soroban-testnet.stellar.org
       STELLAR_NETWORK_PASSPHRASE: "Test SDF Network ; September 2015"
       # Deployment of record (docs/DEPLOYMENTS.md). Update after a redeploy.
-      GUARD_CONTRACT_ID: CDPD5ZMFH3KT3LTAZRAUFJNW2IJOMZME6GUV3ZEKFHSRYN7RND4IVPFX
+      GUARD_CONTRACT_ID: CC4P2GUERSTKUSSCQXVVV3TXAYGABOZA6TX6M6JVD3FIGAKME7JOVTG7
       KEEL_URL: https://api.keels.app
       BAND_TTL_SECS: "3600"
       PUBLISHER_SECRET: ${{ secrets.PUBLISHER_SECRET }}

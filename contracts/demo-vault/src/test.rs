@@ -135,3 +135,31 @@ fn liquidation_works_even_when_the_guard_would_reject() {
     assert_eq!(taken, 100 * UNIT);
     assert_eq!(s.token.balance(&s.liquidator), 100 * UNIT);
 }
+
+#[test]
+fn split_deposits_cannot_exceed_the_cap_together() {
+    // Keel's max safe collateral is for the whole market (08-collateral.md section 2):
+    // two deposits each under the cap are refused once their sum is above it.
+    let s = setup(1_000 * UNIT, Band::Low);
+    let other = Address::generate(&s.env);
+    StellarAssetClient::new(&s.env, &s.token.address).mint(&other, &(1_000 * UNIT));
+    s.vault.deposit(&s.user, &s.token.address, &(600 * UNIT));
+    let r = s.vault.try_deposit(&other, &s.token.address, &(600 * UNIT));
+    assert_eq!(r, Err(Ok(VaultError::AboveCap)));
+    assert_eq!(s.vault.total(&s.token.address), 600 * UNIT);
+    // Up to the cap in total is still accepted.
+    s.vault.deposit(&other, &s.token.address, &(400 * UNIT));
+    assert_eq!(s.vault.total(&s.token.address), 1_000 * UNIT);
+}
+
+#[test]
+fn liquidation_frees_room_under_the_cap() {
+    let s = setup(1_000 * UNIT, Band::Low);
+    s.vault.deposit(&s.user, &s.token.address, &(1_000 * UNIT));
+    let r = s.vault.try_deposit(&s.user, &s.token.address, &(1 * UNIT));
+    assert_eq!(r, Err(Ok(VaultError::AboveCap)));
+    s.vault
+        .liquidate(&s.user, &s.token.address, &(100 * UNIT), &s.liquidator);
+    assert_eq!(s.vault.total(&s.token.address), 900 * UNIT);
+    s.vault.deposit(&s.user, &s.token.address, &(100 * UNIT));
+}
