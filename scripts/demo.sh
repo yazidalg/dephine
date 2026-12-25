@@ -34,6 +34,7 @@ REASON=(OracleMissing OracleStale TooFewOracles OracleDeviation BandMissing Band
 VAULT_ERROR=([1]=NotInitialized [2]=AlreadyInitialized [3]=Rejected [4]=Unevaluated
   [5]=AboveCap [6]=GuardFailed [7]=InvalidAmount)
 
+has_reason() { grep -Eq "\"reasons\":\[([0-9]+,)*$2(,[0-9]+)*\]" <<<"$1"; }
 field() { grep -Eo "\"$1\":\"?-?[0-9]+" <<<"$2" | grep -Eo -- '-?[0-9]+$'; }
 # 7-decimal integer -> "123.4567890", no floating point (rule I-3).
 fmt7() { local v=$1 s=""; [ "${v#-}" = "$v" ] || { s=-; v=${v#-}; }
@@ -71,7 +72,6 @@ expect_refused() { # expect_refused <asset> <amount> <code>
   echo "  deposit      refused by the vault: #$code ${VAULT_ERROR[$code]} (simulated, nothing sent)"
 }
 
-has_reason() { grep -Eq "\"reasons\":\[([0-9]+,)*$2(,[0-9]+)*\]" <<<"$1"; }
 
 # Rows for "Transactions used in the demo", newest last. Written on every exit, so
 # a deposit that was sent is recorded even if a later step fails.
@@ -129,6 +129,14 @@ echo
 echo "Scenario 1: deposit 100 XLM"
 V1=$(read_only "$GUARD" check --asset "$XLM" --amount $AMOUNT)
 show_verdict "$V1" XLM
+if [ "$(field status "$V1")" = 3 ] && has_reason "$V1" 1; then
+  echo >&2
+  echo "The guard answered Unevaluated: fewer than 2 oracles have a price newer than" >&2
+  echo "max_age_secs (OracleStale). The testnet RedStone and Chainlink relays sometimes" >&2
+  echo "pause; the guard then refuses to decide instead of guessing (fail safe). Run" >&2
+  echo "the demo again once they update." >&2
+  exit 1
+fi
 CAP=$(field cap_amount "$V1")
 # Shell arithmetic is 64-bit; i128 values beyond 18 digits are not handled here.
 [ ${#CAP} -le 18 ] || { echo "cap too large for shell arithmetic" >&2; exit 1; }
