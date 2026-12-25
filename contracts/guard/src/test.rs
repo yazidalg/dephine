@@ -121,6 +121,22 @@ fn scenario_2_position_above_max_safe_is_reduced_to_cap() {
 }
 
 #[test]
+fn one_stroop_above_cap_is_reduced_below_one_dollar() {
+    // At 0.1143 USD, cap + 1 stroop is still worth exactly max_safe_usd once
+    // value_usd truncates, so the check compares the amount with the cap.
+    let s = setup();
+    prices(&s, [1143000, 1143000, 1143000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 100 * USD);
+    let cap = s.guard.check(&s.asset, &1).cap_amount;
+    let at_cap = s.guard.check(&s.asset, &cap);
+    assert_eq!(at_cap.status, Status::Ok);
+    let over = s.guard.check(&s.asset, &(cap + 1));
+    assert_eq!(over.value_usd, 100 * USD);
+    assert_eq!(over.status, Status::Reduce);
+    assert!(over.reasons.contains(Reason::AboveMaxSafe));
+}
+
+#[test]
 fn scenario_3_risky_band_rejects_even_small_amounts() {
     let s = setup();
     prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);

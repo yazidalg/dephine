@@ -133,7 +133,9 @@ impl KeelGuard {
             match oracle::read(&env, &src) {
                 None => push_unique(&mut reasons, Reason::OracleMissing),
                 Some((price, ts)) => {
-                    if now.saturating_sub(ts) > config.max_age_secs {
+                    // A price dated in the future comes from a broken clock or a
+                    // forged feed: stale, never fresh.
+                    if ts > now || now - ts > config.max_age_secs {
                         push_unique(&mut reasons, Reason::OracleStale);
                     } else {
                         buf[n] = price;
@@ -201,7 +203,9 @@ impl KeelGuard {
             push_unique(&mut reasons, Reason::BandPartial);
             status = Status::Reduce;
         }
-        if value > record.max_safe_usd {
+        // `cap` is exact (floor of max_safe_usd / price); comparing the truncated
+        // `value` instead let a few stroops above the cap through at prices < $1.
+        if amount > cap {
             push_unique(&mut reasons, Reason::AboveMaxSafe);
             status = Status::Reduce;
         }

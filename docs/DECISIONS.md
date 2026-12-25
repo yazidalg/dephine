@@ -126,13 +126,22 @@ the single-oracle route cannot show `Reject` at all.
 Rejected alternative and why: a Reflector DEX feed token with one oracle. It ends in
 `Unevaluated` (no Keel band, too few oracles), never `Reject`.
 
-## Related, not RED zone (recommended, Al to approve)
+## Related, not RED zone
+Status: DECIDED (2026-12-25, Al)
 
-- A price dated in the future counts as stale (`check()` step 1, `lib.rs:136`).
-  The ignored test `future_timestamp_is_not_fresh` already states the expected result.
-- `math::spread_bps` rounds up, so 17.9 bps does not pass a 17 bps limit.
+- A price dated in the future counts as stale (`check()` step 1). Test:
+  `future_timestamp_is_not_fresh`.
+- `math::spread_bps` rounds up, so 17.9 bps does not pass a 17 bps limit. Test:
+  `real_xlm_prices_spread_18_bps`.
+- `AboveMaxSafe` compares `amount > cap_amount` (`check()` step 3) instead of the
+  truncated `value_usd > max_safe_usd`. Below 1 USD a few stroops above the cap used
+  to pass. Test: `one_stroop_above_cap_is_reduced_below_one_dollar`.
 
-Both make the guard stricter and change no interface.
+All three make the guard stricter and change no interface.
+
+Still open: `init()` has no auth, so the first caller after a deploy becomes admin.
+The fix (a `__constructor` run inside the deploy transaction) changes
+`docs/INTERFACE.md` and needs both owners (rule I-1).
 
 ## Proposals (23 Dec 2026, drafted by Claude for Al)
 
