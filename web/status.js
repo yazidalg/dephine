@@ -8,7 +8,7 @@ export const CONFIG = {
   rpcUrl: "https://soroban-testnet.stellar.org",
   networkPassphrase: "Test SDF Network ; September 2015",
   // Deployment of record, docs/DEPLOYMENTS.md.
-  guard: "CDPD5ZMFH3KT3LTAZRAUFJNW2IJOMZME6GUV3ZEKFHSRYN7RND4IVPFX",
+  guard: "CC4P2GUERSTKUSSCQXVVV3TXAYGABOZA6TX6M6JVD3FIGAKME7JOVTG7",
   assets: [
     { name: "XLM", id: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", sample: 1000000000n, sampleLabel: "100 XLM" },
     { name: "BTC", id: "CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK", sample: 10000000n, sampleLabel: "1 BTC" },
