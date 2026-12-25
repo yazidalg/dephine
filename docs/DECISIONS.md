@@ -73,8 +73,17 @@ Rejected alternative and why: convert USDC to USD on chain with a USDC price fee
 It adds a second oracle read to every `check` to fix a 2 bps difference.
 
 ## D-4: `max_age_secs` and `max_dev_bps`
-Status: DECIDED (2026-12-23, Al)
-Decision: values per asset, passed to `set_asset`. XLM: `max_age_secs` 3600,
+Status: DECIDED (2026-12-23, Al), revised 2026-12-25 by Al: `max_age_secs` 21600
+(6 h) for XLM and BTC; `max_dev_bps` unchanged.
+Why the revision: on 25 Dec 2026 at 17:06 UTC the testnet XLM answers were
+Reflector 99 s, RedStone 5479 s and Chainlink 7180 s old, so with 3600 s every
+verdict was `Unevaluated` while all three prices were within 20 bps of each other.
+RedStone and Chainlink push on deviation or a long heartbeat, so in a quiet market
+an old answer is usually still right. Reflector updates every 5 minutes and is
+always one of the three, and the spread check (100 bps XLM, 200 bps BTC) rejects a
+stale answer that drifts from it. 6 h is three times the longest gap seen; 24 h was
+rejected as looser than the evidence supports.
+Original decision: values per asset, passed to `set_asset`. XLM: `max_age_secs` 3600,
 `max_dev_bps` 100. BTC (D-7): `max_age_secs` 3600, `max_dev_bps` 200. Other assets
 added later start from 3600 s / 200 bps and are tightened with observed data. No code
 change: `scripts/deploy.sh` carries the values.

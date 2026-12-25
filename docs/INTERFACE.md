@@ -50,6 +50,12 @@ Order of evaluation (PROVISIONAL policy, see DECISIONS.md D-1):
 
 ## 4. Integration rule
 
+Call `check` with the TOTAL exposure after the increase (everything the integrator
+holds of that asset plus the new amount), not the size of one position. Keel's
+`maxSafeCollateral` is the capacity of the whole market for the asset
+(`08-collateral.md` section 2), so a cap per position could be bypassed by splitting
+a position into small deposits. `demo-vault` asks `check(asset, total + amount)`.
+
 Call `check` on the collateral-INCREASE path only (deposit, new borrow). Never on
 liquidation or repayment. A guard that blocks liquidations freezes a pool exactly when
 it must act. `demo-vault` shows both paths.

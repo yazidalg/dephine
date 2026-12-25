@@ -34,6 +34,8 @@ enum Key {
     Admin,
     Guard,
     Collateral(Address, Address),
+    /// Everything the vault holds of one asset, across all users.
+    Total(Address),
 }
 
 #[contract]
@@ -50,7 +52,10 @@ impl DemoVault {
     }
 
     /// Moves `amount` of `asset` from `user` into the vault if the guard allows it.
-    /// Ok: all of it. Reduce: only when amount <= cap, else AboveCap.
+    /// The guard is asked about the vault's TOTAL after the deposit, not `amount`:
+    /// Keel's max safe collateral is the capacity of the whole market, so splitting
+    /// a position into small deposits must not get around it (INTERFACE.md section 4).
+    /// Ok: all of it. Reduce: only when the new total <= cap, else AboveCap.
     /// Reject / Unevaluated: nothing moves.
     pub fn deposit(
         env: Env,
@@ -67,13 +72,16 @@ impl DemoVault {
             .instance()
             .get(&Key::Guard)
             .ok_or(VaultError::NotInitialized)?;
-        let v = match GuardClient::new(&env, &guard).try_check(&asset, &amount) {
+        let total_key = Key::Total(asset.clone());
+        let total: i128 = env.storage().persistent().get(&total_key).unwrap_or(0);
+        let after = total.checked_add(amount).ok_or(VaultError::InvalidAmount)?;
+        let v = match GuardClient::new(&env, &guard).try_check(&asset, &after) {
             Ok(Ok(v)) => v,
             _ => return Err(VaultError::GuardFailed),
         };
         match v.status {
             Status::Ok => {}
-            Status::Reduce if amount <= v.cap_amount => {}
+            Status::Reduce if after <= v.cap_amount => {}
             Status::Reduce => return Err(VaultError::AboveCap),
             Status::Reject => return Err(VaultError::Rejected),
             Status::Unevaluated => return Err(VaultError::Unevaluated),
@@ -82,6 +90,7 @@ impl DemoVault {
         let key = Key::Collateral(user, asset);
         let bal: i128 = env.storage().persistent().get(&key).unwrap_or(0);
         env.storage().persistent().set(&key, &(bal + amount));
+        env.storage().persistent().set(&total_key, &after);
         Ok(amount)
     }
 
@@ -108,7 +117,19 @@ impl DemoVault {
             token::Client::new(&env, &asset).transfer(&env.current_contract_address(), &to, &take);
         }
         env.storage().persistent().set(&key, &(bal - take));
+        let total_key = Key::Total(asset);
+        let total: i128 = env.storage().persistent().get(&total_key).unwrap_or(0);
+        env.storage().persistent().set(&total_key, &(total - take));
         Ok(take)
+    }
+
+    /// What the vault holds of `asset` across all users: the exposure it asks the
+    /// guard about.
+    pub fn total(env: Env, asset: Address) -> i128 {
+        env.storage()
+            .persistent()
+            .get(&Key::Total(asset))
+            .unwrap_or(0)
     }
 
     pub fn collateral(env: Env, user: Address, asset: Address) -> i128 {

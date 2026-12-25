@@ -69,15 +69,22 @@ and says so: the publisher runs every 15 minutes from GitHub Actions
 
 If fewer than 2 of the three oracles have a price newer than `max_age_secs`, the
 guard answers `Unevaluated` (`OracleStale`) and the script stops and says so. This
-happens when the testnet RedStone and Chainlink relays pause (on 25 Dec 2026 they
-were 79 and 107 min old). It is the fail-safe path working, not a crash: run the demo
-again once they update.
+would happen if the testnet RedStone and Chainlink relays paused for more than 6 h
+(D-4; on 25 Dec 2026 they were 91 min and 2 h old). It is the fail-safe path working,
+not a crash: run the demo again once they update.
+
+The vault asks the guard about its total holdings of the asset plus the new deposit,
+not the deposit alone: Keel's max safe collateral is the capacity of the whole market,
+so splitting a large position into small deposits does not get around it.
 
 `Ok` needs a Keel band with `full` confidence; it is shown in the unit test
 `scenario_1_position_within_max_safe_is_ok`, and appears on testnet with no code
 change once Keel rates XLM with full confidence.
 
 ### Status page
+
+Live at https://yazidalg.github.io/dephine/ (published from `web/` by
+`.github/workflows/pages.yml`), or locally:
 
 ```bash
 python3 -m http.server 8000 -d web   # open http://localhost:8000
