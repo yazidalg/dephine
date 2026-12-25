@@ -43,7 +43,7 @@ test("only Keel's USDC quote is accepted (D-3)", () => {
     maxSafeCollateral: "1",
     ledgerSeq: 1,
   });
-  const [code, issuer] = USDC_QUOTE.split(":");
+  const [code = "", issuer = ""] = USDC_QUOTE.split(":");
   assert.equal(isUsdcQuote(row(code, issuer)), true);
   assert.equal(isUsdcQuote(row("USDC", "GUSDC")), false);
   assert.equal(isUsdcQuote(row("EURC", issuer)), false);
