@@ -65,8 +65,8 @@ Every verdict comes from real Reflector, RedStone and Chainlink prices and the l
 Keel band. The script prints the median price, the cap, the oracles used and the
 deposit tx hash, and adds them to `docs/DEPLOYMENTS.md`. Refused deposits fail in
 simulation, so nothing is sent for them. If a band has expired, the script stops
-and says so: the publisher runs every 15 minutes from GitHub Actions
-(`.github/workflows/publisher.yml`).
+and says so: the next publish, triggered every 15 minutes, refreshes it
+(`.github/workflows/publisher.yml`, schedule in `ops/README.md`).
 
 If fewer than 2 of the three oracles have a price newer than `max_age_secs`, the
 guard answers `Unevaluated` (`OracleStale`) and the script stops and says so. This

@@ -36,8 +36,9 @@ policy, reverse proxy for `api.keels.app`).
 
 ## Schedule
 
-The publisher runs from GitHub Actions, `.github/workflows/publisher.yml`, every
-15 minutes, with a manual "Run workflow" button for an immediate refresh. It
+The publisher runs from GitHub Actions, `.github/workflows/publisher.yml`. Every
+15 minutes an external scheduler (cron-job.org) starts it through the
+`workflow_dispatch` API; the "Run workflow" button does the same by hand. It
 needs one repo secret, set once by the key owner without printing it:
 
 ```bash
@@ -52,8 +53,26 @@ Before giving up, a run retries `/v1/health` 4 times 20 s apart (it briefly retu
 `latestScanAt: null`, likely during a scan) and `/v1/assets` twice. The worst case
 is about 7 minutes, inside the workflow's 10 minute timeout.
 
-GitHub may start scheduled runs a few minutes late and skips some under load; with
-a 3600 s TTL a band survives three missed runs. A failed run shows red in the
+### Trigger
+
+GitHub's own `schedule` is best effort: asked for every 15 minutes, it ran only 6
+times between 24 Dec 23:42 and 26 Dec 02:25 UTC (gaps of 4 to 7 hours), while a
+band lives one hour. Manual dispatches started within seconds. So the workflow's
+`schedule` (off-peak minutes 7, 22, 37, 52) is only a backup, and the main trigger
+is a cron-job.org job, set up once by the repo owner:
+
+1. GitHub, Settings, Developer settings, fine-grained token: repository
+   `yazidalg/dephine` only, permission **Actions: Read and write**. Nothing else.
+2. cron-job.org job, every 15 minutes:
+   - `POST https://api.github.com/repos/yazidalg/dephine/actions/workflows/publisher.yml/dispatches`
+   - headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`
+   - body `{"ref":"main"}`; success is HTTP 204.
+
+The token lives only in cron-job.org. If it leaks, the worst case is someone
+starting this workflow, which publishes the same Keel bands; revoke it in GitHub.
+The `concurrency` group keeps overlapping runs from racing.
+
+With a 3600 s TTL a band survives three missed runs. A failed run shows red in the
 Actions tab and emails whoever last edited the schedule. GitHub pauses schedules after 60 days with
 no commits, which is after the judging period.
 
