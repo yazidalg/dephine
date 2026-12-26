@@ -36,10 +36,9 @@ policy, reverse proxy for `api.keels.app`).
 
 ## Schedule
 
-The publisher runs from GitHub Actions, `.github/workflows/publisher.yml`. Every
-15 minutes an external scheduler (cron-job.org) starts it through the
-`workflow_dispatch` API; the "Run workflow" button does the same by hand. It
-needs one repo secret, set once by the key owner without printing it:
+The publisher runs every 15 minutes from a cron on the Keel VPS, next to Keel
+itself. GitHub Actions, `.github/workflows/publisher.yml`, is the backup, with a
+"Run workflow" button for an immediate refresh. The workflow needs one repo secret, set once by the key owner without printing it:
 
 ```bash
 grep '^PUBLISHER_SECRET=' .env | cut -d= -f2- | gh secret set PUBLISHER_SECRET
@@ -57,33 +56,39 @@ is about 7 minutes, inside the workflow's 10 minute timeout.
 
 GitHub's own `schedule` is best effort: asked for every 15 minutes, it ran only 6
 times between 24 Dec 23:42 and 26 Dec 02:25 UTC (gaps of 4 to 7 hours), while a
-band lives one hour. Manual dispatches started within seconds. So the workflow's
-`schedule` (off-peak minutes 7, 22, 37, 52) is only a backup, and the main trigger
-is a cron-job.org job, set up once by the repo owner:
+band lives one hour. So the main trigger is a cron on the Keel VPS, and the
+workflow's `schedule` (off-peak minutes 7, 22, 37, 52) is only a backup.
 
-1. GitHub, Settings, Developer settings, fine-grained token: repository
-   `yazidalg/dephine` only, permission **Actions: Read and write**. Nothing else.
-2. cron-job.org job, every 15 minutes:
-   - `POST https://api.github.com/repos/yazidalg/dephine/actions/workflows/publisher.yml/dispatches`
-   - headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`
-   - body `{"ref":"main"}`; success is HTTP 204.
+The VPS runs the publisher in a throwaway `node:22-slim` container, so nothing is
+installed on the host. Set up once, as a user that can run `docker`:
 
-The token lives only in cron-job.org. If it leaks, the worst case is someone
-starting this workflow, which publishes the same Keel bands; revoke it in GitHub.
-The `concurrency` group keeps overlapping runs from racing.
+```bash
+sudo mkdir -p /opt/keel-guard && sudo chown "$USER" /opt/keel-guard
+git clone https://github.com/yazidalg/dephine /opt/keel-guard && cd /opt/keel-guard
+# .env: the variables of .env.example with the values in publisher.yml, chmod 600
+docker run --rm -v "$PWD":/app -w /app/publisher node:22-slim npm ci
+```
+
+The key is copied from the key owner's machine without printing it:
+
+```bash
+grep '^PUBLISHER_SECRET=' .env | ssh user@vps 'cat >> /opt/keel-guard/.env'
+```
+
+Then `crontab -e`:
+
+```cron
+*/15 * * * * cd /opt/keel-guard && docker run --rm -v "$PWD":/app -w /app/publisher node:22-slim npm run publish:keel >> "$HOME/keel-guard-publisher.log" 2>&1
+```
+
+To remove it: delete the crontab line and `rm -rf /opt/keel-guard`. The publisher
+appends its runs to the clone's `docs/DEPLOYMENTS.md`; run
+`git checkout docs/DEPLOYMENTS.md` before a `git pull` there. If the VPS stops,
+Keel stops with it, so there are no bands to publish either way.
 
 With a 3600 s TTL a band survives three missed runs. A failed run shows red in the
 Actions tab and emails whoever last edited the schedule. GitHub pauses schedules after 60 days with
 no commits, which is after the judging period.
-
-### Fallback: cron on a VPS
-
-```cron
-# every 15 minutes, publish live Keel bands to the testnet guard
-*/15 * * * * cd /opt/keel-guard/publisher && /usr/bin/env npm run publish:keel >> /var/log/keel-guard-publisher.log 2>&1
-```
-
-`.env` on the VPS holds `PUBLISHER_SECRET`; it never leaves the machine.
 
 ## Health
 
