@@ -150,11 +150,12 @@ fn setup<'a>() -> S<'a> {
     env.mock_all_auths();
     env.ledger().set_timestamp(NOW);
 
+    let publisher = Address::generate(&env);
     let guard = KeelGuardClient::new(
         &env,
         &env.register(
             KeelGuard,
-            (Address::generate(&env), Address::generate(&env)),
+            (Address::generate(&env), vec![&env, publisher.clone()]),
         ),
     );
     let asset = Address::generate(&env);
@@ -189,6 +190,7 @@ fn setup<'a>() -> S<'a> {
             ],
             max_age_secs: 3_600,
             max_dev_bps: 200,
+            amm: vec![&env],
         },
     );
     guard.set_feed_id(
@@ -204,6 +206,7 @@ fn setup<'a>() -> S<'a> {
         &FeedId::Chainlink(data_id.clone()),
     );
     guard.publish_band(
+        &publisher,
         &asset,
         &BandRecord {
             band: Band::Low,
@@ -292,11 +295,12 @@ fn missing_feed_ids_leave_too_few_oracles_unevaluated() {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_timestamp(NOW);
+    let publisher = Address::generate(&env);
     let guard = KeelGuardClient::new(
         &env,
         &env.register(
             KeelGuard,
-            (Address::generate(&env), Address::generate(&env)),
+            (Address::generate(&env), vec![&env, publisher.clone()]),
         ),
     );
     let asset = Address::generate(&env);
@@ -321,6 +325,7 @@ fn missing_feed_ids_leave_too_few_oracles_unevaluated() {
             ],
             max_age_secs: 3_600,
             max_dev_bps: 200,
+            amm: vec![&env],
         },
     );
     // No set_feed_id: the adapters cannot name the feed.

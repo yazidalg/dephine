@@ -183,3 +183,36 @@ Compare with the spike, when RedStone and Chainlink BTC were about 2100 s old.
 
 `stellar contract id asset --asset BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM --network testnet`
 gives `CAHRMPCSBR7SFREJCQU3HMPIP43UX7UJQLQ5EXMEWBLFDTJ3QM5FBFZK`.
+
+## Soroswap pair interface (26 Dec 2026, for D-11)
+
+The busiest Soroswap XLM pool on mainnet (Stellar Raven `scout.getTokenIntegrations`,
+token XLM, kind `dex_pool`, `bestPool`) is
+`CATUJXDUO7SSSTAKSUV5YU6RSTB4B5AVIHQDV26QTCXOB46T6SLMWNMY`. Its interface, read from
+mainnet:
+
+```bash
+stellar contract info interface --id CATUJXDUO7SSSTAKSUV5YU6RSTB4B5AVIHQDV26QTCXOB46T6SLMWNMY \
+  --rpc-url https://mainnet.sorobanrpc.com \
+  --network-passphrase "Public Global Stellar Network ; September 2015"
+```
+
+```rust
+fn token_0(env: soroban_sdk::Env) -> soroban_sdk::Address;
+fn token_1(env: soroban_sdk::Env) -> soroban_sdk::Address;
+fn get_reserves(env: soroban_sdk::Env) -> (i128, i128);
+```
+
+`contracts/guard/src/amm.rs` uses exactly these three. Not configured on testnet:
+testnet pools hold test liquidity, not a market, so the adapter is covered by unit
+tests with a stub of this interface (rule I-5).
+
+## Horizon order book units (26 Dec 2026, for D-10)
+
+Horizon's order book object (developers.stellar.org, "The Order Book Object"): a bid's
+`price` is the base asset in counter units, and its `amount` is "the amount of counter
+asset that the account making this offer is willing to buy at this price". With
+`selling_asset` = the collateral and `buying_asset` = USDC, a bid's `amount` is USDC.
+Mainnet read the same day: XLM/USDC 200 bids and 200 asks, best bid 0.1151633, best
+ask 0.1153073; classic pool `a468d41d…` (fee 30 bp) 6366025.9152581 XLM and
+734919.5531879 USDC.

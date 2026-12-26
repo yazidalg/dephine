@@ -14,8 +14,9 @@ extern crate std;
 use super::*;
 use mock_oracle::{MockOracle, MockOracleClient};
 use soroban_sdk::testutils::{Address as _, Ledger};
-use soroban_sdk::{vec, String};
+use soroban_sdk::{contract, contractimpl, vec, String};
 use std::format;
+use std::vec::Vec as StdVec;
 
 const USD: i128 = 10_000_000; // 7 decimals
 const NOW: u64 = 1_000_000;
@@ -25,17 +26,25 @@ struct Setup<'a> {
     guard: KeelGuardClient<'a>,
     oracles: [MockOracleClient<'a>; 3],
     asset: Address,
+    publishers: StdVec<Address>,
 }
 
 fn setup<'a>() -> Setup<'a> {
+    setup_with(1)
+}
+
+/// A guard with `n` independent publishers (D-9).
+fn setup_with<'a>(n: usize) -> Setup<'a> {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_timestamp(NOW);
 
-    let guard_id = env.register(
-        KeelGuard,
-        (Address::generate(&env), Address::generate(&env)),
-    );
+    let publishers: StdVec<Address> = (0..n).map(|_| Address::generate(&env)).collect();
+    let mut set = vec![&env];
+    for p in &publishers {
+        set.push_back(p.clone());
+    }
+    let guard_id = env.register(KeelGuard, (Address::generate(&env), set));
     let guard = KeelGuardClient::new(&env, &guard_id);
 
     let asset = Address::generate(&env);
@@ -59,6 +68,7 @@ fn setup<'a>() -> Setup<'a> {
             oracles: sources,
             max_age_secs: 300,
             max_dev_bps: 200,
+            amm: vec![&env],
         },
     );
     Setup {
@@ -66,6 +76,7 @@ fn setup<'a>() -> Setup<'a> {
         guard,
         oracles,
         asset,
+        publishers,
     }
 }
 
@@ -84,14 +95,20 @@ fn prices(s: &Setup, p: [i128; 3], ts: u64) {
 }
 
 fn band(s: &Setup, b: Band, c: BandConfidence, max_safe_usd: i128) {
+    band_from(s, 0, b, c, max_safe_usd, NOW + 3_600);
+}
+
+/// Publishes a band as publisher number `i`.
+fn band_from(s: &Setup, i: usize, b: Band, c: BandConfidence, max_safe_usd: i128, until: u64) {
     s.guard.publish_band(
+        &s.publishers[i],
         &s.asset,
         &BandRecord {
             band: b,
             confidence: c,
             max_safe_usd,
-            source_ledger: 1,
-            valid_until: NOW + 3_600,
+            source_ledger: 1 + i as u32,
+            valid_until: until,
             methodology_version: String::from_str(&s.env, "test"),
         },
     );
@@ -106,7 +123,7 @@ fn constructor_sets_the_admin_and_publisher_at_deploy() {
     let (admin, publisher) = (Address::generate(&env), Address::generate(&env));
     let guard = KeelGuardClient::new(
         &env,
-        &env.register(KeelGuard, (admin.clone(), publisher.clone())),
+        &env.register(KeelGuard, (admin.clone(), vec![&env, publisher.clone()])),
     );
     let asset = Address::generate(&env);
     let oracle = Address::generate(&env);
@@ -116,10 +133,12 @@ fn constructor_sets_the_admin_and_publisher_at_deploy() {
             oracles: vec![&env, src(&oracle, &asset)],
             max_age_secs: 300,
             max_dev_bps: 200,
+            amm: vec![&env],
         },
     );
     assert_eq!(env.auths()[0].0, admin);
     guard.publish_band(
+        &publisher,
         &asset,
         &BandRecord {
             band: Band::Low,
@@ -295,4 +314,398 @@ fn historical_replay_ustry_pre_exploit_is_not_ok() {
         assert_eq!(v.cap_amount, 0);
         assert_eq!(v.price, p * 10_000_000); // 7 -> 14 decimals
     }
+}
+
+// ---- Several publishers (D-9) ---------------------------------------------
+
+#[test]
+fn two_fresh_bands_merge_to_the_most_cautious_reading() {
+    let s = setup_with(2);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band_from(
+        &s,
+        0,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 3_600,
+    );
+    band_from(
+        &s,
+        1,
+        Band::Medium,
+        BandConfidence::Full,
+        500 * USD,
+        NOW + 1_800,
+    );
+    let ok = s.guard.check(&s.asset, &(100 * USD));
+    assert_eq!(ok.status, Status::Ok);
+    assert_eq!(ok.bands_used, 2);
+    assert_eq!(ok.cap_amount, 500 * USD); // the smaller of the two
+    let over = s.guard.check(&s.asset, &(1_000 * USD));
+    assert_eq!(over.status, Status::Reduce);
+    assert!(over.reasons.contains(Reason::AboveMaxSafe));
+    let merged = s.guard.get_band(&s.asset).unwrap();
+    assert_eq!(merged.band, Band::Medium);
+    assert_eq!(merged.max_safe_usd, 500 * USD);
+    assert_eq!(merged.source_ledger, 1);
+    assert_eq!(merged.valid_until, NOW + 1_800);
+    assert_eq!(
+        merged.methodology_version,
+        String::from_str(&s.env, "merged")
+    );
+}
+
+#[test]
+fn one_source_missing_still_answers_but_at_best_reduce() {
+    // Keel down, the Horizon source still up: the guard keeps answering.
+    let s = setup_with(2);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band_from(
+        &s,
+        1,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 3_600,
+    );
+    let v = s.guard.check(&s.asset, &(100 * USD));
+    assert_eq!(v.status, Status::Reduce);
+    assert!(v.reasons.contains(Reason::BandQuorumPartial));
+    assert_eq!(v.bands_used, 1);
+    assert_eq!(v.cap_amount, 1_000_000 * USD);
+}
+
+#[test]
+fn an_expired_source_counts_as_missing() {
+    let s = setup_with(2);
+    band_from(
+        &s,
+        0,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 3_600,
+    );
+    band_from(
+        &s,
+        1,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 60,
+    );
+    s.env.ledger().set_timestamp(NOW + 61);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW + 61);
+    let v = s.guard.check(&s.asset, &(100 * USD));
+    assert_eq!(v.status, Status::Reduce);
+    assert!(v.reasons.contains(Reason::BandQuorumPartial));
+    assert_eq!(v.bands_used, 1);
+}
+
+#[test]
+fn all_sources_expired_is_unevaluated() {
+    let s = setup_with(2);
+    band_from(
+        &s,
+        0,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 60,
+    );
+    band_from(
+        &s,
+        1,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 60,
+    );
+    s.env.ledger().set_timestamp(NOW + 61);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW + 61);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Unevaluated);
+    assert!(v.reasons.contains(Reason::BandExpired));
+    assert_eq!(v.bands_used, 0);
+    assert_eq!(s.guard.get_band(&s.asset), None);
+}
+
+#[test]
+fn one_critical_source_rejects_even_if_the_other_says_low() {
+    let s = setup_with(2);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band_from(
+        &s,
+        0,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 3_600,
+    );
+    band_from(&s, 1, Band::Critical, BandConfidence::Full, 0, NOW + 3_600);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Reject);
+    assert!(v.reasons.contains(Reason::BandCritical));
+    assert_eq!(v.bands_used, 2);
+}
+
+#[test]
+fn one_partial_source_makes_the_merge_partial() {
+    let s = setup_with(2);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band_from(
+        &s,
+        0,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 3_600,
+    );
+    band_from(
+        &s,
+        1,
+        Band::Low,
+        BandConfidence::Partial,
+        1_000_000 * USD,
+        NOW + 3_600,
+    );
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Reduce);
+    assert!(v.reasons.contains(Reason::BandPartial));
+    assert!(!v.reasons.contains(Reason::BandQuorumPartial));
+}
+
+#[test]
+fn only_a_configured_publisher_can_publish() {
+    let s = setup_with(2);
+    let stranger = Address::generate(&s.env);
+    let r = s.guard.try_publish_band(
+        &stranger,
+        &s.asset,
+        &BandRecord {
+            band: Band::Low,
+            confidence: BandConfidence::Full,
+            max_safe_usd: USD,
+            source_ledger: 1,
+            valid_until: NOW + 3_600,
+            methodology_version: String::from_str(&s.env, "test"),
+        },
+    );
+    assert_eq!(r, Err(Ok(GuardError::NotPublisher)));
+    assert_eq!(s.guard.publishers().len(), 2);
+}
+
+#[test]
+fn each_publisher_signs_only_its_own_band() {
+    let s = setup_with(2);
+    band_from(&s, 1, Band::Low, BandConfidence::Full, USD, NOW + 3_600);
+    assert_eq!(s.env.auths()[0].0, s.publishers[1]);
+    assert_eq!(s.guard.get_band_from(&s.asset, &s.publishers[0]), None);
+    assert!(s.guard.get_band_from(&s.asset, &s.publishers[1]).is_some());
+}
+
+fn register_with(n: usize, duplicate: bool) {
+    let env = Env::default();
+    let mut set = vec![&env];
+    for _ in 0..n {
+        set.push_back(Address::generate(&env));
+    }
+    if duplicate {
+        set.push_back(set.get(0).unwrap());
+    }
+    env.register(KeelGuard, (Address::generate(&env), set));
+}
+
+#[test]
+#[should_panic]
+fn constructor_refuses_no_publisher() {
+    register_with(0, false);
+}
+
+#[test]
+#[should_panic]
+fn constructor_refuses_more_than_three_publishers() {
+    register_with(4, false);
+}
+
+#[test]
+#[should_panic]
+fn constructor_refuses_a_duplicate_publisher() {
+    register_with(1, true);
+}
+
+#[test]
+fn constructor_takes_three_publishers() {
+    register_with(3, false);
+}
+
+/// Property: whatever the sources say, the merged cap is never above any one of
+/// theirs, so no single publisher can raise it.
+#[test]
+fn merged_cap_never_exceeds_any_source() {
+    let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+    let mut next = || {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x
+    };
+    for _ in 0..100 {
+        let s = setup_with(3);
+        prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+        let caps: StdVec<i128> = (0..3).map(|_| (next() % 1_000_000) as i128 * USD).collect();
+        for (i, c) in caps.iter().enumerate() {
+            band_from(&s, i, Band::Low, BandConfidence::Full, *c, NOW + 3_600);
+        }
+        let v = s.guard.check(&s.asset, &1);
+        for c in &caps {
+            assert!(v.cap_amount <= *c);
+        }
+        assert_eq!(v.cap_amount, *caps.iter().min().unwrap());
+    }
+}
+
+// ---- On-chain AMM veto (D-11), unit tests only: testnet pools are not markets --
+
+/// TEST-ONLY Soroswap-style pair: `token_0`, `token_1`, `get_reserves` as read from
+/// the mainnet pair in docs/SPIKES.md.
+#[contract]
+pub struct PairStub;
+
+#[contracttype]
+enum PairKey {
+    Tokens,
+    Reserves,
+}
+
+#[contractimpl]
+impl PairStub {
+    pub fn set(env: Env, t0: Address, t1: Address, r0: i128, r1: i128) {
+        env.storage().instance().set(&PairKey::Tokens, &(t0, t1));
+        env.storage().instance().set(&PairKey::Reserves, &(r0, r1));
+    }
+    pub fn token_0(env: Env) -> Address {
+        let t: (Address, Address) = env.storage().instance().get(&PairKey::Tokens).unwrap();
+        t.0
+    }
+    pub fn token_1(env: Env) -> Address {
+        let t: (Address, Address) = env.storage().instance().get(&PairKey::Tokens).unwrap();
+        t.1
+    }
+    pub fn get_reserves(env: Env) -> (i128, i128) {
+        env.storage().instance().get(&PairKey::Reserves).unwrap()
+    }
+}
+
+/// Points the asset's config at `pair` (USDC token `usdc`).
+fn use_amm(s: &Setup, pair: &Address, usdc: &Address) {
+    let mut config = s.guard.get_config(&s.asset).unwrap();
+    config.amm = vec![
+        &s.env,
+        AmmSource {
+            pair: pair.clone(),
+            usdc: usdc.clone(),
+        },
+    ];
+    s.guard.set_asset(&s.asset, &config);
+}
+
+/// A pair of the asset (token_1) against USDC (token_0) holding `usdc_reserve`.
+fn pair_with(s: &Setup, usdc_reserve: i128) -> (Address, Address) {
+    let usdc = Address::generate(&s.env);
+    let pair = PairStubClient::new(&s.env, &s.env.register(PairStub, ()));
+    pair.set(&usdc, &s.asset, &usdc_reserve, &(1_000_000 * USD));
+    (pair.address, usdc)
+}
+
+#[test]
+fn amm_with_less_depth_lowers_the_cap() {
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
+    let (pair, usdc) = pair_with(&s, 5_000_000 * USD); // depth5 about $126k: MEDIUM
+    use_amm(&s, &pair, &usdc);
+    let v = s.guard.check(&s.asset, &(200_000 * USD));
+    let amm_cap = math::haircut(math::amm_depth5(5_000_000 * USD));
+    assert_eq!(v.status, Status::Reduce);
+    assert!(v.reasons.contains(Reason::AmmDepthLimit));
+    assert!(v.reasons.contains(Reason::AboveMaxSafe));
+    assert_eq!(v.cap_amount, amm_cap);
+    assert!(amm_cap < 1_000_000 * USD);
+}
+
+#[test]
+fn amm_too_shallow_rejects_even_if_the_publisher_says_low() {
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
+    let (pair, usdc) = pair_with(&s, 1_000_000 * USD); // depth5 about $25k: HIGH
+    use_amm(&s, &pair, &usdc);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Reject);
+    assert!(v.reasons.contains(Reason::BandHigh));
+    assert!(v.reasons.contains(Reason::AmmDepthLimit));
+}
+
+#[test]
+fn amm_deeper_than_the_publisher_never_raises_the_cap() {
+    // A pool inflated for one transaction must not unlock a bigger deposit.
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Medium, BandConfidence::Full, 500 * USD);
+    let (pair, usdc) = pair_with(&s, 1_000_000_000 * USD);
+    use_amm(&s, &pair, &usdc);
+    let v = s.guard.check(&s.asset, &(1_000 * USD));
+    assert_eq!(v.cap_amount, 500 * USD);
+    assert_eq!(v.status, Status::Reduce);
+    assert!(!v.reasons.contains(Reason::AmmDepthLimit));
+}
+
+#[test]
+fn amm_alone_is_never_a_band() {
+    // No publisher band: the pool cannot stand in for one.
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    let (pair, usdc) = pair_with(&s, 1_000_000_000 * USD);
+    use_amm(&s, &pair, &usdc);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Unevaluated);
+    assert!(v.reasons.contains(Reason::BandMissing));
+}
+
+#[test]
+fn amm_pair_of_other_tokens_is_ignored() {
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
+    let (pair, _) = pair_with(&s, 1 * USD);
+    use_amm(&s, &pair, &Address::generate(&s.env)); // not this pair's USDC
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Ok);
+    assert!(!v.reasons.contains(Reason::AmmDepthLimit));
+}
+
+#[test]
+fn amm_that_cannot_be_read_is_ignored() {
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
+    let not_a_pair = Address::generate(&s.env);
+    use_amm(&s, &not_a_pair, &Address::generate(&s.env));
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Ok);
+}
+
+#[test]
+fn set_asset_refuses_two_amm_pairs() {
+    let s = setup();
+    let mut config = s.guard.get_config(&s.asset).unwrap();
+    let src = AmmSource {
+        pair: Address::generate(&s.env),
+        usdc: Address::generate(&s.env),
+    };
+    config.amm = vec![&s.env, src.clone(), src];
+    let r = s.guard.try_set_asset(&s.asset, &config);
+    assert_eq!(r, Err(Ok(GuardError::InvalidConfig)));
 }
