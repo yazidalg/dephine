@@ -27,7 +27,8 @@ Liquidations never call the guard, so it cannot freeze a pool.
 **Who it is for:** creators of permissionless Blend pools and vaults that pick which
 oracle and which collateral to accept.
 
-> Status: in development for Stellar Hacks: Full Orbit. Testnet. Not audited.
+> Status: built for Stellar Hacks: Full Orbit. Live on testnet with real oracles
+> and live Keel bands. Not audited.
 
 ## Real data only
 
@@ -137,6 +138,9 @@ vault refuses BTC before any transfer, so no BTC token contract is needed.
   `Reject` (`BandCritical`).
 - The depth check trusts the publisher key to relay Keel's band. Records expire and
   carry the mainnet ledger they were measured at, so anyone can recompute them.
+- Bands expire an hour after Keel measured them. If Keel or the publisher stops for
+  longer than that, every verdict is `Unevaluated` until the next publish: fail safe,
+  but the demo then stops with "band expired" instead of showing a verdict.
 - Verdict policy and thresholds are recorded in `docs/DECISIONS.md` (D-1 to D-8).
 - Testnet only (D-8).
 - Not audited.

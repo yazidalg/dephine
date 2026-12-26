@@ -21,6 +21,9 @@ Each run of `scripts/demo.sh` adds three rows, newest last.
 | 2026-12-25T17:13:47Z | 1 | vault `deposit` 100 XLM | Reduce, accepted | 2d72826d4a7b37677521daba2956b69bdda90bbc217e75936c8206eed6489c67 |
 | 2026-12-25T17:13:47Z | 2 | vault `deposit` 684489.2242782 XLM | Reduce, refused #5 AboveCap | none, refused in simulation |
 | 2026-12-25T17:13:47Z | 3 | vault `deposit` 1 BTC | Reject, refused #3 Rejected | none, refused in simulation |
+| 2026-12-26T05:32:42Z | 1 | vault `deposit` 100 XLM | Reduce, accepted | 92ac136185d77125c480424d36c7ac4f12d36a971ea214767dc939412fd8c977 |
+| 2026-12-26T05:32:42Z | 2 | vault `deposit` 645830.9178497 XLM | Reduce, refused #5 AboveCap | none, refused in simulation |
+| 2026-12-26T05:32:42Z | 3 | vault `deposit` 1 BTC | Reject, refused #3 Rejected | none, refused in simulation |
 
 ## Deployment runs
 
