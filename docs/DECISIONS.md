@@ -189,7 +189,7 @@ USDC: the SDEX order book and the classic AMM pool, at one mainnet ledger.
   move, `y × (1 − √0.95) × 0.997` (y = the pool's USDC reserve, 0.997 = the 30 bp fee).
 - max_safe_usd = depth5 with the D-3 99 % haircut.
 - band: depth5 ≥ $1,000,000 LOW, ≥ $100,000 MEDIUM, ≥ $10,000 HIGH, otherwise
-  CRITICAL. No bids at all: CRITICAL and 0.
+  CRITICAL. No bids, or no asks (then there is no mid): CRITICAL and 0.
 - confidence: always `partial`, because the method measures depth only: no
   manipulation cost, supply or holder checks.
 - `source_ledger` is the mainnet ledger Horizon reported for the read.
