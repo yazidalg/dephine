@@ -79,8 +79,13 @@ not the deposit alone: Keel's max safe collateral is the capacity of the whole m
 so splitting a large position into small deposits does not get around it.
 
 `Ok` needs a Keel band with `full` confidence; it is shown in the unit test
-`scenario_1_position_within_max_safe_is_ok`, and appears on testnet with no code
-change once Keel rates XLM with full confidence.
+`scenario_1_position_within_max_safe_is_ok`. Native XLM will not reach `full` under
+Keel methodology 1.0.8-draft: on 26 Dec 2026 `/v1/assets` rated XLM/USDC `LOW`,
+`partial`, with no flag fired (ledger 66194636). The Keel team explained that two
+HIGH-tier checks, supply-based manipulation ratio and holder concentration, read
+trustlines, and the native asset has none, so they stay unevaluated. The guard
+treats unchecked risk as a reason not to say `Ok`, which is the intended behaviour.
+A trustline asset with a `full` band would get `Ok` on testnet with no code change.
 
 ### Status page
 
@@ -138,6 +143,8 @@ vault refuses BTC before any transfer, so no BTC token contract is needed.
   `Reject` (`BandCritical`).
 - The depth check trusts the publisher key to relay Keel's band. Records expire and
   carry the mainnet ledger they were measured at, so anyone can recompute them.
+  Keel does not sign its output and has no plan to (the Keel team, 26 Dec 2026), so
+  on-chain verification would need several independent publishers, not a signature.
 - Bands expire an hour after Keel measured them. If Keel or the publisher stops for
   longer than that, every verdict is `Unevaluated` until the next publish: fail safe,
   but the demo then stops with "band expired" instead of showing a verdict.
