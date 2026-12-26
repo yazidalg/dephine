@@ -8,6 +8,8 @@
   "scripts": {
     "publish:dry": "tsx src/index.ts --source fixture --dry-run",
     "publish:keel": "tsx src/index.ts --source keel",
+    "publish:horizon": "tsx src/index.ts --source horizon",
+    "publish:dry:horizon": "tsx src/index.ts --source horizon-fixture --dry-run",
     "test": "node --import tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

@@ -13,34 +13,42 @@ export interface SubmitConfig {
 
 export interface GuardClient {
   publish_band(args: {
+    publisher: string;
     asset: string;
     record: ContractBandRecord;
   }): Promise<contract.AssembledTransaction<unknown>>;
+  /** The signing account: `publish_band` names it as the publisher. */
+  readonly publisher: string;
 }
 
-/** Reads the submit settings from the environment; names what is missing. */
-export function submitConfig(env: NodeJS.ProcessEnv): SubmitConfig {
-  const need = ["STELLAR_RPC_URL", "STELLAR_NETWORK_PASSPHRASE", "GUARD_CONTRACT_ID", "PUBLISHER_SECRET"];
+/**
+ * Reads the submit settings from the environment; names what is missing. Each
+ * publisher has its own key (D-9): `PUBLISHER_SECRET` for Keel,
+ * `HORIZON_PUBLISHER_SECRET` for the Horizon source.
+ */
+export function submitConfig(env: NodeJS.ProcessEnv, secretVar = "PUBLISHER_SECRET"): SubmitConfig {
+  const need = ["STELLAR_RPC_URL", "STELLAR_NETWORK_PASSPHRASE", "GUARD_CONTRACT_ID", secretVar];
   const missing = need.filter((k) => !env[k]);
   if (missing.length > 0) throw new Error(`missing in .env: ${missing.join(", ")}`);
   return {
     rpcUrl: env.STELLAR_RPC_URL!,
     networkPassphrase: env.STELLAR_NETWORK_PASSPHRASE!,
     guardId: env.GUARD_CONTRACT_ID!,
-    publisherSecret: env.PUBLISHER_SECRET!,
+    publisherSecret: env[secretVar]!,
   };
 }
 
 export async function guardClient(cfg: SubmitConfig): Promise<GuardClient> {
   const keypair = Keypair.fromSecret(cfg.publisherSecret);
   const { signTransaction } = contract.basicNodeSigner(keypair, cfg.networkPassphrase);
-  return contract.Client.from<GuardClient>({
+  const client = await contract.Client.from<Omit<GuardClient, "publisher">>({
     contractId: cfg.guardId,
     networkPassphrase: cfg.networkPassphrase,
     rpcUrl: cfg.rpcUrl,
     publicKey: keypair.publicKey(),
     signTransaction,
   });
+  return Object.assign(client, { publisher: keypair.publicKey() });
 }
 
 /**
@@ -67,7 +75,7 @@ export async function publishBand(
   asset: string,
   record: ContractBandRecord,
 ): Promise<string> {
-  const tx = await client.publish_band({ asset, record });
+  const tx = await client.publish_band({ publisher: client.publisher, asset, record });
   if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) {
     throw new Error(`simulation failed for ${asset}: ${tx.simulation.error}`);
   }
