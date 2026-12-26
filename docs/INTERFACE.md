@@ -35,7 +35,7 @@ of mid, also cut by 1 %.
 | `check(asset, amount)` | none, read only | `Verdict` or `AssetNotConfigured` |
 | `publishers()` | none | `Vec<Address>` |
 | `get_band_from(asset, publisher)` | none | `Option<BandRecord>`, expired or not |
-| `get_band(asset)` | none | `Option<BandRecord>`: the fresh bands merged as in section 3, None if none is fresh |
+| `get_band(asset)` | none | `Option<BandRecord>`: the fresh bands merged as in section 3 step 3 (without the AMM step), None if none is fresh |
 | `get_config(asset)` | none | `Option<AssetConfig>` |
 
 `asset` is the Soroban address (SAC) of the asset on the guard's network.
@@ -54,7 +54,9 @@ Order of evaluation (DECISIONS.md D-1, D-9, D-11):
    bands than publishers: `BandQuorumPartial`, at best `Reduce`.
 4. If `AssetConfig.amm` names a pair of the asset against `usdc`, its USDC reserve
    gives depth5 (D-10 formula) and a band. It can only raise the band or lower
-   `max_safe_usd` (`AmmDepthLimit`). An unreadable pair is ignored.
+   `max_safe_usd` (`AmmDepthLimit`). A pair that cannot be read, holds other tokens,
+   reports a negative reserve, or whose `usdc` token does not have 7 decimals is
+   ignored: the verdict then rests on the publishers' bands alone.
 5. Band `Critical` or `High`: `Reject`.
 6. Confidence `Partial`: at best `Reduce`.
 7. `amount > cap_amount`: `Reduce` (`AboveMaxSafe`), where `cap_amount = max_safe_usd / price`

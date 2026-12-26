@@ -6,7 +6,10 @@
 //! `CATUJXDUO7SSSTAKSUV5YU6RSTB4B5AVIHQDV26QTCXOB46T6SLMWNMY`, see docs/SPIKES.md.
 
 use keel_guard_types::AmmSource;
-use soroban_sdk::{contractclient, Address, Env};
+use soroban_sdk::{contractclient, token, Address, Env};
+
+/// The reserve is read as USD with 7 decimals (D-3), so the USDC token must have 7.
+const USDC_DECIMALS: u32 = 7;
 
 #[allow(dead_code)]
 #[contractclient(name = "PairClient")]
@@ -16,8 +19,13 @@ pub trait Pair {
     fn get_reserves(env: Env) -> (i128, i128);
 }
 
-/// The pair's USDC reserve, when the pair really is `asset` against `src.usdc`.
+/// The pair's USDC reserve, when the pair really is `asset` against `src.usdc` and
+/// that token has 7 decimals.
 pub fn usdc_reserve(env: &Env, src: &AmmSource, asset: &Address) -> Option<i128> {
+    match token::TokenClient::new(env, &src.usdc).try_decimals() {
+        Ok(Ok(USDC_DECIMALS)) => {}
+        _ => return None,
+    }
     let pair = PairClient::new(env, &src.pair);
     let t0 = match pair.try_token_0() {
         Ok(Ok(a)) => a,

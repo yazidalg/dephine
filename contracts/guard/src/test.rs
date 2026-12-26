@@ -611,9 +611,16 @@ fn use_amm(s: &Setup, pair: &Address, usdc: &Address) {
     s.guard.set_asset(&s.asset, &config);
 }
 
+/// A real 7-decimal token standing in for USDC.
+fn usdc_token(s: &Setup) -> Address {
+    s.env
+        .register_stellar_asset_contract_v2(Address::generate(&s.env))
+        .address()
+}
+
 /// A pair of the asset (token_1) against USDC (token_0) holding `usdc_reserve`.
 fn pair_with(s: &Setup, usdc_reserve: i128) -> (Address, Address) {
-    let usdc = Address::generate(&s.env);
+    let usdc = usdc_token(s);
     let pair = PairStubClient::new(&s.env, &s.env.register(PairStub, ()));
     pair.set(&usdc, &s.asset, &usdc_reserve, &(1_000_000 * USD));
     (pair.address, usdc)
@@ -680,7 +687,7 @@ fn amm_pair_of_other_tokens_is_ignored() {
     prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
     band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
     let (pair, _) = pair_with(&s, 1 * USD);
-    use_amm(&s, &pair, &Address::generate(&s.env)); // not this pair's USDC
+    use_amm(&s, &pair, &usdc_token(&s)); // a 7-decimal token, but not this pair's
     let v = s.guard.check(&s.asset, &(1 * USD));
     assert_eq!(v.status, Status::Ok);
     assert!(!v.reasons.contains(Reason::AmmDepthLimit));
@@ -708,4 +715,133 @@ fn set_asset_refuses_two_amm_pairs() {
     config.amm = vec![&s.env, src.clone(), src];
     let r = s.guard.try_set_asset(&s.asset, &config);
     assert_eq!(r, Err(Ok(GuardError::InvalidConfig)));
+}
+
+#[test]
+fn amm_reads_the_usdc_reserve_when_usdc_is_token_1() {
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
+    let usdc = usdc_token(&s);
+    let pair = PairStubClient::new(&s.env, &s.env.register(PairStub, ()));
+    // Reading reserve 0 by mistake would see a deep pool and veto nothing.
+    pair.set(&s.asset, &usdc, &(1_000_000_000 * USD), &(1_000_000 * USD));
+    use_amm(&s, &pair.address, &usdc);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Reject);
+    assert!(v.reasons.contains(Reason::AmmDepthLimit));
+}
+
+#[test]
+fn amm_negative_reserve_is_ignored() {
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
+    let (pair, usdc) = pair_with(&s, -1);
+    use_amm(&s, &pair, &usdc);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Ok);
+    assert!(!v.reasons.contains(Reason::AmmDepthLimit));
+}
+
+#[test]
+fn amm_pair_that_traps_is_ignored() {
+    // A deployed pair whose calls fail (here: never set up, so they panic).
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
+    let broken = s.env.register(PairStub, ());
+    use_amm(&s, &broken, &usdc_token(&s));
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Ok);
+}
+
+/// TEST-ONLY token with 6 decimals, to show the 7-decimal USDC check.
+#[contract]
+pub struct SixDecimals;
+
+#[contractimpl]
+impl SixDecimals {
+    pub fn decimals(_env: Env) -> u32 {
+        6
+    }
+}
+
+#[test]
+fn amm_whose_usdc_is_not_7_decimals_is_ignored() {
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 1_000_000 * USD);
+    let usdc = s.env.register(SixDecimals, ());
+    let pair = PairStubClient::new(&s.env, &s.env.register(PairStub, ()));
+    pair.set(&usdc, &s.asset, &(1 * USD), &(1_000_000 * USD));
+    use_amm(&s, &pair.address, &usdc);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Ok);
+    assert!(!v.reasons.contains(Reason::AmmDepthLimit));
+}
+
+#[test]
+fn amm_can_raise_the_band_without_touching_the_cap() {
+    let s = setup();
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band(&s, Band::Low, BandConfidence::Full, 100 * USD);
+    let (pair, usdc) = pair_with(&s, 5_000_000 * USD); // MEDIUM, cap far above $100
+    use_amm(&s, &pair, &usdc);
+    let v = s.guard.check(&s.asset, &(50 * USD));
+    assert_eq!(v.status, Status::Ok); // MEDIUM, full confidence, under the cap
+    assert!(v.reasons.contains(Reason::AmmDepthLimit));
+    assert_eq!(v.cap_amount, 100 * USD);
+}
+
+#[test]
+fn one_source_expired_and_one_never_published_is_band_expired() {
+    let s = setup_with(2);
+    band_from(
+        &s,
+        0,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 60,
+    );
+    s.env.ledger().set_timestamp(NOW + 61);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW + 61);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Unevaluated);
+    assert!(v.reasons.contains(Reason::BandExpired));
+    assert_eq!(v.bands_used, 0);
+}
+
+#[test]
+fn no_source_has_published_is_band_missing() {
+    let s = setup_with(2);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    let v = s.guard.check(&s.asset, &(1 * USD));
+    assert_eq!(v.status, Status::Unevaluated);
+    assert!(v.reasons.contains(Reason::BandMissing));
+}
+
+#[test]
+fn missing_source_and_amm_veto_both_apply() {
+    let s = setup_with(2);
+    prices(&s, [1_0000000, 1_0000000, 1_0000000], NOW);
+    band_from(
+        &s,
+        0,
+        Band::Low,
+        BandConfidence::Full,
+        1_000_000 * USD,
+        NOW + 3_600,
+    );
+    let (pair, usdc) = pair_with(&s, 5_000_000 * USD);
+    use_amm(&s, &pair, &usdc);
+    let v = s.guard.check(&s.asset, &(200_000 * USD));
+    assert_eq!(v.status, Status::Reduce);
+    assert!(v.reasons.contains(Reason::BandQuorumPartial));
+    assert!(v.reasons.contains(Reason::AmmDepthLimit));
+    assert_eq!(
+        v.cap_amount,
+        math::haircut(math::amm_depth5(5_000_000 * USD))
+    );
 }
