@@ -13,6 +13,9 @@ carries the PROVISIONAL value below, and the README says so.
 | D-6 | Is the guard a drop-in oracle wrapper for Blend, or a separate call? | separate call | DECIDED (2026-12-23, Al) |
 | D-7 | Which real asset is scenario 3 (Keel HIGH/CRITICAL and priced by a real oracle)? | none yet. Fallback: a MEDIUM asset with a small max safe, shown as `Reduce` | DECIDED (2026-12-23, Al) |
 | D-8 | Also deploy to mainnet? | testnet only, why: testnet is enough to deploy the apps | DECIDED (2026-12-23, Al) |
+| D-9 | How are bands from several publishers merged? | most severe band, partial if any, smallest max safe; at best `Reduce` if a source is missing | DECIDED (2026-12-26, Al) |
+| D-10 | How does the Horizon source measure depth? | USDC bids within 5 % of mid plus mainnet AMM output; fixed band thresholds; always `partial` | DECIDED (2026-12-26, Al) |
+| D-11 | What may an on-chain AMM pool do to a verdict? | veto only: lower the cap or raise severity, never improve a verdict | DECIDED (2026-12-26, Al) |
 
 Template for closing one:
 
@@ -155,6 +158,62 @@ Status: DECIDED (2026-12-25, Al)
 
 The first three make the guard stricter and change no interface; the fourth changes
 the interface, signed by both lanes.
+
+## D-9: merging bands from several publishers
+Status: DECIDED (2026-12-26, Al)
+Decision: the guard takes 1 to 3 publisher keys at deploy and stores one band per
+(asset, publisher). In `check()` step 3 a band counts when `valid_until > now`.
+- No band stored: `Unevaluated`, `BandMissing`. All stored bands expired:
+  `Unevaluated`, `BandExpired`.
+- Fresh bands merge to the most cautious reading: the most severe band, `partial` if
+  any is partial, the smallest `max_safe_usd`.
+- Fewer fresh bands than publishers: reason `BandQuorumPartial` and at best `Reduce`.
+- Then D-1 applies unchanged to the merged band. `Verdict.bands_used` says how many
+  bands were merged.
+Why: Keel is one engine run by one team. With a second, independent source either
+one alone keeps the guard answering, and `Ok` needs every source to agree that the
+market is deep. Taking the minimum means no single publisher can raise a cap.
+Rejected alternative and why: a majority vote, or averaging the caps. With two
+sources a vote cannot break a tie, and an average lets one optimistic source raise
+the cap above what the other measured.
+
+## D-10: Horizon depth source
+Status: DECIDED (2026-12-26, Al)
+Decision: a second publisher reads MAINNET Horizon for the asset against the D-3
+USDC: the SDEX order book and the classic AMM pool, at one mainnet ledger.
+`methodology_version` is `dephine-depth-0.1`. All arithmetic is bigint.
+- mid = (best bid + best ask) / 2, from `price_r`.
+- depth5 = USDC a seller of the asset receives before the price falls 5 % below mid:
+  the `amount` of every bid priced at or above mid × 0.95 (Horizon counts a bid's
+  amount in the counter asset, USDC), plus what the AMM pays out over the same 5 %
+  move, `y × (1 − √0.95) × 0.997` (y = the pool's USDC reserve, 0.997 = the 30 bp fee).
+- max_safe_usd = depth5 with the D-3 99 % haircut.
+- band: depth5 ≥ $1,000,000 LOW, ≥ $100,000 MEDIUM, ≥ $10,000 HIGH, otherwise
+  CRITICAL. No bids at all: CRITICAL and 0.
+- confidence: always `partial`, because the method measures depth only: no
+  manipulation cost, supply or holder checks.
+- `source_ledger` is the mainnet ledger Horizon reported for the read.
+The thresholds are chosen, not calibrated, like Keel's (methodology 1.0.8-draft).
+Why: it measures the same quantity Keel's liquidation term measures (what a
+liquidator can sell into), from public data anyone can recompute, with no engine of
+our own to trust. Always `partial` keeps it honest about what it does not check.
+Rejected alternative and why: copying Keel's methodology. That would make the second
+source depend on the first and break the rule that Keel's code is not copied here.
+
+## D-11: on-chain AMM depth
+Status: DECIDED (2026-12-26, Al)
+Decision: `AssetConfig.amm` may name a Soroswap-style pair (`token_0`, `token_1`,
+`get_reserves`) and the USDC token. If set, the guard reads the USDC reserve during
+`check()` and applies the D-10 formula and thresholds to it. That result can only
+make the verdict stricter: it lowers the cap or raises the band, with reason
+`AmmDepthLimit` when it binds. It never counts toward D-9's quorum and never improves
+a verdict. A failed read is ignored. On testnet `amm` is `None`: testnet pools hold
+test liquidity, not a market, so the adapter is shown in unit tests (rule I-5).
+Why: spot reserves are on chain and need no publisher, but anyone can inflate them
+for one transaction. Used as a veto, an inflated pool cannot raise a cap, and a
+drained pool still warns.
+Rejected alternative and why: the AMM as a full band source. A flash deposit into
+the pool would then be able to unlock a larger deposit into the lending pool.
 
 ## Proposals (23 Dec 2026, drafted by Claude for Al)
 
