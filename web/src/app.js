@@ -386,6 +386,7 @@ async function openSea() {
         film.place(frame);
       },
     });
+    afloat();
     await sea.prepare();
   } catch (error) {
     console.warn("The 3D view could not start; a picture takes its place.", error);
@@ -828,7 +829,11 @@ showIds();
 showMarket().catch(() => {});
 wireDepths();
 if (!calm.matches) wireNet(scroll);
+// While the graphics chip is busy with the sea, the water below it is built.
+let afloat;
+const built = new Promise((done) => (afloat = done));
 const opened = openSea();
+const below = Promise.race([built, opened]).then(openDeep);
 const ready = start().catch((error) => {
   console.error(error);
   $("answer-title").textContent = "Testnet is not answering";
@@ -837,7 +842,8 @@ const ready = start().catch((error) => {
 });
 // The first answer belongs in the picture, but a slow testnet must not keep anybody out.
 const patience = new Promise((done) => setTimeout(done, 3200));
-opened.then(openDeep).then(() => Promise.race([ready, patience])).then(land).then(loading.open);
+opened.then(loading.near);
+Promise.all([opened, below]).then(() => Promise.race([ready, patience])).then(land).then(loading.open);
 const again = () => state.reader && !document.hidden && refresh().catch(render);
 setInterval(again, 60_000);
 document.addEventListener("visibilitychange", again);

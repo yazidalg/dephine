@@ -69,10 +69,45 @@
   }
 }
 </script>
+<!-- Everything the first screen needs is asked for at once, not one file after the other. -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.mjs" integrity="sha384-k4Gj4BWWhyF2UilR+69MoBF/Dx0iVY/zFveqJYV3u29eWPyzGl1i5GpGZHCNz0qZ" crossorigin>
+<link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.module.min.js" integrity="sha384-2q6V8BW5r9AnUVi4cXF8nyYbLd2CecIjXxJHim9wfpP6QeY+X5j6zDKliTjoQA+E" crossorigin>
+<link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.min.js" integrity="sha384-tmo7ZLNag6yZ6UENSaIPsno7ZvfCIi6CGXNjWp+vzdktIVr9a8xra9D5itgyWT0s" crossorigin>
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/harbour.js">
+<link rel="modulepreload" href="src/reef.js">
+<link rel="modulepreload" href="src/ship.js">
+<link rel="modulepreload" href="src/wash.js">
+<link rel="modulepreload" href="src/lights.js">
+<link rel="modulepreload" href="src/glsl.js">
+<link rel="modulepreload" href="src/creatures.js">
+<link rel="modulepreload" href="src/deep.js">
+<link rel="modulepreload" href="src/abyss.js">
+<link rel="modulepreload" href="src/chest.js">
+<link rel="modulepreload" href="src/spill.js">
+<link rel="modulepreload" href="src/flight.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/demo.js">
+<link rel="modulepreload" href="src/dive.js">
+<link rel="modulepreload" href="src/explain.js">
+<link rel="modulepreload" href="src/film.js">
+<link rel="modulepreload" href="src/format.js">
+<link rel="modulepreload" href="src/guard.js">
+<link rel="modulepreload" href="src/info.js">
+<link rel="modulepreload" href="src/loading.js">
+<link rel="modulepreload" href="src/mark.js">
+<link rel="modulepreload" href="src/market.js">
+<link rel="modulepreload" href="src/menu.js">
+<link rel="modulepreload" href="src/net.js">
+<link rel="modulepreload" href="src/scroll.js">
+<link rel="modulepreload" href="src/shore.js">
+<link rel="modulepreload" href="src/sky.js">
+<link rel="modulepreload" href="src/tide.js">
+<link rel="modulepreload" href="src/voyage.js">
 <style>
   .loading { display: none; }
   html { scrollbar-gutter: stable; }
-  .is-loading, .is-opening { overflow: hidden; }
+  .is-loading, .is-opening { overflow: hidden; background: #0c0e29; } /* the strip beside the page as well, where the scrollbar will be */
   .is-loading .loading, .loading.leaving { display: grid; place-content: center; position: fixed; z-index: 10; inset: 0; background: linear-gradient(#08070f, #0c0e29 45%, #17255c); }
   .loading.leaving { opacity: 0; pointer-events: none; transition: opacity .7s; }
   .leaving .loading-round { opacity: 0; transition: opacity .34s; }

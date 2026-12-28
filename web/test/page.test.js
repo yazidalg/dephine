@@ -111,3 +111,10 @@ test("the code to copy is the demo vault's own", async () => {
   assert.equal(arms.length, 5);
   assert.deepEqual(arms.filter((arm) => !lines.has(arm)), []);
 });
+
+test("every module is asked for at once, with the same hash as in the import map", () => {
+  const links = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)"(?: integrity="([^"]+)")?/g)].map(([, href, hash]) => [href, hash]);
+  const own = links.map(([href]) => href).filter((href) => href.startsWith("src/"));
+  assert.deepEqual(own.toSorted(), Object.keys(scripts).map((name) => `src/${name}`).toSorted());
+  assert.deepEqual(Object.fromEntries(links.filter(([href]) => href.startsWith("https:"))), importmap.integrity);
+});

@@ -20,6 +20,12 @@ export function createLoading(root, { calm = false, onOpen = () => {} } = {}) {
   }
 
   return {
+    /** Little is left to do, so the ship comes in meanwhile, a bit slower than it could. */
+    near() {
+      if (approach?.playState !== "running") return;
+      ready = true;
+      approach.updatePlaybackRate(0.6);
+    },
     /** Everything is there: the ship comes in, and then the page opens. */
     async open() {
       ready = true;
