@@ -204,7 +204,8 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 .sky, .sky > i, .notes { inset: 0; }
 .sky { overflow: hidden; }
 .day, .night, .dawn { transform: scaleY(calc(var(--horizon, .56) * 1.04)); transform-origin: top; will-change: opacity; }
-.day { background: linear-gradient(#134a80, #2b75ab 27%, #86bcd8 60%, #d3e7f0 85%, #eaf4f8 96%); }
+/* The day's sky is darkest straight overhead, where the film's heading is. */
+.day { background: linear-gradient(#0c3668, #114072 9%, #174b7e 17%, #1f5c90 25%, #3374a5 33%, #5495bf 42%, #86bcd8 60%, #d3e7f0 85%, #eaf4f8 96%); }
 .night { background: linear-gradient(#08070f, #0c0e29 26%, #131f50 52%, #214276 76%, #3a6ea0 96%); }
 .dawn { background: linear-gradient(rgb(90 60 130 / 0) 34%, rgb(236 122 96 / .5) 72%, rgb(255 196 128 / .92) 96%); opacity: 0; }
 .heavens { left: 0; top: 0; will-change: transform; }
@@ -325,9 +326,6 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .film button { pointer-events: auto; }
 .film-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 48px; padding-block: clamp(24px, 2.2vw, 34px) clamp(14px, 1.2vw, 20px); color: #fff; text-shadow: 0 0 22px rgb(0 26 48 / .6); }
 .film-head h2 { opacity: calc(var(--rise) * 3 - 1.5); }
-/* The day's sky is darkest straight overhead, where these words are. */
-.film-head { position: relative; }
-.film-head::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -90px; background: linear-gradient(rgb(9 44 92 / .66), rgb(9 44 92 / .46) 40%, rgb(9 44 92 / 0)); opacity: calc(var(--rise) * 3 - 2); pointer-events: none; }
 .film-head p { max-width: 80ch; opacity: calc(var(--rise) * 7 - 6); }
 .frame { position: relative; z-index: 1; flex: 1; min-height: 0; opacity: calc(var(--rise) * 6 - 5); }
 /* The chapters stand on the sea bed, which is dark until the sun comes up. */
@@ -609,7 +607,7 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
   .flat .chapters li > button { display: none; }
   .flat .chapters li > div { visibility: visible; }
 }
-.flat :is(.frame, .notes), .flat .film-head::before { display: none; }
+.flat :is(.frame, .notes) { display: none; }
 
 @media (max-width: 959.98px) { .dive > .name { padding-top: 0; } } /* the logo brings room of its own */
 @media (min-width: 960px) {
