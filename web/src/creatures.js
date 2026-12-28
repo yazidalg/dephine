@@ -156,7 +156,7 @@ export function shark() {
     for (let k = 0; k < 4; k++) g.rod([[-1.42 + k * 0.1, 0.13, 0.405 * z], [-1.38 + k * 0.1, -0.02, 0.425 * z], [-1.4 + k * 0.1, -0.15, 0.385 * z]], () => 0.011, 0x2f4a5c, { count: 4, sides: 4 });
   }
   // The mouth under the snout: a dark roof that stays, and a jaw with teeth that drops.
-  const lip = (y, k) => [[-1.7, y - 0.05, 0.3 * k], [-2.08, y, 0.23 * k], [-2.34, y + 0.05, 0], [-2.08, y, -0.23 * k], [-1.7, y - 0.05, -0.3 * k]];
+  const lip = (y, k) => [[-1.7, y - 0.05, 0.3 * k], [-2.08, y + 0.022, 0.23 * k], [-2.34, y + 0.09, 0], [-2.08, y + 0.022, -0.23 * k], [-1.7, y - 0.05, -0.3 * k]];
   g.fin(lip(-0.235, 0.94), 0x3a1a20, 18);
   g.jaw(1).rod(lip(-0.25, 1), () => 0.036, belly, { count: 18, sides: 6 }).fin(lip(-0.262, 0.96), 0x5c2a30, 18);
   for (let k = 0; k <= 8; k++) {

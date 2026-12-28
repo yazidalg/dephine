@@ -32,7 +32,7 @@ Contract ids are in `src/config.js`, copied from the deployment of record in [do
 | `sea.webp`, `tools/still.html` | A picture of that sea for browsers without WebGL, and the page that draws it |
 | `src/sky.js` | The night sky. Its bright stars are Argo Navis, from the Hipparcos catalogue |
 | `src/film.js`, `src/voyage.js` | "How it works", and how the page holds still until it ends |
-| `src/shore.js`, `src/deep.js`, `src/creatures.js`, `src/dive.js` | The beach, the water below it and the animals in it |
+| `src/shore.js`, `src/deep.js`, `src/creatures.js`, `src/flight.js`, `src/dive.js` | The beach, the water below it, the animals in it and how they answer a click |
 | `src/market.js`, `data/market.json` | The chart of 85 assets. `node web/tools/build-market.mjs` copies its data from [fixtures/bands.json](../fixtures/bands.json) |
 | `src/scroll.js`, `src/tide.js` | Eased scrolling, and what comes in and goes out with it |
 | `src/loading.js`, `src/menu.js`, `src/info.js`, `src/mark.js` | The loading screen, the menu on phones, the "i" circles and the logo that opens |

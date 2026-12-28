@@ -225,7 +225,7 @@ function lightning(count) {
         int k = int(position.x + 0.5); float t = position.y; float next = t < 0.99 ? 1.0 / ${KINKS}.0 : -1.0 / ${KINKS}.0;
         vec4 q = viewMatrix * vec4(bolt(uFrom[k], uTo[k], t, position.x), 1.0); vec4 r = viewMatrix * vec4(bolt(uFrom[k], uTo[k], t + next, position.x), 1.0);
         vec2 way = (r.xy - q.xy) * sign(next); way /= max(length(way), 0.0001);
-        q.xy += vec2(-way.y, way.x) * position.z * 0.075 * (1.0 - 0.45 * t) * step(0.01, uOn[k]);
+        q.xy += vec2(-way.y, way.x) * position.z * 0.062 * (1.0 - 0.45 * t) * step(0.01, uOn[k]);
         vSide = position.z; vOn = uOn[k]; gl_Position = projectionMatrix * q;
       }`,
     fragmentShader: `varying float vSide; varying float vOn; void main() { float s = 1.0 - abs(vSide);
@@ -551,7 +551,7 @@ export function createDeep(canvas, { calm = false } = {}) {
       const b = bolts[k];
       b.left -= dt;
       const { j } = b;
-      uOn.value[k] = b.left > 0 && j.at >= 0 ? Math.min(1, b.left * 7) * j.shown * b.dim : 0;
+      uOn.value[k] = j && b.left > 0 && j.at >= 0 ? Math.min(1, b.left * 7) * j.shown * b.dim : 0;
       if (!uOn.value[k]) continue;
       arcs.visible = true;
       b.turn -= dt;
@@ -845,10 +845,13 @@ export function createDeep(canvas, { calm = false } = {}) {
         const size = j.size * head.z;
         const d = Math.max(0, apart(wx, wy, head.x, head.y + 0.3 * size, head.x, head.y - 1.9 * size) - 0.85 * size);
         all.push({ d, j, act: (k, late) => {
-          // Up and away. Under the shelf it comes forward, so that it passes in front of the rock.
-          const shelved = j.at3.y + 3 > spots.wreck.y - 6.4 && j.at3.y < spots.wreck.y;
-          const dz = shelved ? Math.max(1.2, -1.8 - j.at3.z) : (dice() < 0.72 ? -2.2 : 1.2) * k;
-          flee(j, j.at3, wx, wy, 1.3 * k, stray(0.9) * k, 1.5 * k, dz, 3.6);
+          flee(j, j.at3, wx, wy, 1.3 * k, stray(0.9) * k, 1.5 * k, (dice() < 0.72 ? -2.2 : 1.2) * k, 3.6);
+          // Up and away, but not into the rock above it: there it slips off to the side.
+          const roof = camera.position.y + ((spots.wreck.y - 6 - camera.position.y) * (NEAR - j.at3.z)) / (NEAR + 3.5) - j.size;
+          if (j.at3.x > shelf.position.x - 9.5 && j.at3.y < roof && j.at3.y + j.flee.y > roof) {
+            j.flee.y = roof - j.at3.y - 0.4;
+            j.flee.x *= 1.5;
+          }
           startle(j, k, late * 0.1, 0.5);
         } });
       }
