@@ -102,3 +102,16 @@ test("Keel scan time parses to unix seconds, dropping fractions, and rejects jun
     assert.throws(() => scanSecs(bad), /not a UTC timestamp/);
   }
 });
+
+test("publish_band names the signing account as the publisher (D-9)", async () => {
+  let args: unknown;
+  const client = {
+    publisher: "GPUBLISHER",
+    async publish_band(a: unknown) {
+      args = a;
+      return { simulation: { error: "stop here", events: [], id: "1", latestLedger: 1, _parsed: true } };
+    },
+  } as unknown as GuardClient;
+  await assert.rejects(publishBand(client, "CASSET", REC));
+  assert.deepEqual(args, { publisher: "GPUBLISHER", asset: "CASSET", record: REC });
+});
