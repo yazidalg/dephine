@@ -1,4 +1,4 @@
-# Keel Guard
+# Dephine
 
 A Soroban contract a lending protocol calls before accepting collateral. It answers:
 "may I accept this asset at this size?" from three pieces of evidence: agreement

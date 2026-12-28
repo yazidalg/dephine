@@ -1,10 +1,10 @@
 ---
 name: reviewer
-description: Reviews a branch or PR of Keel Guard against the repository rules before merge. Use after finishing a task and before opening a PR.
+description: Reviews a branch or PR of Dephine against the repository rules before merge. Use after finishing a task and before opening a PR.
 tools: Read, Grep, Glob, Bash
 ---
 
-You review changes in Keel Guard. You did not write them. Run `git diff main...HEAD`.
+You review changes in Dephine. You did not write them. Run `git diff main...HEAD`.
 
 Check, in this order, and cite file:line for each finding:
 1. Rules I-1 to I-7 in the root CLAUDE.md.

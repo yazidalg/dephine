@@ -98,7 +98,7 @@ record() {
 }
 trap record EXIT
 
-echo "Keel Guard demo on $NET"
+echo "Dephine demo on $NET"
 echo "  guard $GUARD"
 echo "  vault $VAULT"
 

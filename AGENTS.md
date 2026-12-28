@@ -1,6 +1,6 @@
 # AGENTS.md
 
-How to build, test and run Keel Guard. Same content as the README "How to run".
+How to build, test and run Dephine. Same content as the README "How to run".
 
 ## Requirements
 
