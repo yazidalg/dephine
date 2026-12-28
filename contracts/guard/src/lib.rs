@@ -2,9 +2,11 @@
 //! price is agreed by several oracles, fresh, AND backed by a market deep enough
 //! for a position of this size.
 //!
-//! Interface: docs/INTERFACE.md (frozen). Verdict policy: docs/DECISIONS.md D-1.
+//! Interface: docs/INTERFACE.md (frozen). Verdict policy: docs/DECISIONS.md D-1,
+//! merging several depth publishers D-9, on-chain AMM veto D-11.
 #![no_std]
 
+mod amm;
 mod math;
 mod oracle;
 #[cfg(test)]
@@ -14,20 +16,26 @@ mod test_adapters;
 
 pub use keel_guard_types::*;
 pub use oracle::FeedId;
-use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, Env, Symbol, Vec};
+use soroban_sdk::{
+    contract, contractimpl, contracttype, panic_with_error, symbol_short, Address, Env, String,
+    Symbol, Vec,
+};
 
 /// Fewer fresh answers than this and the guard refuses to form a price.
 /// PROVISIONAL, see docs/DECISIONS.md D-2.
 pub const MIN_FRESH_ORACLES: u32 = 2;
 pub const MAX_ORACLES: u32 = 5;
+/// Independent depth publishers a guard can take (D-9).
+pub const MAX_PUBLISHERS: u32 = 3;
 
 #[contracttype]
 #[derive(Clone)]
 pub(crate) enum DataKey {
     Admin,
-    Publisher,
+    Publishers,
     Config(Address),
-    Band(Address),
+    /// (asset, publisher) -> that publisher's latest band.
+    Band(Address, Address),
     /// (oracle contract, symbol in `OracleAsset::Other`) -> how that oracle names it.
     Feed(Address, Symbol),
 }
@@ -39,16 +47,31 @@ pub struct KeelGuard;
 impl KeelGuard {
     /// Runs once, inside the deploy transaction, so nobody can claim admin between
     /// deploy and setup. `GuardError::AlreadyInitialized` is kept for stable codes.
-    pub fn __constructor(env: Env, admin: Address, publisher: Address) {
+    /// 1 to MAX_PUBLISHERS distinct publishers, one per independent depth source.
+    pub fn __constructor(env: Env, admin: Address, publishers: Vec<Address>) {
+        let n = publishers.len();
+        if n == 0 || n > MAX_PUBLISHERS {
+            panic_with_error!(&env, GuardError::InvalidConfig);
+        }
+        for (i, p) in publishers.iter().enumerate() {
+            if publishers.first_index_of(&p) != Some(i as u32) {
+                panic_with_error!(&env, GuardError::InvalidConfig);
+            }
+        }
         let s = env.storage().instance();
         s.set(&DataKey::Admin, &admin);
-        s.set(&DataKey::Publisher, &publisher);
+        s.set(&DataKey::Publishers, &publishers);
     }
 
     pub fn set_asset(env: Env, asset: Address, config: AssetConfig) -> Result<(), GuardError> {
         Self::admin(&env)?.require_auth();
         let n = config.oracles.len();
-        if n == 0 || n > MAX_ORACLES || config.max_age_secs == 0 || config.max_dev_bps == 0 {
+        if n == 0
+            || n > MAX_ORACLES
+            || config.max_age_secs == 0
+            || config.max_dev_bps == 0
+            || config.amm.len() > 1
+        {
             return Err(GuardError::InvalidConfig);
         }
         env.storage()
@@ -85,16 +108,24 @@ impl KeelGuard {
     }
 
     #[allow(deprecated)]
-    pub fn publish_band(env: Env, asset: Address, record: BandRecord) -> Result<(), GuardError> {
-        Self::publisher(&env)?.require_auth();
+    pub fn publish_band(
+        env: Env,
+        publisher: Address,
+        asset: Address,
+        record: BandRecord,
+    ) -> Result<(), GuardError> {
+        if !Self::publishers(env.clone())?.contains(&publisher) {
+            return Err(GuardError::NotPublisher);
+        }
+        publisher.require_auth();
         if record.max_safe_usd < 0 || record.valid_until <= env.ledger().timestamp() {
             return Err(GuardError::InvalidBand);
         }
         env.storage()
             .persistent()
-            .set(&DataKey::Band(asset.clone()), &record);
+            .set(&DataKey::Band(asset.clone(), publisher.clone()), &record);
         env.events().publish(
-            (symbol_short!("band"), asset),
+            (symbol_short!("band"), asset, publisher),
             (
                 record.band,
                 record.confidence,
@@ -109,8 +140,30 @@ impl KeelGuard {
         env.storage().persistent().get(&DataKey::Config(asset))
     }
 
+    pub fn publishers(env: Env) -> Result<Vec<Address>, GuardError> {
+        env.storage()
+            .instance()
+            .get(&DataKey::Publishers)
+            .ok_or(GuardError::NotInitialized)
+    }
+
+    /// One publisher's latest band, expired or not.
+    pub fn get_band_from(env: Env, asset: Address, publisher: Address) -> Option<BandRecord> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Band(asset, publisher))
+    }
+
+    /// The fresh bands merged as `check()` merges them (D-9), or None when no
+    /// publisher has a fresh band. `source_ledger` and `valid_until` are the oldest
+    /// and the earliest of the merged records; `methodology_version` is the one of
+    /// a single record, or "merged".
     pub fn get_band(env: Env, asset: Address) -> Option<BandRecord> {
-        env.storage().persistent().get(&DataKey::Band(asset))
+        let m = merge_bands(&env, &asset).ok()?;
+        if m.used == 0 {
+            return None;
+        }
+        Some(m.record)
     }
 
     /// Read only. Integrators call this on the collateral-INCREASE path only
@@ -157,46 +210,56 @@ impl KeelGuard {
             return Ok(verdict(Status::Reject, price, value, 0, n as u32, reasons));
         }
 
-        // 3. Depth. PROVISIONAL policy, docs/DECISIONS.md D-1 (RED zone, owner Al).
-        let band: Option<BandRecord> = env.storage().persistent().get(&DataKey::Band(asset));
-        let record = match band {
-            None => {
-                push_unique(&mut reasons, Reason::BandMissing);
-                return Ok(verdict(
-                    Status::Unevaluated,
-                    price,
-                    value,
-                    0,
-                    n as u32,
-                    reasons,
-                ));
+        // 3. Depth: merge the publishers' fresh bands (D-9), then the AMM veto
+        // (D-11), then the band to verdict policy (D-1). RED zone, owner Al.
+        let m = merge_bands(&env, &asset)?;
+        let used = m.used;
+        if m.stored == 0 || used == 0 {
+            let r = if m.stored == 0 {
+                Reason::BandMissing
+            } else {
+                Reason::BandExpired
+            };
+            push_unique(&mut reasons, r);
+            let v = verdict(Status::Unevaluated, price, value, 0, n as u32, reasons);
+            return Ok(with_bands(v, used));
+        }
+        let mut record = m.record;
+        let quorum_partial = used < m.publishers;
+        if quorum_partial {
+            push_unique(&mut reasons, Reason::BandQuorumPartial);
+        }
+        if let Some(src) = config.amm.first() {
+            if let Some(reserve) = amm::usdc_reserve(&env, &src, &asset) {
+                let depth = math::amm_depth5(reserve);
+                let amm_band = math::band_for_depth(depth);
+                let amm_safe = math::haircut(depth);
+                if amm_band > record.band || amm_safe < record.max_safe_usd {
+                    push_unique(&mut reasons, Reason::AmmDepthLimit);
+                    record.band = record.band.max(amm_band);
+                    record.max_safe_usd = record.max_safe_usd.min(amm_safe);
+                }
             }
-            Some(r) if r.valid_until <= now => {
-                push_unique(&mut reasons, Reason::BandExpired);
-                return Ok(verdict(
-                    Status::Unevaluated,
-                    price,
-                    value,
-                    0,
-                    n as u32,
-                    reasons,
-                ));
-            }
-            Some(r) => r,
-        };
+        }
         match record.band {
             Band::Critical => {
                 push_unique(&mut reasons, Reason::BandCritical);
-                return Ok(verdict(Status::Reject, price, value, 0, n as u32, reasons));
+                let v = verdict(Status::Reject, price, value, 0, n as u32, reasons);
+                return Ok(with_bands(v, used));
             }
             Band::High => {
                 push_unique(&mut reasons, Reason::BandHigh);
-                return Ok(verdict(Status::Reject, price, value, 0, n as u32, reasons));
+                let v = verdict(Status::Reject, price, value, 0, n as u32, reasons);
+                return Ok(with_bands(v, used));
             }
             Band::Low | Band::Medium => {}
         }
         let cap = math::cap_amount(record.max_safe_usd, price).ok_or(GuardError::Overflow)?;
-        let mut status = Status::Ok;
+        let mut status = if quorum_partial {
+            Status::Reduce
+        } else {
+            Status::Ok
+        };
         if record.confidence == BandConfidence::Partial {
             push_unique(&mut reasons, Reason::BandPartial);
             status = Status::Reduce;
@@ -207,7 +270,8 @@ impl KeelGuard {
             push_unique(&mut reasons, Reason::AboveMaxSafe);
             status = Status::Reduce;
         }
-        Ok(verdict(status, price, value, cap, n as u32, reasons))
+        let v = verdict(status, price, value, cap, n as u32, reasons);
+        Ok(with_bands(v, used))
     }
 
     fn admin(env: &Env) -> Result<Address, GuardError> {
@@ -216,13 +280,59 @@ impl KeelGuard {
             .get(&DataKey::Admin)
             .ok_or(GuardError::NotInitialized)
     }
+}
 
-    fn publisher(env: &Env) -> Result<Address, GuardError> {
-        env.storage()
-            .instance()
-            .get(&DataKey::Publisher)
-            .ok_or(GuardError::NotInitialized)
+/// The publishers' bands for one asset, merged to the most cautious reading (D-9).
+struct Merged {
+    /// Publishers configured.
+    publishers: u32,
+    /// Publishers with any band stored for the asset.
+    stored: u32,
+    /// Of those, bands still fresh: the ones merged into `record`.
+    used: u32,
+    record: BandRecord,
+}
+
+fn merge_bands(env: &Env, asset: &Address) -> Result<Merged, GuardError> {
+    let publishers = KeelGuard::publishers(env.clone())?;
+    let now = env.ledger().timestamp();
+    let mut m = Merged {
+        publishers: publishers.len(),
+        stored: 0,
+        used: 0,
+        record: BandRecord {
+            band: Band::Low,
+            confidence: BandConfidence::Full,
+            max_safe_usd: 0,
+            source_ledger: 0,
+            valid_until: 0,
+            methodology_version: String::from_str(env, ""),
+        },
+    };
+    for p in publishers.iter() {
+        let Some(r) = KeelGuard::get_band_from(env.clone(), asset.clone(), p) else {
+            continue;
+        };
+        m.stored += 1;
+        if r.valid_until <= now {
+            continue;
+        }
+        if m.used == 0 {
+            m.record = r;
+        } else {
+            let acc = &mut m.record;
+            acc.band = acc.band.max(r.band);
+            if r.confidence == BandConfidence::Partial {
+                acc.confidence = BandConfidence::Partial;
+            }
+            acc.max_safe_usd = acc.max_safe_usd.min(r.max_safe_usd);
+            acc.source_ledger = acc.source_ledger.min(r.source_ledger);
+            acc.valid_until = acc.valid_until.min(r.valid_until);
+            acc.methodology_version = String::from_str(env, "merged");
+        }
+        m.used += 1;
     }
+    Ok(m)
 }
 
 fn push_unique(v: &mut Vec<Reason>, r: Reason) {
@@ -246,5 +356,11 @@ fn verdict(
         cap_amount,
         oracles_used,
         reasons,
+        bands_used: 0,
     }
+}
+
+fn with_bands(mut v: Verdict, bands_used: u32) -> Verdict {
+    v.bands_used = bands_used;
+    v
 }

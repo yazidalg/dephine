@@ -73,9 +73,84 @@ pub fn cap_amount(max_usd: i128, price: i128) -> Option<i128> {
     max_usd.checked_mul(PRICE_SCALE)?.checked_div(price)
 }
 
+/// 1 USD at 7 decimals.
+pub const USD: i128 = 10_000_000;
+
+/// D-10 band thresholds on depth5, USD with 7 decimals (chosen, not calibrated).
+pub const DEPTH_LOW: i128 = 1_000_000 * USD;
+pub const DEPTH_MEDIUM: i128 = 100_000 * USD;
+pub const DEPTH_HIGH: i128 = 10_000 * USD;
+
+/// Above this a USDC reserve is clamped (10^11 USD): keeps y^2 * 95 inside i128,
+/// and a smaller reserve can only mean less depth (the safe side).
+const MAX_RESERVE: i128 = 1_000_000_000_000_000_000;
+
+/// D-10/D-11: USDC a constant-product pool pays out while a seller pushes the price
+/// 5 % down, `y * (1 - sqrt(0.95)) * 0.997`. The square root is rounded UP, so the
+/// depth is rounded down. A non-positive reserve has no depth.
+pub fn amm_depth5(usdc_reserve: i128) -> i128 {
+    if usdc_reserve <= 0 {
+        return 0;
+    }
+    let y = usdc_reserve.min(MAX_RESERVE);
+    // (y^2 * 95 / 100) rounded up, then its square root rounded up.
+    let x = (y * y * 95 + 99) / 100;
+    let mut r = x.isqrt();
+    if r * r < x {
+        r += 1;
+    }
+    ((y - r).max(0) * 997) / 1000
+}
+
+/// D-10 band for a depth5 in USD (7 decimals).
+pub fn band_for_depth(depth_usd: i128) -> keel_guard_types::Band {
+    use keel_guard_types::Band;
+    if depth_usd >= DEPTH_LOW {
+        Band::Low
+    } else if depth_usd >= DEPTH_MEDIUM {
+        Band::Medium
+    } else if depth_usd >= DEPTH_HIGH {
+        Band::High
+    } else {
+        Band::Critical
+    }
+}
+
+/// D-3 haircut: 99 %, rounded down.
+pub fn haircut(usd: i128) -> i128 {
+    usd / 100 * 99 + (usd % 100) * 99 / 100
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn amm_depth_of_a_5_pct_move() {
+        // 1,000,000 USDC reserve: 1e6 * (1 - sqrt(0.95)) = 25,320.565... then * 0.997.
+        // y = 10^13, ceil(sqrt(0.95 * 10^26)) = 9_746_794_344_809.
+        assert_eq!(amm_depth5(1_000_000 * USD), 252_446_038_225);
+        assert_eq!(amm_depth5(0), 0);
+        assert_eq!(amm_depth5(-5), 0);
+        assert_eq!(amm_depth5(i128::MAX), amm_depth5(MAX_RESERVE));
+    }
+
+    #[test]
+    fn depth_bands_at_their_thresholds() {
+        use keel_guard_types::Band;
+        assert_eq!(band_for_depth(DEPTH_LOW), Band::Low);
+        assert_eq!(band_for_depth(DEPTH_LOW - 1), Band::Medium);
+        assert_eq!(band_for_depth(DEPTH_MEDIUM - 1), Band::High);
+        assert_eq!(band_for_depth(DEPTH_HIGH - 1), Band::Critical);
+        assert_eq!(band_for_depth(0), Band::Critical);
+    }
+
+    #[test]
+    fn haircut_rounds_down_without_overflow() {
+        assert_eq!(haircut(100), 99);
+        assert_eq!(haircut(199), 197);
+        assert_eq!(haircut(i128::MAX), i128::MAX / 100 * 99 + 27 * 99 / 100);
+    }
 
     #[test]
     fn normalize_up_down_and_rejects_non_positive() {

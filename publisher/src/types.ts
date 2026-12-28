@@ -24,7 +24,23 @@ export interface KeelAssetList {
 export const BAND = { LOW: 0, MEDIUM: 1, HIGH: 2, CRITICAL: 3 } as const;
 export const CONFIDENCE = { full: 0, partial: 1 } as const;
 
-/** What `publish_band` receives. */
+/** Reason codes, same order as the Rust `Reason` (10 and 11 added in v2, D-9 and D-11). */
+export const REASON = {
+  OracleMissing: 0,
+  OracleStale: 1,
+  TooFewOracles: 2,
+  OracleDeviation: 3,
+  BandMissing: 4,
+  BandExpired: 5,
+  BandPartial: 6,
+  BandHigh: 7,
+  BandCritical: 8,
+  AboveMaxSafe: 9,
+  BandQuorumPartial: 10,
+  AmmDepthLimit: 11,
+} as const;
+
+/** The record in `publish_band(publisher, asset, record)`; `publisher` is the signer's address. */
 export interface BandRecord {
   band: (typeof BAND)[KeelBand];
   confidence: (typeof CONFIDENCE)[KeelConfidence];

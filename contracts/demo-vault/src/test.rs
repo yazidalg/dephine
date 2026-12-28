@@ -22,6 +22,7 @@ struct Setup<'a> {
     token: TokenClient<'a>,
     user: Address,
     liquidator: Address,
+    publisher: Address,
 }
 
 fn setup<'a>(max_safe_usd: i128, band: Band) -> Setup<'a> {
@@ -35,9 +36,10 @@ fn setup<'a>(max_safe_usd: i128, band: Band) -> Setup<'a> {
     let user = Address::generate(&env);
     StellarAssetClient::new(&env, &asset).mint(&user, &(1_000_000 * UNIT));
 
+    let publisher = Address::generate(&env);
     let guard_id = env.register(
         KeelGuard,
-        (Address::generate(&env), Address::generate(&env)),
+        (Address::generate(&env), vec![&env, publisher.clone()]),
     );
     let guard = KeelGuardClient::new(&env, &guard_id);
     let mut sources = vec![&env];
@@ -57,9 +59,11 @@ fn setup<'a>(max_safe_usd: i128, band: Band) -> Setup<'a> {
             oracles: sources,
             max_age_secs: 300,
             max_dev_bps: 200,
+            amm: vec![&env],
         },
     );
     guard.publish_band(
+        &publisher,
         &asset,
         &BandRecord {
             band,
@@ -82,6 +86,7 @@ fn setup<'a>(max_safe_usd: i128, band: Band) -> Setup<'a> {
         token: TokenClient::new(&env, &asset),
         user,
         liquidator: Address::generate(&env),
+        publisher,
     }
 }
 
@@ -116,6 +121,7 @@ fn liquidation_works_even_when_the_guard_would_reject() {
     s.vault.deposit(&s.user, &s.token.address, &(100 * UNIT));
     // The market turns CRITICAL: new deposits are rejected...
     s.guard.publish_band(
+        &s.publisher,
         &s.token.address,
         &BandRecord {
             band: Band::Critical,

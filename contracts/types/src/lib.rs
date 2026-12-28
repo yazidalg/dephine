@@ -54,9 +54,25 @@ pub struct AssetConfig {
     pub max_age_secs: u64,
     /// (max - min) / median, in basis points, above which the price is rejected.
     pub max_dev_bps: u32,
+    /// On-chain AMM pair read during `check()`: empty, or exactly one (a Vec because
+    /// a contracttype field cannot be an Option of a struct). Veto only: it can lower
+    /// the cap or raise the band, never improve a verdict (DECISIONS.md D-11).
+    pub amm: Vec<AmmSource>,
 }
 
-/// Keel's band, unchanged from Keel methodology 09-flags-and-bands.md.
+/// A Soroswap-style pair (`token_0`, `token_1`, `get_reserves`) of the asset
+/// against USDC.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AmmSource {
+    pub pair: Address,
+    /// The USDC token contract on the guard's network. Its reserve is read as USD
+    /// with 7 decimals (D-3).
+    pub usdc: Address,
+}
+
+/// Depth band. Keel's bands, unchanged from Keel methodology 09-flags-and-bands.md;
+/// the Horizon publisher uses the same four (DECISIONS.md D-10).
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
@@ -75,14 +91,16 @@ pub enum BandConfidence {
     Partial = 1,
 }
 
-/// What the publisher writes on chain for one asset. Keel measures mainnet, so
-/// `source_ledger` is a MAINNET ledger sequence even when the guard runs on testnet.
+/// What a publisher writes on chain for one asset. Keel and the Horizon publisher
+/// both measure mainnet, so `source_ledger` is a MAINNET ledger sequence even when
+/// the guard runs on testnet.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BandRecord {
     pub band: Band,
     pub confidence: BandConfidence,
-    /// Keel `maxSafeCollateral` in USD with 7 decimals (1 USD = 10_000_000).
+    /// Max safe collateral in USD with 7 decimals (1 USD = 10_000_000): Keel's
+    /// `maxSafeCollateral`, or the Horizon depth (D-10), after the D-3 haircut.
     pub max_safe_usd: i128,
     pub source_ledger: u32,
     /// Unix seconds. After this the record counts as expired.
@@ -114,6 +132,10 @@ pub enum Reason {
     BandHigh = 7,
     BandCritical = 8,
     AboveMaxSafe = 9,
+    /// Fewer fresh bands than publishers: at best `Reduce` (D-9).
+    BandQuorumPartial = 10,
+    /// The on-chain AMM lowered the cap or raised the band (D-11).
+    AmmDepthLimit = 11,
 }
 
 #[contracttype]
@@ -128,6 +150,8 @@ pub struct Verdict {
     pub cap_amount: i128,
     pub oracles_used: u32,
     pub reasons: Vec<Reason>,
+    /// Fresh publisher bands merged into this verdict (D-9). 0 before step 3.
+    pub bands_used: u32,
 }
 
 #[contracterror]
@@ -140,4 +164,6 @@ pub enum GuardError {
     InvalidConfig = 4,
     InvalidBand = 5,
     Overflow = 6,
+    /// `publish_band` signed by an address that is not one of the publishers.
+    NotPublisher = 7,
 }
