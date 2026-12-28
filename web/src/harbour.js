@@ -7,20 +7,41 @@ import { WATER, submerge } from "./glsl.js";
 import { buildLighthouses } from "./lights.js";
 import { buildReef } from "./reef.js";
 import { buildShip } from "./ship.js";
+import { buildWash } from "./wash.js";
 
 const FRONT = 1.95; // z of the cut; the ship is centred on z = 0
 const LIMIT_DEPTH = 1.7; // world units between the surface and the reference limit
 const YAW = 0.36; // the bow turns this far toward the viewer
 const SAMPLES = 334; // points along the bed
-const ROWS = 34; // rows of the bed, front to back
+const ROWS = 60; // rows of the bed, front to back, closer together near the cut
+const BACK = 16; // how far back they go
+const CLOSER = 1.5;
 const X0 = -16;
 const X1 = 22;
 const HOME = 28; // how far the ship sails from the opening to the three lighthouses
+const FAR = -24; // the end of the water, behind everything that is in it
 
 const COLORS = { sand: 0xead9a4, shallow: 0x3b9ac6, deep: 0x003a61, ink: 0x003153, haze: 0xeef6fa, night: 0x3a6ea0 };
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (dt, speed) => 1 - Math.exp(-dt * speed);
+
+/** Smooth random ground between 0 and 1. It never repeats, so no two hills look alike. */
+function rough(x, z) {
+  const spot = (i, j) => {
+    const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const [i, j] = [Math.floor(x), Math.floor(z)];
+  const [f, g] = [x - i, z - j].map((t) => t * t * t * (t * (t * 6 - 15) + 10));
+  const row = (dj) => spot(i, j + dj) + (spot(i + 1, j + dj) - spot(i, j + dj)) * f;
+  return row(0) + (row(1) - row(0)) * g;
+}
+/** Hills behind the cut: broad ones, smaller ones across them, and some unevenness. */
+const hills = (x, z) =>
+  1.3 * (rough(0.27 * x + 0.1 * z + 4.3, 0.36 * z - 0.09 * x + 7.7) - 0.5) +
+  0.62 * (rough(0.62 * x - 0.4 * z + 1.9, 0.7 * z + 0.36 * x + 2.2) - 0.5) +
+  0.2 * (rough(1.7 * x + 0.8 * z, 1.9 * z - 0.7 * x + 5.1) - 0.5);
 
 export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}, onFrame = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -39,6 +60,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     uSonar: { value: 0 },
     uDrift: { value: 0 },
     uMurk: { value: 0 },
+    uWay: { value: new THREE.Vector3(-Math.cos(YAW), -Math.sin(YAW), 0) },
   };
 
   // Light: a high sun, so the ship's shadow lies on the bed under its keel.
@@ -46,7 +68,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   sun.position.set(-3.4, 8.4, 7.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -5.5, right: 5.5, top: 5, bottom: -5, near: 1, far: 24 });
+  Object.assign(sun.shadow.camera, { left: -8, right: 11, top: 5, bottom: -5, near: 1, far: 24 });
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.02;
   sun.shadow.radius = 5;
@@ -69,7 +91,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   const bedY = new Float32Array(SAMPLES).fill(-LIMIT_DEPTH);
   const bedTarget = new Float32Array(SAMPLES).fill(-LIMIT_DEPTH);
   const xs = Float32Array.from({ length: SAMPLES }, (_, i) => X0 + ((X1 - X0) * i) / (SAMPLES - 1));
-  const zs = Float32Array.from({ length: ROWS }, (_, j) => FRONT - 20 * (j / (ROWS - 1)) ** 1.6);
+  const zs = Float32Array.from({ length: ROWS }, (_, j) => FRONT - BACK * (j / (ROWS - 1)) ** CLOSER);
   // Dunes behind the cut. They fade to nothing at the cut itself, where the bed is data,
   // and under the ship, where the keel has to be able to touch it.
   const dunes = new Float32Array(SAMPLES * ROWS);
@@ -79,11 +101,12 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
       const back = clamp((FRONT - z) / 3.2) ** 1.5;
       const berth = clamp(Math.hypot(x / 4.4, z / 1.7) - 0.8);
       dunes[j * SAMPLES + i] =
-        back * berth * (0.30 * Math.sin(x * 0.9 + z * 0.55) + 0.16 * Math.sin(x * 1.9 - z * 1.3 + 2) - 0.10 * Math.max(0, FRONT - z - 4) * 0.4);
+        back * berth * (hills(x, z) - 0.04 * Math.max(0, FRONT - z - 4));
     }
   }
   const bedGeometry = new THREE.BufferGeometry();
   const bedPos = new Float32Array(SAMPLES * ROWS * 3);
+  const bedNormal = new Float32Array(SAMPLES * ROWS * 3);
   const bedIndex = [];
   for (let j = 0; j < ROWS - 1; j++) {
     for (let i = 0; i < SAMPLES - 1; i++) {
@@ -92,24 +115,29 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     }
   }
   bedGeometry.setAttribute("position", new THREE.BufferAttribute(bedPos, 3));
+  bedGeometry.setAttribute("normal", new THREE.BufferAttribute(bedNormal, 3));
   bedGeometry.setIndex(bedIndex);
   const known = /* glsl */ `
     uniform float uKnownFrom; uniform float uKnownTo; uniform float uUnitsPer10k; uniform vec3 uInk;
-    // Past the edges of what has been measured the bed breaks up into grains and stops.
-    bool unknown(vec3 p, vec2 plane, float below) {
+    // Past the edges of what has been measured the bed is lost in dark water: 0 in sight, 1 gone.
+    float unseen(vec3 p, vec2 plane, float below) {
       float past = max(p.x - uKnownTo - smoothstep(0.2, 1.3, below) * 6.0, uKnownFrom - p.x);
-      if (past < 0.0) return false;
-      vec2 cell = plane * 17.0;
-      vec2 at = fract(cell) - 0.5 - (vec2(hash(floor(cell)), hash(floor(cell) + 7.3)) - 0.5) * 0.4;
-      float size = 0.86 * (1.0 - past / 0.95) - 0.34 * hash(floor(cell) + 3.1);
-      return length(at) > size;
+      if (past < -0.8) return 0.0;
+      float torn = 0.6 * noise(plane * 1.3) + 0.4 * noise(plane * 3.7);
+      return smoothstep(0.0, 1.5, past + 1.1 * (torn - 0.35));
+    }
+    // The water that would be there without the bed: what the far plane shows at the same pixel.
+    vec3 openWater(vec3 p) {
+      vec3 d = p - cameraPosition;
+      return throughWater(vec3(0.0), cameraPosition + d * ((${FAR.toFixed(1)} - cameraPosition.z) / d.z), vec3(0.0));
     }`;
   const bed = new THREE.Mesh(
     bedGeometry,
     submerge(new THREE.MeshStandardMaterial({ color: COLORS.sand, roughness: 0.95 }), bedUniforms, {
       fragmentHead: `${known} uniform vec3 uSand;`,
       fragmentBody: `
-        if (unknown(vWorld, vWorld.xz, 0.0)) discard;
+        float lost = unseen(vWorld, vWorld.xz, 0.0);
+        if (lost > 0.995) discard;
         // Depth contours every 10,000 dollars, as on a chart.
         float c = -vWorld.y / uUnitsPer10k;
         float line = 1.0 - smoothstep(0.6, 1.5, abs(fract(c - 0.5) - 0.5) / fwidth(c));
@@ -118,7 +146,8 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
         float echo = pow(1.0 - abs(fract(length(vWorld.xz) * 0.45 - uTime * 0.55) - 0.5) * 2.0, 6.0);
         diffuseColor.rgb += vec3(0.7, 1.4, 1.8) * uSonar * (echo * exp(-length(vWorld.xz) * 0.16) * 1.6 + line * 0.6);`,
       // By day the bed runs into the flat sand of the cut without an edge, and that into the page.
-      fragmentTail: `gl_FragColor.rgb = mix(gl_FragColor.rgb, uSand, (1.0 - uDusk) * smoothstep(1.1, 0.0, uFront - vWorld.z));`,
+      fragmentTail: `gl_FragColor.rgb = mix(gl_FragColor.rgb, uSand, (1.0 - uDusk) * smoothstep(1.1, 0.0, uFront - vWorld.z));
+        if (lost > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, openWater(vWorld), lost);`,
     }),
   );
   bed.receiveShadow = true;
@@ -147,7 +176,8 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
         uniform vec3 uSand; varying float vTop; varying vec3 vWorld;
         void main() {
           float below = vTop - vWorld.y;
-          if (unknown(vWorld, vWorld.xy, below)) discard;
+          float lost = unseen(vWorld, vWorld.xy, below);
+          if (lost > 0.995) discard;
           vec3 col = uSand;
           // Stippled sand, the way a chart engraver draws it: dense at the surface.
           vec2 cell = vWorld.xy * 15.0, id = floor(cell);
@@ -158,6 +188,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
           col *= mix(vec3(1.0), vec3(0.025, 0.044, 0.185), uDusk);
           // At night the measured depth is a line of light. By day the sand needs no outline.
           col = mix(col, vec3(0.42, 0.60, 0.92), uDusk * (1.0 - smoothstep(0.012, 0.012 + fwidth(below) * 1.2, below)));
+          if (lost > 0.0) col = mix(col, openWater(vWorld), lost);
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -185,8 +216,23 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
         bedPos[3 * k + 2] = zs[j];
       }
     }
+    // The slope both ways gives the normal. This runs on every frame while the bed moves.
+    for (let j = 0; j < ROWS; j++) {
+      const [near, far] = [Math.max(0, j - 1), Math.min(ROWS - 1, j + 1)];
+      for (let i = 0; i < SAMPLES; i++) {
+        const [left, right] = [Math.max(0, i - 1), Math.min(SAMPLES - 1, i + 1)];
+        const height = (ii, jj) => bedPos[3 * (jj * SAMPLES + ii) + 1];
+        const nx = -(height(right, j) - height(left, j)) / (xs[right] - xs[left]);
+        const nz = -(height(i, far) - height(i, near)) / (zs[far] - zs[near]);
+        const long = Math.hypot(nx, 1, nz);
+        const k = 3 * (j * SAMPLES + i);
+        bedNormal[k] = nx / long;
+        bedNormal[k + 1] = 1 / long;
+        bedNormal[k + 2] = nz / long;
+      }
+    }
     bedGeometry.attributes.position.needsUpdate = true;
-    bedGeometry.computeVertexNormals();
+    bedGeometry.attributes.normal.needsUpdate = true;
     for (let i = 0; i < SAMPLES; i++) {
       cutPos.set([xs[i], bedY[i], FRONT, xs[i], -7, FRONT], 6 * i);
       cutTop[2 * i] = cutTop[2 * i + 1] = bedY[i];
@@ -208,7 +254,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
         }`,
     }),
   );
-  far.position.set(0, -15.12, -24);
+  far.position.set(0, -15.12, FAR);
   far.renderOrder = -2;
   scene.add(far);
 
@@ -229,6 +275,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
         uSun: { value: sun.position.clone().normalize() },
         uShip: { value: new THREE.Vector2(-Math.cos(YAW), -Math.sin(YAW)) }, // the way it is heading
         uWake: { value: 0 },
+        uTrail: { value: 0 }, // the white water behind the ship, which stays for a while
         uShipLight: { value: 0 },
         uSpot: { value: new THREE.Vector3() }, // the searchlight on the water: x, z, brightness
         uRise: { value: new THREE.Vector3() }, // the low sun: the way it lies, and how bright its path is
@@ -243,7 +290,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
           vWorld.y += wave(position.xz) * (1.0 - smoothstep(6.0, 24.0, -position.z));
           gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
         }`,
-      fragmentShader: `${WATER} varying vec3 vWorld; uniform vec3 uSun; uniform vec2 uShip; uniform float uWake; uniform float uShipLight; uniform vec3 uSpot; uniform vec3 uRise; uniform vec4 uLamps[3]; uniform vec3 uHaze; uniform vec3 uNight;
+      fragmentShader: `${WATER} varying vec3 vWorld; uniform vec3 uSun; uniform vec2 uShip; uniform float uWake; uniform float uTrail; uniform float uShipLight; uniform vec3 uSpot; uniform vec3 uRise; uniform vec4 uLamps[3]; uniform vec3 uHaze; uniform vec3 uNight;
         float ripples(vec2 p) {
           vec2 q = p - vec2(uDrift, 0.0);
           return wave(p) + 0.010 * noise(q * vec2(3.2, 7.0) + uTime * vec2(0.5, 0.9)) + 0.006 * noise(q * vec2(9.0, 15.0) - uTime * vec2(0.9, 0.4));
@@ -267,12 +314,21 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
           col += vec3(1.0, 0.74, 0.42) * uShipLight * exp(-hull * 1.25) * smoothstep(0.10, 0.62, broken) * 0.95;
           vec2 pool = (p - uSpot.xy) * vec2(0.9, 0.62);
           col += vec3(1.0, 0.88, 0.64) * uSpot.z * exp(-dot(pool, pool) * 3.4) * (0.42 + 0.9 * broken);
-          // Bow wave and the churned water behind the propeller, while the ship is under way.
+          // The bow wave, while the ship is under way.
+          vec2 still = p - vec2(uDrift, 0.0); // foam lies on the water, and the water stays behind
           float aft = 3.0 - s.x;
           float foam = exp(-abs(abs(s.y) - 0.30 - 0.27 * aft) * 6.5) * smoothstep(0.0, 0.5, aft) * exp(-aft * 0.20);
-          foam += 0.8 * exp(-abs(s.y) * 2.4) * smoothstep(3.0, 3.7, -s.x) * exp((s.x + 3.0) * 0.30);
-          foam *= uWake * (0.25 + 1.1 * noise((p - vec2(uDrift, 0.0)) * vec2(5.0, 9.0)));
-          col = mix(col, vec3(0.94, 0.985, 1.0) * mix(1.0, 0.62, uDusk), clamp(foam, 0.0, 0.9));
+          foam *= uWake * (0.25 + 1.1 * noise(still * vec2(5.0, 9.0)));
+          // Behind the stern the propeller brings up white water, and waves run out from it on both sides.
+          float gone = -s.x - 2.75;
+          if (uTrail > 0.004 && gone > -0.4) {
+            float lane = s.y / (0.44 + 0.10 * max(gone, 0.0));
+            float boil = noise(still * vec2(3.1, 5.5) + vec2(0.0, uTime * 0.25)) * 0.6 + noise(still * vec2(8.5, 15.0) - vec2(uTime * 0.5, 0.0)) * 0.5;
+            foam += uTrail * exp(-lane * lane * 1.5) * smoothstep(-0.4, 0.25, gone) * exp(-max(gone, 0.0) * 0.115) * (0.35 + 1.1 * smoothstep(0.30, 0.74, boil));
+            float out_ = abs(s.y) - 0.40 * max(gone, 0.0) - 0.35;
+            foam += uTrail * 0.75 * smoothstep(0.25, 1.0, sin(out_ * 7.5 + 0.7)) * exp(-out_ * out_ * 1.7) * smoothstep(0.1, 1.2, gone) * exp(-gone * 0.17) * (0.45 + 0.8 * boil);
+          }
+          col = mix(col, mix(vec3(0.94, 0.985, 1.0), vec3(0.50, 0.80, 0.92), uDusk), clamp(foam, 0.0, 0.92));
           for (int i = 0; i < 3; i++) {
             vec3 l = normalize(uLamps[i].xyz - vWorld);
             col += vec3(1.0, 0.84, 0.56) * pow(max(dot(reflect(-l, n), v), 0.0), 46.0) * uLamps[i].w;
@@ -325,6 +381,8 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   const berth = new THREE.Group();
   berth.rotation.y = Math.PI + YAW;
   berth.add(ship.group);
+  const wash = buildWash(uniforms, ship.screw.position);
+  ship.group.add(wash.group);
   scene.add(berth);
   const lights = buildLighthouses();
   scene.add(lights.group);
@@ -333,7 +391,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   /** Height of the bed at a point, dunes included. */
   function groundAt(x, z) {
     const f = clamp((x - X0) / (X1 - X0)) * (SAMPLES - 1.001);
-    const g = clamp((FRONT - z) / 20) ** (1 / 1.6) * (ROWS - 1.001);
+    const g = clamp((FRONT - z) / BACK) ** (1 / CLOSER) * (ROWS - 1.001);
     const [i, j] = [Math.floor(f), Math.floor(g)];
     const at = (di, dj) => bedPos[3 * ((j + dj) * SAMPLES + i + di) + 1];
     const row = (dj) => at(0, dj) + (at(1, dj) - at(0, dj)) * (f - i);
@@ -402,6 +460,8 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   let valueUsd = 0;
   let jolt = 0; // shakes the camera for a moment when the keel hits the ground
   let cruise = 0; // 0 moored, 1 under way
+  let trail = 0; // the wake on the water, which outlasts it
+  let turned = 0; // how far the propeller has turned
   let sailed = 0;
   let wasAground = false;
 
@@ -471,7 +531,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     uniforms.uSonar.value = sonar;
     lamplight.intensity = 2.6 * glow;
     lights.aim(beams, aimAt, HOME - sail);
-    const { uLamps, uShipLight, uSpot, uWake } = surface.material.uniforms;
+    const { uLamps, uShipLight, uSpot, uWake, uTrail } = surface.material.uniforms;
     uLamps.value.forEach((l, i) => l.set(...lights.lamps[i], beams[i].on * 0.8));
     const half = 4 * dusk * (1 - dusk); // sunrise is halfway between the two
     sun.intensity = 3.0 - 1.9 * dusk;
@@ -483,6 +543,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     uShipLight.value = clamp(dusk * 2 - 1) * 0.9;
     uSpot.value.set(...berth.localToWorld(pool.set(ship.spot.x, 0, ship.spot.z)).toArray().filter((_, i) => i !== 1), ship.spot.on);
     uWake.value = cruise;
+    uTrail.value = uniforms.uWay.value.z = trail;
   }
 
   const aimAt = new THREE.Vector3(0, 2.7, 0); // the middle of the cargo
@@ -596,6 +657,12 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     sailed = s.sail;
     cruise += (clamp(speed / 4) - cruise) * (snap ? 1 : ease(dt, speed > 0 ? 5 : 1.6));
     uniforms.uDrift.value = s.sail;
+    // The engine idles while the ship waits, and stops when it is aground.
+    const engine = Math.max(cruise, 0.13 * (1 - now.aground));
+    trail += (cruise - trail) * (snap ? 1 : ease(dt, cruise > trail ? 4 : 0.5));
+    if (!snap) turned += dt * 13 * engine;
+    ship.screw.rotation.x = turned;
+    wash.set(snap ? 0 : engine * (1 - now.aground), turned, renderer.domElement.height);
     reef.group.position.x = s.left;
     reef.update(dt, {
       time: t,
@@ -693,7 +760,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     setDeposit({ usd, load, pace = 3.2 }) {
       valueUsd = usd;
       want.pace = pace;
-      want.draft = Math.max(0.05, valueUsd * unitsPerUsd);
+      want.draft = Math.min(4, Math.max(0.05, valueUsd * unitsPerUsd));
       want.cargo = Math.round(clamp(load) * ship.capacity);
       dirty = true;
     },

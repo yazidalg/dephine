@@ -2,6 +2,7 @@
 // the limit and its keel comes down on it. Coral under the keel is pressed flat, the damage
 // spreads and bleaches what is near, and all of it heals once the ship floats again.
 import * as THREE from "three";
+import { manta } from "./creatures.js";
 import { submerge } from "./glsl.js";
 
 const TAU = Math.PI * 2;
@@ -219,11 +220,49 @@ function anemone(random) {
   return g.done();
 }
 
-const SHAPES = { staghorn, table, brain, sponge, fan, weed, anemone };
-const INKS = { red: 0xe2553a, rose: 0xf0a08a, sand: 0xe8bb5c, shell: 0xf3e6cf, iris: 0x7f7cf0, sky: 0x7fd3f7, moss: 0x4f9a86 };
+/** A boulder: a ball with pieces cut off it. */
+function rock(random) {
+  const g = growth();
+  const [rows, around] = [16, 34];
+  const cuts = Array.from({ length: 13 }, () => ({ n: vec(random() * 2 - 1, random() * 1.2 - 0.15, random() * 2 - 1).normalize(), at: 0.66 + random() * 0.24 }));
+  for (let i = 0; i <= rows; i++) {
+    for (let j = 0; j < around; j++) {
+      const [up, a] = [-0.4 + (i / rows) * (Math.PI / 2 + 0.4), (j / around) * TAU];
+      const n = vec(Math.cos(up) * Math.cos(a), Math.sin(up), Math.cos(up) * Math.sin(a));
+      const r = cuts.reduce((least, c) => Math.min(least, c.at / Math.max(0.001, n.dot(c.n))), 1);
+      g.put(vec(n.x * r * 1.2, n.y * r * 1.16, n.z * r), 0.22 + 0.36 * Math.max(0, n.y * r), 0);
+      if (i === rows) continue;
+      const [b, c] = [i * around + j, i * around + ((j + 1) % around)];
+      g.face(b, b + around, c);
+      g.face(c, b + around, c + around);
+    }
+  }
+  return g.done();
+}
 
-// Where things grow: kind, x, z, height, ink. The front of the cut is z = 1.95 and the ship lies
-// from (-3.1, 1.2) to (3.1, -1.2). Left of x = -4.8 the page's own words are over the water, so
+/** A starfish, flat on the ground. */
+function star() {
+  const g = growth();
+  const [rows, around] = [7, 50];
+  for (let i = 0; i <= rows; i++) {
+    for (let j = 0; j < around; j++) {
+      const [out, a] = [i / rows, (j / around) * TAU];
+      const arm = 0.34 + 0.66 * Math.abs(Math.cos(2.5 * a)) ** 2.2;
+      g.put(vec(Math.cos(a) * arm * out, 0.02 + 0.2 * (1 - out ** 1.7) * (0.45 + 0.55 * arm), Math.sin(a) * arm * out), 0.72 - 0.3 * out, 0);
+      if (i === rows) continue;
+      const [b, c] = [i * around + j, i * around + ((j + 1) % around)];
+      g.face(b, c, b + around);
+      g.face(c, c + around, b + around);
+    }
+  }
+  return g.done();
+}
+
+const SHAPES = { staghorn, table, brain, sponge, fan, weed, anemone, rock, star };
+const INKS = { red: 0xe2553a, rose: 0xf0a08a, sand: 0xe8bb5c, shell: 0xf3e6cf, iris: 0x7f7cf0, sky: 0x7fd3f7, moss: 0x4f9a86, stone: 0x8aa0aa };
+
+// Where things grow: kind, x, z, height, ink, and how high above the sand for what sits on a rock.
+// The front of the cut is z = 1.95 and the ship lies from (-3.1, 1.2) to (3.1, -1.2). Left of x = -4.8 the page's own words are over the water, so
 // only low things grow in front there.
 const PLACES = [
   // in the open water ahead of the bow
@@ -238,13 +277,29 @@ const PLACES = [
   // low, on the left
   ["brain", -5.6, 1.62, 0.15, "sand"], ["staghorn", -6.5, 1.3, 0.28, "rose"], ["table", -7.5, 1.5, 0.2, "sky"], ["weed", -8.3, 0.7, 0.36, "moss"], ["brain", -8.8, 1.4, 0.16, "red"],
   // far off, already blue
+  ["rock", -7.9, -3.0, 0.7, "stone"], ["fan", -7.6, -2.7, 0.62, "iris", 0.5], ["weed", -9.6, -2.5, 0.8, "moss"], ["sponge", -11.4, -3.1, 0.7, "shell"],
   ["fan", -2.4, -2.9, 0.95, "rose"], ["staghorn", -5.6, -2.4, 0.7, "shell"], ["table", -0.3, -3.4, 0.6, "sand"], ["weed", -3.9, -2.0, 0.95, "moss"], ["sponge", 1.5, -2.8, 0.7, "shell"], ["weed", 3.6, -2.6, 0.9, "moss"],
+  // past the stern, ankle deep at first
+  ["brain", 4.1, 1.64, 0.14, "iris"], ["staghorn", 4.55, 0.8, 0.4, "rose"], ["anemone", 5.2, 1.4, 0.25, "red"], ["table", 5.75, 0.35, 0.38, "sand"], ["weed", 5.1, -0.5, 0.74, "moss"],
+  ["star", 4.75, 1.7, 0.13, "red"],
+  // a rock with a garden on it
+  ["rock", 7.3, -0.25, 0.6, "stone"], ["rock", 8.35, -0.75, 0.98, "stone"], ["rock", 6.6, 0.45, 0.28, "stone"], ["rock", 9.2, 0.1, 0.36, "stone"],
+  ["fan", 7.1, -0.05, 0.6, "iris", 0.44], ["staghorn", 7.62, -0.1, 0.3, "red", 0.5], ["sponge", 8.55, -0.55, 0.42, "rose", 0.86], ["table", 8.05, -0.7, 0.3, "sky", 0.86], ["brain", 9.2, 0.18, 0.13, "sand", 0.34], ["star", 6.62, 0.62, 0.12, "sand", 0.22],
+  ["staghorn", 6.25, 1.3, 0.33, "sky"], ["brain", 7.05, 1.55, 0.17, "red"], ["anemone", 7.95, 1.15, 0.27, "rose"], ["sponge", 8.7, 1.3, 0.3, "sand"], ["weed", 9.75, 0.7, 0.62, "moss"], ["star", 9.35, 1.66, 0.13, "iris"],
+  // and more of it where only a wide screen gets to
+  ["table", 10.4, 1.1, 0.32, "red"], ["staghorn", 11.3, 0.7, 0.46, "sand"], ["brain", 11.9, 1.55, 0.19, "shell"], ["rock", 12.9, -0.1, 0.72, "stone"], ["fan", 12.7, 0.15, 0.56, "red", 0.56], ["anemone", 13.6, 1.1, 0.26, "sky"], ["weed", 14.6, 0.4, 0.7, "moss"],
+  ["staghorn", -9.8, 1.0, 0.3, "sand"], ["brain", -10.9, 1.55, 0.16, "iris"], ["table", -12.0, 1.1, 0.24, "rose"], ["weed", -13.2, 0.5, 0.42, "moss"],
+  // far off on that side
+  ["sponge", 5.3, -3.0, 0.7, "shell"], ["weed", 6.5, -3.3, 1.0, "moss"], ["staghorn", 9.9, -2.9, 0.78, "shell"], ["rock", 11.0, -3.6, 1.05, "stone"], ["table", 10.8, -3.4, 0.6, "sand", 0.9], ["fan", 12.4, -2.7, 0.9, "rose"], ["weed", 13.8, -3.0, 1.0, "moss"],
 ];
 
 // Loops the swimmers follow: x, depth as a share of the water, z. They stay clear of the hull.
 const loop = (...points) => new THREE.CatmullRomCurve3(points.map(([x, y, z]) => vec(x, y, z)), true, "catmullrom", 0.6);
 const SCHOOL_WAY = loop([-4.05, 0.42, 1.15], [-4.35, 0.5, -0.5], [-1.6, 0.6, -2.5], [2.0, 0.56, -2.9], [4.5, 0.45, -1.5], [2.2, 0.62, -3.9], [-2.6, 0.55, -3.7], [-5.0, 0.4, -1.3]);
 const TURTLE_WAY = loop([-8.6, 0.8, 0.9], [-6.4, 0.77, 1.35], [-4.7, 0.62, 1.3], [-3.9, 0.4, 0.3], [-4.5, 0.34, -1.7], [-6.4, 0.42, -2.9], [-8.8, 0.56, -2.1], [-9.8, 0.7, -0.6]);
+// The rocks past the stern have their own: a second school in and out of them, and a ray above.
+const ROCK_WAY = loop([5.0, 0.6, 0.95], [6.7, 0.42, 1.35], [8.9, 0.36, 0.55], [10.9, 0.5, 0.1], [10.2, 0.42, -1.9], [7.4, 0.36, -1.7], [5.7, 0.5, -0.8]);
+const RAY_WAY = loop([4.9, 0.34, 0.7], [7.4, 0.27, 1.1], [10.6, 0.33, 0.9], [12.6, 0.45, -0.7], [10.0, 0.36, -2.6], [6.4, 0.3, -2.2]);
 
 function fishGeometry() {
   const g = growth();
@@ -343,10 +398,10 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
       gl_FragColor.rgb += mix(vec3(0.20, 0.42, 1.0), vec3(0.42, 0.92, 1.0), ends) * shine * (0.34 + 0.5 * uDusk);`,
   });
 
-  const corals = PLACES.map(([kind, x, z, size, ink]) => {
+  const corals = PLACES.map(([kind, x, z, size, ink, lift = 0]) => {
     const away = keelOf(x, z);
     return {
-      kind, x, z, size, away,
+      kind, x, z, size, away, lift,
       ink: INKS[ink],
       turn: kind === "fan" ? (random() - 0.5) * 0.7 : random() * TAU,
       phase: random(),
@@ -368,16 +423,21 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
     return { own, mesh, life };
   });
 
-  // ---- fish: one small school, and a few that live in the anemones
+  // ---- fish: two small schools, and a few that live in the anemones
+  const schools = [
+    { way: SCHOOL_WAY, at: random(), ink: 0x2e7fb0, hide: vec(-7.0, 0.52, -1.9) },
+    { way: ROCK_WAY, at: random(), ink: 0xf4b62e, hide: vec(13.4, 0.45, -1.4) },
+  ];
   const homes = corals.filter((c) => c.kind === "anemone");
-  const fish = Array.from({ length: 20 }, (_, i) => {
-    const schooling = i < 15;
+  const fish = Array.from({ length: 36 }, (_, i) => {
+    const school = schools[i < 15 ? 0 : i < 28 ? 1 : 2];
     const [a, r] = [random() * TAU, Math.sqrt(random())];
     return {
-      home: schooling ? null : homes[i % homes.length],
+      school,
+      home: school ? null : homes[i % homes.length],
       lag: random() * 0.018,
       off: vec((random() - 0.5) * 1.0, Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.34),
-      size: schooling ? 0.17 + random() * 0.05 : 0.14 + random() * 0.03,
+      size: (school ? 0.17 : 0.14) + random() * 0.04,
       phase: random() * TAU,
       pos: null,
       vel: vec(0, 0, 0),
@@ -395,22 +455,35 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
       vertexBody: "vTip = aTip; transformed.z += sin(aSwim.x - transformed.x * 5.0) * 0.12 * aSoft * aSoft * aSwim.y;",
       fragmentHead: "varying float vTip;",
       fragmentBody: `
-        bool reefFish = diffuseColor.r > diffuseColor.b;
-        // Schooling fish are dark above and silver below. The others wear two white bands.
-        if (reefFish) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.96, 0.9), max(smoothstep(0.05, 0.035, abs(vLocal.x - 0.2)), smoothstep(0.045, 0.03, abs(vLocal.x + 0.12))));
+        // Those of the anemones wear two white bands. The schools are silver or pale below.
+        if (diffuseColor.r > 3.0 * diffuseColor.g) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.96, 0.9), max(smoothstep(0.05, 0.035, abs(vLocal.x - 0.2)), smoothstep(0.045, 0.03, abs(vLocal.x + 0.12))));
         else diffuseColor.rgb = mix(vec3(0.93, 0.97, 1.0), diffuseColor.rgb, smoothstep(0.5, 0.78, vTip));
         diffuseColor.rgb *= 1.0 - 0.85 * smoothstep(0.034, 0.024, length(vLocal.xy - vec2(0.37, 0.035)));`,
     }),
     fish.length,
   );
   shoal.frustumCulled = false;
-  fish.forEach((f, i) => shoal.setColorAt(i, new THREE.Color(f.home ? 0xe8623c : 0x2e7fb0)));
+  fish.forEach((f, i) => shoal.setColorAt(i, new THREE.Color(f.school?.ink ?? 0xe8623c)));
   group.add(shoal);
 
   const turtle = buildTurtle(uniforms);
   const swimmer = { way: random(), tuck: 0, hide: 0, stroke: 0, pos: vec(0, 0, 0), at: vec(0, 0, 0) };
   turtle.group.scale.setScalar(0.92);
   group.add(turtle.group);
+
+  // A ray, the same one that lives further down.
+  const stroke = { value: 0 };
+  const ray = new THREE.Mesh(
+    manta(),
+    submerge(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), { ...uniforms, uStroke: stroke }, {
+      vertexHead: "uniform float uStroke;",
+      vertexBody: "float wing = abs(transformed.z) / 2.7; transformed.y += 1.05 * pow(wing, 1.7) * sin(uStroke - wing * 1.5) + 0.1 * sin(uStroke);",
+    }),
+  );
+  ray.scale.setScalar(0.19);
+  ray.frustumCulled = false;
+  group.add(ray);
+  let glide = random();
 
   // ---- bubbles, and the pieces that break off
   const BUBBLES = 26;
@@ -454,13 +527,13 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
   }
 
   // ---- state ---------------------------------------------------------------
-  let blow_ = -1; // how far the shock of a grounding has travelled, -1 when there is none
+  let shock = -1; // how far it has travelled since the ship ran aground, -1 when there is none
   let wasAground = false;
-  let fled = 0; // the fish stay away for a while
+  let fled = 0; // the fish near the ship stay away while it is aground
+  let fright = 0; // those further off come back sooner
   let murk = 0;
   const pulses = []; // rings of light that run over the reef from where it was touched
   const pointer = { on: false, ray: new THREE.Ray() };
-  let heading = random();
 
   const matrix = new THREE.Matrix4();
   const place = new THREE.Vector3();
@@ -471,11 +544,10 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
   const aim = new THREE.Vector3();
   const want = new THREE.Vector3();
   const UP = vec(0, 1, 0);
-  const FORE = vec(1, 0, 0);
 
   function strike() {
-    blow_ = 0;
-    fled = 1;
+    shock = 0;
+    fled = fright = 1;
     shatter();
     for (const c of corals) if (c.reach > 0.55 && c.grown > 0.5) blow({ x: c.x, y: c.ground + 0.1, z: c.z }, 1);
   }
@@ -484,15 +556,16 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
   function update(dt, { time, snap = false, known, floor, keel, aground }) {
     const room = clamp((floor - 0.35) / 0.8); // no reef on dry ground
     if (aground && !wasAground && room > 0) {
-      if (snap) blow_ = 99;
+      if (snap) shock = 99;
       else strike();
     }
-    if (!aground) blow_ = -1;
+    if (!aground) shock = -1;
     wasAground = aground;
-    if (blow_ >= 0) blow_ += dt * 2.6;
+    if (shock >= 0) shock += dt * 2.6;
     murk += ((aground && room > 0 ? 1 : 0) - murk) * (snap ? 1 : ease(dt, aground ? 2.6 : 0.7));
     uniforms.uMurk.value = murk;
     fled = aground ? 1 : Math.max(0, fled - dt / 2.5);
+    fright = Math.max(0, fright - dt / 2.8);
 
     for (let k = pulses.length - 1; k >= 0; k--) {
       pulses[k].r += dt * 2.4;
@@ -501,7 +574,7 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
 
     for (const { own, mesh, life } of beds) {
       own.forEach((c, i) => {
-        c.ground = groundAt(c.x, c.z);
+        c.ground = groundAt(c.x, c.z) + c.lift * c.grown;
         const wanted = c.x < known - 0.05 ? room : 0;
         if (wanted > 0 && !c.seen && !snap) c.glow = Math.max(c.glow, uniforms.uSonar.value); // the sounding lights it up
         c.seen = wanted > 0;
@@ -511,7 +584,7 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
         const space = c.away < 0.12 ? -keel - c.ground : Number.POSITIVE_INFINITY;
         const crush = clamp(space / Math.max(height, 0.01), 0.14, 1);
         c.crush += (crush - c.crush) * (snap ? 1 : ease(dt, crush < c.crush ? 18 : 1.1));
-        const hit = blow_ > c.away ? c.reach : 0;
+        const hit = shock > c.away ? c.reach : 0;
         if (hit > 0 && c.hurt < hit * 0.4 && c.shake < 0.05 && !snap) c.shake = hit;
         c.hurt += (Math.max(hit, clamp(1.15 - c.crush * 1.3)) - c.hurt) * (snap ? 1 : ease(dt, hit > c.hurt ? 2.2 : 0.55));
         c.shake *= 1 - ease(dt, 1.9);
@@ -534,7 +607,7 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
       life.needsUpdate = true;
     }
 
-    heading = (heading + (dt * 0.42) / 24) % 1;
+    for (const s of schools) s.at = (s.at + (dt * 0.42) / s.way.getLength()) % 1;
     const sizeOf = clamp((floor - 0.7) / 0.5);
     fish.forEach((f, i) => {
       if (f.home) {
@@ -543,16 +616,18 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
         want.set(f.home.x + Math.cos(a) * 0.36, f.home.ground + 0.34 + 0.07 * Math.sin(a * 1.7), Math.min(f.home.z + Math.sin(a) * 0.24, 1.8));
         if (hide > 0.3) want.set(f.home.x, f.home.ground + 0.1, f.home.z);
       } else {
-        SCHOOL_WAY.getPointAt((heading + f.lag + 1) % 1, want);
+        // After a blow they keep close together, some way off.
+        const { way, at, hide } = f.school;
+        if ((way === SCHOOL_WAY ? fled : fright) > 0) want.copy(hide).x += 0.5 * Math.sin(time * 0.35);
+        else way.getPointAt((at + f.lag + 1) % 1, want);
         want.y *= -floor;
         want.add(f.off);
         want.y += 0.03 * Math.sin(time * 1.6 + f.phase);
-        if (fled > 0) want.set(-11 - f.off.x * 3, -floor * 0.45 + f.off.y, -3 + f.off.z * 3);
       }
       if (!f.pos || snap) f.pos = want.clone();
       aim.subVectors(want, f.pos);
       const far = aim.length();
-      const top = f.home ? 0.9 : fled > 0 ? 5 : 1.1 + f.scare * 2.4;
+      const top = f.home ? 0.9 : fright > 0 ? 5 : 1.1 + f.scare * 2.4;
       aim.multiplyScalar(Math.min(1, (far * 1.8) / Math.max(top, 0.01)) * (top / Math.max(far, 0.001)));
       f.vel.lerp(aim, ease(dt, f.scare > 0.1 ? 1.4 : 3.2));
       // A mouse in the water is something to swim around.
@@ -594,6 +669,16 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
     turtle.group.visible = floor > 1;
     turtle.paddle(swimmer.stroke, tuck);
 
+    glide = (glide + (dt * (0.3 + fright * 0.9)) / RAY_WAY.getLength()) % 1;
+    stroke.value += dt * (1.5 + fright * 3);
+    RAY_WAY.getPointAt(glide, ray.position);
+    RAY_WAY.getTangentAt(glide, aim);
+    RAY_WAY.getTangentAt((glide + 0.02) % 1, want);
+    const bank = clamp((want.x * aim.z - want.z * aim.x) * 5, -0.6, 0.6); // it leans into its turns
+    ray.position.y *= -floor;
+    ray.rotation.set(-bank, Math.atan2(-aim.z, aim.x) + Math.PI, 0.05 * Math.sin(stroke.value), "YXZ");
+    ray.visible = floor > 1 && known > 4;
+
     bubbles.forEach((b, i) => {
       if (b.size > 0) {
         b.pos.y += b.rise * dt;
@@ -628,7 +713,7 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
   function under(ray) {
     let best = null;
     for (const c of corals) {
-      if (c.grown < 0.5) continue;
+      if (c.grown < 0.5 || c.kind === "rock") continue;
       const near = Math.sqrt(ray.distanceSqToPoint(middleOf(c))) / (c.size * 0.62 + 0.09);
       if (near < 1 && (!best || near < best.near)) best = { near, coral: c };
     }
@@ -650,7 +735,7 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
       }
       if (at.y > -0.05 || at.y < -floor - 0.25) return false;
       for (const c of corals) {
-        if (c.grown > 0.5 && Math.sqrt(ray.distanceSqToPoint(middleOf(c))) < c.size * 0.62 + 0.2) c.shut = 1;
+        if (c.grown > 0.5 && c.kind !== "rock" && Math.sqrt(ray.distanceSqToPoint(middleOf(c))) < c.size * 0.62 + 0.2) c.shut = 1;
       }
       pulses.push({ x: at.x, z: at.z, r: 0, power: 1 });
       blow(at, hit ? 9 : 6);

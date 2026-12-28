@@ -3,17 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dephine: how much collateral is too much?</title>
-<meta name="description" content="Dephine is a Soroban contract that lending pools on Stellar ask before they take collateral. It compares three price oracles, reads how much the market could absorb, and answers with a limit. Live on testnet.">
+<title>Dephine: collateral limits for lending pools on Stellar</title>
+<meta name="description" content="Dephine is a Soroban contract that lending pools on Stellar can ask before they take collateral. It compares three price oracles, reads how much the market could absorb, and answers with a limit. Live on testnet.">
 <meta name="theme-color" content="#0b0a0f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dephine">
 <meta property="og:title" content="Dephine: how much collateral is too much?">
-<meta property="og:description" content="Lending pools on Stellar ask this contract before they take collateral. Try it live on testnet, no wallet needed.">
-<meta property="og:image" content="og.png">
+<meta property="og:description" content="Lending pools on Stellar can ask this contract before they take collateral. Try it live on testnet, no wallet needed.">
+<meta property="og:url" content="https://dephine.vercel.app/">
+<meta property="og:image" content="https://dephine.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Dephine logo over a night sea with a loaded container ship, and the question: How much collateral is too much?">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://dephine.vercel.app/">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="site.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Dephine",
+      "url": "https://dephine.vercel.app/",
+      "inLanguage": "en",
+      "publisher": { "@id": "https://dephine.vercel.app/#team" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://dephine.vercel.app/#team",
+      "name": "Dephine",
+      "url": "https://dephine.vercel.app/",
+      "logo": "https://dephine.vercel.app/icon-512.png",
+      "sameAs": ["https://github.com/yazidalg/dephine"]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Dephine",
+      "description": "A Soroban contract that lending pools on Stellar can ask before they take collateral. It compares three price oracles, reads how much the market could absorb, and answers with a limit.",
+      "codeRepository": "https://github.com/yazidalg/dephine",
+      "programmingLanguage": ["Rust", "JavaScript", "TypeScript"],
+      "runtimePlatform": "Soroban",
+      "image": "https://dephine.vercel.app/og.png"
+    }
+  ]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://soroban-testnet.stellar.org" crossorigin>
@@ -54,9 +92,21 @@
   @media (prefers-reduced-motion: reduce) { .loading-ship, .loading-wave { animation: none; } }
 </style>
 <script>
-  // Without the script below the page must not stay covered.
-  document.documentElement.classList.add("is-loading");
-  setTimeout(() => document.documentElement.classList.remove("is-loading"), 15000);
+  {
+    const page = document.documentElement;
+    page.classList.add("is-loading");
+    // Without the script below the page must not stay covered.
+    setTimeout(() => {
+      if (!page.classList.contains("is-loading")) return;
+      page.classList.remove("is-loading");
+      delete page.dataset.net;
+    }, 15000);
+    // The mouse is a lifebuoy meanwhile. It starts to turn when all of its pictures are there.
+    if (matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) {
+      const turns = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => Object.assign(new Image(), { src: `net/buoy-${n}${devicePixelRatio > 1 ? "@2x" : ""}.png` }).decode());
+      Promise.all(turns).then(() => page.classList.contains("is-loading") && (page.dataset.net = "buoy"), () => {});
+    }
+  }
 </script>
 <script type="module" src="src/app.js"></script>
 </head>
@@ -76,7 +126,7 @@
   </div>
   <p role="status">Loading</p>
   <!-- The browser needs a third of a second to learn each of these. It does so here, unseen. -->
-  <p class="learn under" aria-hidden="true"><u>Dephine</u> <b><i>Dephine</i></b></p>
+  <p class="learn under" aria-hidden="true"><u>Dephine</u> <b><i>Dephine</i></b> <span class="glass"></span></p>
 </div>
 
 <!-- The styles come after the loading screen, so that it does not have to wait for them. -->
@@ -101,11 +151,11 @@
     <a href="#how">How it works</a>
     <a href="#demo">Run the demo</a>
     <a href="#checks">What it checks</a>
-    <a href="#incident">22 February</a>
+    <a href="#incident">A real hack</a>
     <a class="extra" href="#market">85 assets</a>
     <a href="#integrate">Add it to a pool</a>
-    <a class="extra" href="#limits">Limits</a>
-    <a class="extra" href="#name">The name</a>
+    <a class="extra" href="#limits">What to know</a>
+    <a class="extra" href="#name">Defining Dephine</a>
     <a class="out" href="https://github.com/yazidalg/dephine">GitHub</a>
   </nav>
 </header>
@@ -141,7 +191,7 @@
 <section class="harbour" id="harbour" data-ground="water" aria-labelledby="title">
   <div class="ask">
     <h1 id="title">How much collateral is too much?</h1>
-    <p class="lede">Lending pools on Stellar can ask Dephine before they take collateral. It answers with a <span class="keep">limit. <button class="info" type="button" popovertarget="about-dephine" aria-label="What Dephine does">i</button></span><span class="tell glass" id="about-dephine" popover>Dephine is a contract. It takes the middle price of three oracles, reads how much of the asset the market could absorb, and works out the most a vault may hold. This page asks the one on Stellar testnet.</span></p>
+    <p class="lede">Lending pools on Stellar can ask Dephine before they take collateral. It answers with a <span class="keep">limit. <button class="info" type="button" popovertarget="about-dephine" aria-label="What Dephine does">i</button></span><span class="tell glass" id="about-dephine" popover>Dephine is a smart contract. It takes the middle price of three oracles, reads how much of the asset the market could absorb, and works out the most a pool or vault may hold. This page asks the one on Stellar testnet.</span></p>
     <form id="deposit" autocomplete="off">
       <div class="sentence">
         <label for="amount">Deposit</label>
@@ -192,7 +242,7 @@
       </li>
       <li data-state="next">
         <button type="button" aria-label="Show: The depth is on record"></button>
-        <div><h3>The depth is on record</h3><p>Every 15 minutes the contract learns how much the market could <span class="keep">absorb. <button class="info" type="button" popovertarget="about-depth" aria-label="Where the depth comes from">i</button></span><span class="tell glass" id="about-depth" popover>Keel, a separate engine, measures it on Stellar mainnet. The number has an expiry time. After that nothing gets in until a new one arrives.</span></p></div>
+        <div><h3>The depth is on record</h3><p>Every 15 minutes the contract learns how much the market could <span class="keep">absorb. <button class="info" type="button" popovertarget="about-depth" aria-label="Where the depth comes from">i</button></span><span class="tell glass" id="about-depth" popover>Keel, a separate engine, measures it on Stellar mainnet. Each reading expires after an hour, and then nothing gets in until a new one arrives.</span></p></div>
       </li>
       <li data-state="next">
         <button type="button" aria-label="Show: The limit comes back"></button>
@@ -210,8 +260,8 @@
 <section class="demo" id="demo" aria-labelledby="demo-title">
   <div class="wrap split">
     <div>
-      <h2 id="demo-title">Send real deposits to the test vault</h2>
-      <p>The button sends three, and the vault asks Dephine about each one. You don't need a <span class="keep">wallet. <button class="info" type="button" popovertarget="about-demo" aria-label="What the button does">i</button></span><span class="tell glass" id="about-demo" popover>It makes a throwaway account in this page and funds it with free testnet XLM. The deposits are sent from there, and the account is forgotten when you close the page.</span></p>
+      <h2 id="demo-title">Send real deposits</h2>
+      <p>The button tries three on our demo vault, which asks Dephine about each one. You don't need a <span class="keep">wallet. <button class="info" type="button" popovertarget="about-demo" aria-label="What the button does">i</button></span><span class="tell glass" id="about-demo" popover>It makes a throwaway account in this page, funds it with free testnet XLM and deposits from there. What the vault refuses stops in the simulation, so only an accepted deposit becomes a transaction. The account is forgotten when you close the page.</span></p>
       <button type="button" class="button" id="demo-run">Send the three deposits</button>
       <p class="aside" id="demo-note" role="status">Takes about 20 seconds.</p>
     </div>
@@ -223,12 +273,12 @@
       </li>
       <li>
         <p class="run-what">1 XLM more than the limit</p>
-        <p class="run-why">The oracles agree on the price. The size is the problem.</p>
+        <p class="run-why">The oracles agree on the price, but the market can't absorb this much.</p>
         <p class="run-result" data-state="idle">Should be refused</p>
       </li>
       <li>
         <p class="run-what">1 BTC</p>
-        <p class="run-why">The oracles agree again, but this token hardly trades on Stellar.</p>
+        <p class="run-why">The oracles agree again, but this token has almost no market on Stellar.</p>
         <p class="run-result" data-state="idle">Should be refused</p>
       </li>
     </ol>
@@ -244,18 +294,18 @@
 <div class="dive under" id="dive">
 <section class="checks" id="checks" aria-labelledby="checks-title">
   <div class="wrap">
-    <h2 id="checks-title">What Dephine reads before it answers</h2>
-    <p class="intro">Three prices and one measure of depth, read live from <span class="keep">testnet. <button class="info" type="button" popovertarget="about-reading" aria-label="How the numbers get there">i</button></span><span class="tell glass" id="about-reading" popover>Dephine calls the oracles itself, inside the same transaction as the deposit. Keel measures market depth on Stellar mainnet, and it is written to the contract every 15 minutes with an expiry time.</span></p>
+    <h2 id="checks-title">What it checks</h2>
+    <p class="intro">Three prices and one measure of depth, read live from <span class="keep">testnet. <button class="info" type="button" popovertarget="about-reading" aria-label="How the numbers get there">i</button></span><span class="tell glass" id="about-reading" popover>Dephine asks the oracles itself, in the same transaction as the deposit. Keel measures market depth on Stellar mainnet, and a new reading is written to the contract about every 15 minutes. It expires after an hour.</span></p>
     <div class="glass pane">
     <table class="compare" id="compare">
       <thead>
         <tr><th scope="col"><span class="sr">Check</span></th><th scope="col">XLM</th><th scope="col">BTC token on Stellar</th></tr>
       </thead>
       <tbody>
-        <tr id="row-prices"><th scope="row">Price from each <span class="keep">oracle <button class="info" type="button" popovertarget="about-prices" aria-label="Which prices count">i</button></span><span class="tell glass" id="about-prices" popover>Each oracle's own answer on testnet. One that is older than <span id="max-age">6 h</span> does not count, and at least two must be fresh.</span></th><td>Reading</td><td>Reading</td></tr>
+        <tr id="row-prices"><th scope="row">Price from each <span class="keep">oracle <button class="info" type="button" popovertarget="about-prices" aria-label="Which prices count">i</button></span><span class="tell glass" id="about-prices" popover>Each oracle's own answer on testnet. One that is older than <span id="max-age">6 h</span> does not count, and at least two must be fresh. The BTC prices are for bitcoin itself, not for this token.</span></th><td>Reading</td><td>Reading</td></tr>
         <tr id="row-spread"><th scope="row">Distance between <span class="keep">them <button class="info" type="button" popovertarget="about-distance" aria-label="How the distance is measured">i</button></span><span class="tell glass" id="about-distance" popover>From the lowest price to the highest, as a share of the middle one. The dots show where each price sits around the middle.</span></th><td>Reading</td><td>Reading</td></tr>
-        <tr id="row-depth"><th scope="row">What the market could <span class="keep">absorb <button class="info" type="button" popovertarget="about-absorb" aria-label="What this number means">i</button></span><span class="tell glass" id="about-absorb" popover>The most of this asset the whole market could take, in US dollars, as Keel measured it. Every reading names the mainnet ledger it comes from, so anyone can check it.</span></th><td>Reading</td><td>Reading</td></tr>
-        <tr id="row-answer"><th scope="row">What the vault may <span class="keep">hold <button class="info" type="button" popovertarget="about-cap" aria-label="How the limit is worked out">i</button></span><span class="tell glass" id="about-cap" popover>Depth divided by the middle price. XLM always comes back as Reduce, because Keel can't run two of its checks on a native asset.</span></th><td>Reading</td><td>Reading</td></tr>
+        <tr id="row-depth"><th scope="row">What the market could <span class="keep">absorb <button class="info" type="button" popovertarget="about-absorb" aria-label="What this number means">i</button></span><span class="tell glass" id="about-absorb" popover>Keel's safe collateral for the whole market, less 1%, in US dollars. It is at most half of what could be sold before the price falls 10%. Every reading names its mainnet ledger, so anyone can check it.</span></th><td>Reading</td><td>Reading</td></tr>
+        <tr id="row-answer"><th scope="row">What the vault may <span class="keep">hold <button class="info" type="button" popovertarget="about-cap" aria-label="How the limit is worked out">i</button></span><span class="tell glass" id="about-cap" popover>Depth divided by the middle price. XLM gets Reduce at best, because Keel can't run two of its checks on a native asset.</span></th><td>Reading</td><td>Reading</td></tr>
       </tbody>
     </table>
     </div>
@@ -265,7 +315,7 @@
 
 <section class="incident" id="incident" aria-labelledby="incident-title">
   <div class="wrap">
-    <h2 id="incident-title">How a five-dollar trade drained a lending pool</h2>
+    <h2 id="incident-title">A real hack</h2>
     <figure class="book">
       <div class="book-scale" role="img" aria-label="Order book for USTRY against USDC on a scale from 0 to 110 dollars. The best offer to buy is at 1.057 and the best offer to sell is at 106.74, with nothing in between.">
         <span class="book-line"></span>
@@ -273,19 +323,19 @@
         <span class="book-gap">no offers in between</span>
         <span class="book-mark book-mark-end" style="--at:97.03%"><b>106.74</b><i>best offer to sell</i></span>
       </div>
-      <figcaption>USTRY in USDC on the Stellar DEX, 22 February 2026, ledger 61,340,263. <a href="https://github.com/yazidalg/dephine/blob/main/fixtures/ustry-pre-exploit.json">Recorded order book</a></figcaption>
+      <figcaption>USTRY in USDC on the Stellar DEX, 22 February 2026, ledger 61,340,263. <a href="https://github.com/yazidalg/dephine/blob/main/fixtures/ustry-pre-exploit.json">The recorded numbers</a></figcaption>
     </figure>
     <div class="columns">
-      <p>USTRY was worth about $1.06. Then someone bought 0.05 of it at about 106.7 USDC, the oracle followed, and a YieldBlox pool on Blend lent about 61.2 million XLM and 1 million USDC against that <span class="keep">price. <button class="info" type="button" popovertarget="about-hack" aria-label="What went wrong">i</button></span><span class="tell glass" id="about-hack" popover>USTRY's only market maker had left, so one small trade set the price. Blend's contracts did what they were written to do. <a href="https://www.halborn.com/blog/post/explained-the-yieldblox-hack-february-2026">Halborn</a> and <a href="https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain">BlockSec</a> have the details.</span></p>
-      <p>Our <a href="https://github.com/yazidalg/dephine/blob/main/contracts/guard/src/test.rs">unit test</a> replays that order book. Even with all three oracles at 106.74, Dephine answers <span class="keep"><code>Reject</code>. <button class="info" type="button" popovertarget="about-replay" aria-label="Why it says no">i</button></span><span class="tell glass" id="about-replay" popover>The market is rated CRITICAL, and Dephine refuses those at any size. The replay never ran on chain, because none of the three testnet oracles has a price for USTRY.</span></p>
+      <p>USTRY was worth about $1.06. Then someone paid about five dollars for 0.05 of it. The oracle took that price, about 106.7 USDC, and a YieldBlox pool on Blend lent 61.2 million XLM and 1 million USDC against <span class="keep">it. <button class="info" type="button" popovertarget="about-hack" aria-label="What went wrong">i</button></span><span class="tell glass" id="about-hack" popover>USTRY's only market maker had left, so one small trade set the price. Blend's contracts did what they were written to do. <a href="https://www.halborn.com/blog/post/explained-the-yieldblox-hack-february-2026">Halborn</a> and <a href="https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain">BlockSec</a> have the details.</span></p>
+      <p>Our <a href="https://github.com/yazidalg/dephine/blob/main/contracts/guard/src/test.rs">unit test</a> replays that ledger with the recorded numbers. Even with all three oracles at 106.74, Dephine answers <span class="keep"><code>Reject</code>. <button class="info" type="button" popovertarget="about-replay" aria-label="Why it says no">i</button></span><span class="tell glass" id="about-replay" popover>Keel rates that order book CRITICAL, and Dephine refuses that at any size. The replay never ran on chain, because the testnet oracles have no price for USTRY.</span></p>
     </div>
   </div>
 </section>
 
 <section class="market" id="market" aria-labelledby="market-title">
   <div class="wrap">
-    <h2 id="market-title">Most Stellar assets are too thin to lend against</h2>
-    <p class="intro">Going by depth alone, Dephine would give <span id="market-allowed">9</span> of 85 assets a limit and refuse the other <span class="keep"><span id="market-refused">76</span>. <button class="info" type="button" popovertarget="about-market" aria-label="Where these numbers come from">i</button></span><span class="tell glass" id="about-market" popover>Keel measured them on Stellar mainnet on 23 December 2026. Anyone can open a pool on Blend and choose its collateral, the thin ones too.</span></p>
+    <h2 id="market-title">Most markets are thin</h2>
+    <p class="intro">Going by Keel's risk band on 23 December, Dephine would give <span id="market-allowed">9</span> of the 85 a limit and refuse the other <span class="keep"><span id="market-refused">76</span>. <button class="info" type="button" popovertarget="about-market" aria-label="Where these numbers come from">i</button></span><span class="tell glass" id="about-market" popover>Keel sorts the 85 assets it follows on Stellar mainnet into risk bands by depth, trading, holders and how cheaply the price can be moved. Anyone can open a pool on Blend and choose its collateral, the thin ones too.</span></p>
     <div class="glass pane"><div class="plot" id="plot"></div></div>
     <button type="button" class="more" data-opens="assets">See all 85 as a table</button>
   </div>
@@ -293,7 +343,7 @@
 
 <section class="integrate" id="integrate" aria-labelledby="integrate-title">
   <div class="wrap">
-    <h2 id="integrate-title">Add it to a pool or vault</h2>
+    <h2 id="integrate-title">Add it to a pool</h2>
     <p class="intro">Call <code>check</code> with everything you would hold after the deposit. Keep it out of <span class="keep">liquidations. <button class="info" type="button" popovertarget="about-liquidations" aria-label="Why not in liquidations">i</button></span><span class="tell glass" id="about-liquidations" popover>A check that can block a liquidation would freeze the pool when it most needs to act.</span></p>
     <div class="split split-code">
       <figure class="code">
@@ -314,7 +364,7 @@ token.transfer(&amp;user, &amp;vault, &amp;amount);</code></pre>
       <dl class="answers">
         <div><dt>Ok</dt><dd>Take the deposit.</dd></div>
         <div><dt>Reduce</dt><dd>Take it if the total stays within <code>cap_amount</code>.</dd></div>
-        <div><dt>Reject</dt><dd>Take nothing. The market is too thin or the oracles disagree.</dd></div>
+        <div><dt>Reject</dt><dd>Take nothing. The market is too risky or the oracles disagree.</dd></div>
         <div><dt>Unevaluated</dt><dd>Take nothing. A fresh price or depth reading is missing.</dd></div>
       </dl>
     </div>
@@ -324,13 +374,13 @@ token.transfer(&amp;user, &amp;vault, &amp;amount);</code></pre>
 
 <section class="limits" id="limits" aria-labelledby="limits-title">
   <div class="wrap">
-    <h2 id="limits-title">What to know before you rely on it</h2>
+    <h2 id="limits-title">What to know</h2>
     <ul>
       <li>It runs on testnet, and nobody has audited it.</li>
-      <li>One key writes the depth <span class="keep">readings. <button class="info" type="button" popovertarget="about-key" aria-label="What that key could do">i</button></span><span class="tell glass" id="about-key" popover>Whoever holds it could write a false one, and the contract would believe it. Every reading names the mainnet ledger it was measured at, so anyone can work it out again with Keel.</span></li>
-      <li>Depth comes from Keel, which existed before this <span class="keep">hackathon. <button class="info" type="button" popovertarget="about-keel" aria-label="What is Keel's and what is ours">i</button></span><span class="tell glass" id="about-keel" popover>Keel is a separate engine. This repository calls its API and contains none of its code.</span></li>
-      <li>XLM always gets a limit, never a plain <span class="keep"><code>Ok</code>. <button class="info" type="button" popovertarget="about-ok" aria-label="Why XLM never gets Ok">i</button></span><span class="tell glass" id="about-ok" popover>Keel can't run two of its checks on a native asset, so Dephine answers Reduce. Ok has only happened in unit tests.</span></li>
-      <li>If the readings stop, everything is refused within the <span class="keep">hour. <button class="info" type="button" popovertarget="about-expiry" aria-label="What happens then">i</button></span><span class="tell glass" id="about-expiry" popover>Every answer turns into Unevaluated and stays that way until the readings resume.</span></li>
+      <li>One key writes the depth <span class="keep">readings. <button class="info" type="button" popovertarget="about-key" aria-label="What that key could do">i</button></span><span class="tell glass" id="about-key" popover>Whoever holds it could write a false one, and the contract would believe it. Every reading names the mainnet ledger it was measured at, so anyone can work it out again with Keel. An admin key sets the oracles and how far apart they may be.</span></li>
+      <li>Depth comes from Keel, which existed before this <span class="keep">hackathon. <button class="info" type="button" popovertarget="about-keel" aria-label="What is Keel's and what is ours">i</button></span><span class="tell glass" id="about-keel" popover>Keel is a separate engine with its own <a href="https://github.com/keel-risk/keel-backend">repository</a>, and its method is still a draft. Ours calls its API and contains none of its code.</span></li>
+      <li>XLM gets a limit, never a plain <span class="keep"><code>Ok</code>. <button class="info" type="button" popovertarget="about-ok" aria-label="Why XLM never gets Ok">i</button></span><span class="tell glass" id="about-ok" popover>Keel can't run two of its checks on a native asset, so Dephine answers Reduce at best. Ok has only happened in unit tests.</span></li>
+      <li>If the readings stop, everything is refused within the <span class="keep">hour. <button class="info" type="button" popovertarget="about-expiry" aria-label="What happens then">i</button></span><span class="tell glass" id="about-expiry" popover>Answers turn into Unevaluated until the readings resume.</span></li>
     </ul>
   </div>
 </section>
@@ -345,7 +395,7 @@ token.transfer(&amp;user, &amp;vault, &amp;amount);</code></pre>
       </svg>
     </div>
     <div>
-      <h2 id="name-title">What the name means</h2>
+      <h2 id="name-title">Defining Dephine</h2>
       <p>DeFi joined with <span lang="ja">値</span> (ne), a Japanese word for price. Said aloud it is close to "define", from the Latin for setting a limit.</p>
       <p>The logo is a D, a hull above and water below. The line between them is the draft: how deep a load makes a ship sit.</p>
       <ul class="meanings">
@@ -366,7 +416,7 @@ token.transfer(&amp;user, &amp;vault, &amp;amount);</code></pre>
   <div class="wrap">
     <a class="button up" href="#main">Back to the surface</a>
     <p>Built for Stellar Hacks: Full Orbit, December 2026. MIT license.</p>
-    <p><a href="https://github.com/yazidalg/dephine">Source code</a> <a href="https://github.com/yazidalg/dephine/blob/main/docs/DEPLOYMENTS.md">Every deployment and demo run</a> <a href="https://github.com/yazidalg/dephine/blob/main/docs/DECISIONS.md">Design decisions</a></p>
+    <p><a href="https://github.com/yazidalg/dephine">Source code</a> <a href="https://github.com/yazidalg/dephine/blob/main/docs/DEPLOYMENTS.md">Deployments and demo runs</a> <a href="https://github.com/yazidalg/dephine/blob/main/docs/DECISIONS.md">Design decisions</a></p>
   </div>
 </footer>
 
@@ -378,8 +428,8 @@ token.transfer(&amp;user, &amp;vault, &amp;amount);</code></pre>
 </dialog>
 
 <dialog class="glass sheet" id="readings" data-lenis-prevent aria-labelledby="readings-title">
-  <h2 id="readings-title">Depth readings from the last day</h2>
-  <p>Each one is a transaction on testnet, the newest first.</p>
+  <h2 id="readings-title">Depth readings</h2>
+  <p>From the last day, the newest first. Each one is a transaction on testnet.</p>
   <div class="scroll" tabindex="0" role="region" aria-labelledby="readings-title">
     <table>
       <thead><tr><th scope="col">Written (UTC)</th><th scope="col">Asset</th><th scope="col">Could absorb</th><th scope="col">Risk band</th><th scope="col">Mainnet ledger</th><th scope="col">Transaction</th></tr></thead>
@@ -390,11 +440,11 @@ token.transfer(&amp;user, &amp;vault, &amp;amount);</code></pre>
 </dialog>
 
 <dialog class="glass sheet" id="assets" data-lenis-prevent aria-labelledby="assets-title">
-  <h2 id="assets-title">85 assets by market depth</h2>
+  <h2 id="assets-title">85 assets by depth</h2>
   <p>Measured by Keel on Stellar mainnet, 23 December 2026, the deepest first.</p>
   <div class="scroll" tabindex="0" role="region" aria-labelledby="assets-title">
     <table>
-      <thead><tr><th scope="col">Asset</th><th scope="col">Could absorb</th><th scope="col">By depth alone</th><th scope="col">Risk band</th></tr></thead>
+      <thead><tr><th scope="col">Asset</th><th scope="col">Could absorb</th><th scope="col">By band alone</th><th scope="col">Risk band</th></tr></thead>
       <tbody id="market-table"></tbody>
     </table>
   </div>

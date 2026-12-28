@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The sea as a picture</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Murecho:wght@800&display=block">
+<style>
+  html, body { margin: 0; background: none; }
+  canvas { display: block; }
+</style>
+<!-- Draws web/sea.webp, which stands in for the 3D sea where a browser has no WebGL: the scene of
+     the page itself, without words. Open it from the web folder (npx serve web, then
+     /tools/still.html) and save the canvas with its transparent sky. The stylesheet (.flat) and
+     app.js (STILL_HORIZON) know its measures. -->
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.min.js" } }</script>
+<canvas></canvas>
+<script type="module">
+import { createHarbour } from "../src/harbour.js";
+
+const UNIT = 130; // pixels per world unit
+const [WIDE, HIGH, SHIP, SURFACE] = [27, 6.4, 18, 3.95]; // units: the picture, and in it the ship and the waterline
+const canvas = document.querySelector("canvas");
+canvas.style.cssText = `width: ${WIDE * UNIT}px; height: ${HIGH * UNIT}px`;
+
+const sea = createHarbour(canvas, {
+  reducedMotion: true,
+  onFrame: ({ horizon }) => (document.title = `The horizon is ${(SURFACE - horizon / UNIT).toFixed(3)} units above the waterline`),
+});
+sea.setLayout({ waterline: SURFACE / HIGH, shipX: SHIP / WIDE, unit: UNIT });
+sea.setScale(80_000);
+sea.setReading({ expired: false, limitUsd: 80_000, history: [] });
+sea.setDeposit({ usd: 52_000, load: 0.5 });
+await sea.prepare();
+sea.play();
+</script>
+</html>

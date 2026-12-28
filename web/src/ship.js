@@ -226,13 +226,19 @@ export function buildShip(uniforms, unitsPerUsd) {
   // Rudder and propeller.
   const dark = lit(COLORS.dark);
   box(0.26, 0.78, 0.06, lit(COLORS.antifouling), -LENGTH / 2 + 0.24, 0.08);
-  const brass = lit(COLORS.brass, { roughness: 0.35, metalness: 0.4 });
+  const brass = lit(COLORS.brass, { roughness: 0.35, metalness: 0.4, emissive: 0x7a4f14 }); // seen through the water, too
+  const screw = new THREE.Group();
+  screw.position.set(-LENGTH / 2 + 0.5, 0.46, 0);
   for (let i = 0; i < 4; i++) {
-    const blade = add(new THREE.SphereGeometry(1, 12, 8), brass, -LENGTH / 2 + 0.5, 0.46, 0);
-    blade.geometry.scale(0.025, 0.17, 0.075);
-    blade.geometry.translate(0, 0.17, 0);
-    blade.rotation.set((i * Math.PI) / 2 + 0.3, 0.5, 0);
+    const blade = add(new THREE.SphereGeometry(1, 14, 10).scale(0.022, 0.18, 0.105).translate(0, 0.19, 0), brass);
+    blade.rotation.y = 0.6; // the pitch
+    const arm = new THREE.Group();
+    arm.rotation.x = (i * Math.PI) / 2 + 0.3;
+    arm.add(blade);
+    screw.add(arm);
   }
+  screw.add(add(new THREE.SphereGeometry(1, 14, 10).scale(0.12, 0.062, 0.062), brass));
+  group.add(screw);
 
   // Accommodation block, bridge and funnel, aft.
   const house = lit(COLORS.house);
@@ -416,6 +422,8 @@ export function buildShip(uniforms, unitsPerUsd) {
     setNight,
     /** Where the searchlight meets the water, from the ship's own middle, and how bright it is. */
     spot,
+    /** The propeller. It turns about its own x. */
+    screw,
     setName(text) {
       if (text === called) return;
       called = text;

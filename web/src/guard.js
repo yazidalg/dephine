@@ -42,7 +42,11 @@ export async function connect(sdk, cfg = CONFIG) {
   const network = { rpcUrl: cfg.rpcUrl, networkPassphrase: cfg.networkPassphrase };
   const clients = new Map();
   const client = (contractId) => {
-    if (!clients.has(contractId)) clients.set(contractId, sdk.contract.Client.from({ contractId, ...network }));
+    if (!clients.has(contractId)) {
+      const made = sdk.contract.Client.from({ contractId, ...network });
+      made.catch(() => clients.delete(contractId)); // so that the next call asks the network again
+      clients.set(contractId, made);
+    }
     return clients.get(contractId);
   };
   const [guard, vault] = await Promise.all([client(cfg.guard), client(cfg.vault)]);
@@ -100,7 +104,7 @@ export async function connect(sdk, cfg = CONFIG) {
     // The RPC scans a bounded range per call and returns a cursor: follow it to the tip.
     let page = await server.getEvents({ startLedger: Math.max(1, latest.sequence - cfg.dayLedgers), filters, limit: 200 });
     const events = [...page.events];
-    for (let i = 0; i < 9 && page.events.length < 200 && page.cursor; i++) {
+    for (let i = 0; i < 9 && page.cursor; i++) {
       const before = page.cursor;
       page = await server.getEvents({ cursor: before, filters, limit: 200 });
       events.push(...page.events);

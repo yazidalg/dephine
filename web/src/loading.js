@@ -11,6 +11,8 @@ export function createLoading(root, { calm = false, onOpen = () => {} } = {}) {
   const page = document.documentElement.classList;
   const [approach] = root.querySelector(".loading-ship").getAnimations();
   let ready = false;
+  // The page itself lifts a loading screen that takes too long, and then it has to scroll as well.
+  const late = setTimeout(onOpen, Math.max(0, 15_000 - performance.now()));
 
   if (approach) {
     const { duration } = approach.effect.getComputedTiming();
@@ -21,9 +23,12 @@ export function createLoading(root, { calm = false, onOpen = () => {} } = {}) {
     /** Everything is there: the ship comes in, and then the page opens. */
     async open() {
       ready = true;
-      if (approach?.playState === "running") approach.updatePlaybackRate(1);
-      await approach?.finished;
-      const top = !calm && window.scrollY < 8;
+      clearTimeout(late);
+      if (approach?.playState === "running") {
+        approach.updatePlaybackRate(1);
+        await approach.finished.catch(() => {}); // hidden while it was still on its way
+      }
+      const top = page.contains("is-loading") && !calm && window.scrollY < 8;
       if (top) page.add("is-opening");
       page.remove("is-loading");
       root.classList.add("leaving");

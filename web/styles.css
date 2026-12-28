@@ -3,18 +3,14 @@
    shows how full something is. Sand continues the sea bed of the 3D picture. Vermilion
    is the ink of a signature seal and marks limits and refusals. */
 :root {
-  --paper: #ffffff;
   --ink: #1d1d1f;
   --ink-soft: #5a5a66;
   --line: #d8d8e0;
-  --foam: #f5f5f7;
   --night: #0b0a0f;
   --night-sand: #27314a; /* the sea bed before sunrise */
   --abyss: #04071a; /* the end of the dive */
   --indigo: #5e5ce6;
   --sky: #64d2ff;
-  --water: #1d6fa3; /* the 3D sea, for the places that stand in for it */
-  --sea: #003153;
   --sand: #ead9a4;
   --sand-ink: #57491f;
   --seal: #d63c22;
@@ -22,7 +18,6 @@
   --seal-light: #ff8369; /* and light enough at night */
   --gutter: clamp(20px, 4.6vw, 72px);
   --edge: max(var(--gutter), calc(50vw - 654px)); /* where every section starts */
-  --section: clamp(72px, 10vw, 136px);
   --bar: 60px;
   /* The top of the water in a button, and the top of the sand the chapters stand on. */
   --swell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='400'%3E%3Cpath d='M0 5Q24-2 48 5T96 5V396H0Z'/%3E%3C/svg%3E");
@@ -47,11 +42,11 @@ ol, ul { list-style: none; }
 i { font-style: normal; } /* Murecho has no italics, as Japanese type does not */
 h1, h2, h3 { font-weight: 800; letter-spacing: -0.028em; text-wrap: balance; }
 h2 { font-size: clamp(1.9rem, 1.2rem + 2.5vw, 3.1rem); line-height: 1.06; max-width: 21ch; }
-p { text-wrap: pretty; }
+p, li, dd, figcaption { text-wrap: pretty; }
 /* Whole pixels: a line of 1.5 costs Chrome a third of a second the first time it draws one. */
 a { color: inherit; text-decoration-color: var(--indigo); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* Pointed at, the line turns into a small swell that runs along. */
-a:where(:not(.button, .brand, .skip)):hover, .meanings button:hover b { text-decoration-color: transparent; background: var(--ripple) 0 100% / 16px 6px repeat-x; animation: flow .9s linear infinite; }
+a:where(:not(.button, .brand, .skip)):hover { text-decoration-color: transparent; background: var(--ripple) 0 100% / 16px 6px repeat-x; animation: flow .9s linear infinite; }
 @keyframes flow { to { background-position-x: 16px; } }
 code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
 button, input { font: inherit; color: inherit; }
@@ -84,10 +79,10 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 :is(.button, .film-button, .ids button, .more, .burger):active { transform: translateY(3px) scale(.97); transition-duration: .08s; }
 @keyframes swell { to { translate: 96px 0; } }
 @keyframes slosh { 25% { rotate: -2.6deg; } 50% { rotate: 1.8deg; } 75% { rotate: -.8deg; } }
-.button[disabled] { cursor: progress; }
+.button[disabled] { cursor: var(--wait, progress); }
 .button[disabled]::before { --full: inherit; }
 .textlink {
-  border: 0; background: none; padding: 0; cursor: var(--catch, pointer); text-decoration: underline;
+  position: relative; border: 0; background: none; padding: 0; cursor: var(--catch, pointer); text-decoration: underline;
   text-decoration-thickness: 2px; text-underline-offset: 3px;
 }
 
@@ -99,7 +94,7 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
   -webkit-backdrop-filter: blur(var(--blur, 14px)) saturate(1.2); backdrop-filter: blur(var(--blur, 14px)) saturate(1.2);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .13), inset 1px 1.5px 0 rgb(255 255 255 / .2), inset 0 0 26px rgb(176 224 255 / .11), 0 22px 56px rgb(2 10 30 / .22);
 }
-.pane { margin-top: 44px; padding: clamp(20px, 2.4vw, 34px) clamp(16px, 2.6vw, 38px); }
+.pane { --tint: .52; margin-top: 44px; padding: clamp(20px, 2.4vw, 34px) clamp(16px, 2.6vw, 38px); }
 /* Small labels are the same glass in white, with dark words. */
 .note, .tip, .film-button {
   background: var(--grain), rgb(250 252 255 / .8); -webkit-backdrop-filter: blur(9px) saturate(1.3); backdrop-filter: blur(9px) saturate(1.3);
@@ -110,14 +105,17 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
   .note, .tip, .film-button { background: #fff; }
 }
 
-/* A small porthole with some water in it. What takes more than a line to say stands behind it. */
+/* A small porthole. What takes more than a line to say stands behind it, and it fills with water
+   when it is pointed at or its explanation is open. */
 .keep { white-space: nowrap; }
 .info {
   position: relative; z-index: 1; display: inline-grid; place-items: center; width: 1.62em; height: 1.62em; padding: 0; border: 2px solid; border-radius: 50%;
-  background: linear-gradient(var(--indigo), var(--indigo)) 50% 100% / 100% 25% no-repeat; font-size: .8125em; font-weight: 800; line-height: 1; letter-spacing: 0; text-shadow: none;
+  background: linear-gradient(var(--indigo), var(--indigo)) 50% 100% / 100% 0% no-repeat; font-size: .8125em; font-weight: 800; line-height: 1; letter-spacing: 0; text-shadow: none;
   transition: background-size .5s cubic-bezier(.2, .8, .2, 1), color .2s;
 }
-.info::after { content: ""; position: absolute; inset: -12px; } /* a finger needs more room than the eye */
+/* A finger needs more room than the eye, so small controls reach further than they look. */
+.info::after { content: ""; position: absolute; inset: -12px; }
+.textlink::after { content: ""; position: absolute; inset: -11px -8px; }
 .info:is(:hover, :focus-visible), .keep:has(+ .tell:popover-open) .info { background-size: 100% 104%; color: #fff; }
 .under .info:is(:hover, :focus-visible), .under .keep:has(+ .tell:popover-open) .info { color: var(--night); }
 .tell {
@@ -133,6 +131,7 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 .learn u { text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--indigo); }
 .learn b { display: inline-block; overflow: hidden; border-radius: 7px 20px 20px 7px; }
 .learn i { display: inline-block; will-change: transform; }
+.learn .glass { display: inline-block; width: 90px; height: 40px; }
 
 /* The logo: a D that is a hull above and water below */
 .lockup, .mark { flex: none; overflow: visible; fill: #f5f5f7; }
@@ -151,7 +150,8 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 .brand { display: block; padding: 6px 0; }
 .brand svg { display: block; }
 .menu { display: flex; gap: clamp(16px, 2vw, 28px); font-size: 0.9875rem; white-space: nowrap; }
-.menu a { text-decoration: none; padding: 6px 0; }
+.menu a { text-decoration: none; padding: 6px 0; transition: color .2s; }
+.menu a:hover { background: none; animation: none; color: var(--sky); }
 .burger, .flood, .menu .extra { display: none; }
 .bar :focus-visible { outline-color: #fff; }
 
@@ -181,7 +181,6 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
   --rise: 0;
   --film-h: max(100svh, 560px);
   --hold: 170svh;
-  --unseen: calc(var(--stage-h, 100svh) - 100svh); /* what a tall opening leaves above the screen */
   position: relative; display: grid; grid-template: auto var(--film-h) var(--hold) / minmax(0, 1fr);
   margin-top: calc(var(--bar) * -1); background: var(--sand);
 }
@@ -233,7 +232,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .sentence { display: flex; align-items: center; gap: 14px; margin-top: 24px; font-size: clamp(1.25rem, 0.85rem + 1.7vw, 2rem); font-weight: 700; letter-spacing: -0.02em; }
 .sentence > input {
   width: 5.6em; min-width: 0; border: 0; border-bottom: 2px solid #fff; border-radius: 0; background: transparent;
-  padding: 0; line-height: 1.32; font-variant-numeric: tabular-nums;
+  padding: 13px 0 0; margin-top: -13px; line-height: 1.32; font-variant-numeric: tabular-nums;
 }
 .sentence > input:focus-visible { outline: 0; border-bottom-color: var(--sky); box-shadow: 0 2px 0 var(--sky); }
 .sentence > input[aria-invalid="true"] { border-bottom-color: var(--seal-light); }
@@ -259,7 +258,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
     linear-gradient(90deg, #fff0cb, #ffc14a) 0 0 / min(var(--fill, 50%), var(--at, 100%)) 100% no-repeat,
     linear-gradient(#ff5f40, #ff5f40) 0 0 / var(--fill, 50%) 100% no-repeat,
     linear-gradient(90deg, #070a24 var(--at, 100%), #7c1d10 0);
-  --buoy: radial-gradient(circle, #0b1236 5.5px, transparent 6.5px), repeating-conic-gradient(from 22.5deg, #ff8f2b 0 45deg, #fffaf0 0 90deg);
+  --buoy: radial-gradient(circle, #0b1236 5.5px, transparent 6.5px), repeating-conic-gradient(from 36deg, #fffaf0 0 18deg, #f4461c 0 90deg);
 }
 .slider input::-webkit-slider-runnable-track { box-sizing: border-box; height: 14px; border-radius: 7px; border: 2px solid #fff; background: var(--channel); background-origin: border-box; box-shadow: 0 0 0 3px rgb(7 10 36 / .35); }
 .slider input::-moz-range-track { box-sizing: border-box; height: 14px; border-radius: 7px; border: 2px solid #fff; background: var(--channel); background-origin: border-box; box-shadow: 0 0 0 3px rgb(7 10 36 / .35); }
@@ -268,7 +267,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 /* The limit is a flag on the channel. */
 .slider-limit { position: absolute; top: -13px; left: var(--at, 74%); height: 46px; border-left: 3px solid var(--seal); pointer-events: none; }
 .slider-limit b { display: block; padding: 0 9px 2px 7px; background: var(--seal); font-size: 0.9375rem; line-height: 1.35; font-weight: 700; color: #fff; }
-.worth { min-height: 1.5em; font-size: 0.9375rem; max-width: 47ch; }
+.worth { min-height: 1.5em; font-size: 0.9375rem; max-width: 47ch; text-shadow: 0 0 12px rgb(8 7 15 / .75), 0 1px 3px rgb(8 7 15 / .5); }
 
 .answer-title { display: flex; align-items: center; gap: .42em; font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.25rem); line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; }
 .answer-title .seal { font-size: 1.02em; }
@@ -296,6 +295,11 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
   .answer .seal { text-shadow: none; }
   .answer .textlink:hover { opacity: .8; }
 }
+/* Here the sea bed is close under the surface, and the answer has to fit in between. */
+@media (min-width: 960px) and (max-width: 1399.98px) {
+  .answer-title { font-size: 1.6rem; }
+  .answer-detail { margin-top: 3px; font-size: .9688rem; line-height: 1.42; }
+}
 @media (max-width: 959.98px) {
   /* The verdict goes right under the slider that changes it, the reasons under the ship. */
   .answer, .answer > div { display: contents; }
@@ -321,6 +325,9 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .film button { pointer-events: auto; }
 .film-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 48px; padding-block: clamp(24px, 2.2vw, 34px) clamp(14px, 1.2vw, 20px); color: #fff; text-shadow: 0 0 22px rgb(0 26 48 / .6); }
 .film-head h2 { opacity: calc(var(--rise) * 3 - 1.5); }
+/* The day's sky is darkest straight overhead, where these words are. */
+.film-head { position: relative; }
+.film-head::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -90px; background: linear-gradient(rgb(9 44 92 / .66), rgb(9 44 92 / .46) 40%, rgb(9 44 92 / 0)); opacity: calc(var(--rise) * 3 - 2); pointer-events: none; }
 .film-head p { max-width: 80ch; opacity: calc(var(--rise) * 7 - 6); }
 .frame { position: relative; z-index: 1; flex: 1; min-height: 0; opacity: calc(var(--rise) * 6 - 5); }
 /* The chapters stand on the sea bed, which is dark until the sun comes up. */
@@ -341,9 +348,13 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .rule { opacity: 0; transition: opacity .3s; }
 .rule-deep { width: 11px; border: solid #fff; border-width: 2px 0; margin-left: -5px; background: linear-gradient(#fff, #fff) 50% / 2px 100% no-repeat; }
 .rule-limit { height: 3px; background: var(--seal); transform-origin: right; }
-.film-verdict { position: absolute; left: var(--edge); top: clamp(12px, 7%, 60px); color: #fff; text-shadow: 0 0 22px rgb(0 26 48 / .6); display: flex; align-items: center; gap: .4em; font-size: clamp(1.5rem, 1rem + 2vw, 2.6rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
+/* Dark glass, because the sky and the lighthouse behind it are bright by then. */
+.film-verdict {
+  position: absolute; left: var(--edge); top: clamp(12px, 7%, 60px); color: #fff; padding: .26em .85em .26em .3em; border-radius: .3em 1.2em 1.2em .3em;
+  background: var(--grain), rgb(6 30 68 / .62); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16);
+  display: flex; align-items: center; gap: .4em; font-size: clamp(1.375rem, 1rem + 1.6vw, 2.2rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
 .film-verdict:not([data-is="fits"], [data-is="refused"]) { visibility: hidden; }
-.film-verdict .seal { font-size: 1.25em; text-shadow: none; }
+.film-verdict .seal { font-size: 1.1em; }
 .film-verdict[data-is="fits"] .seal { animation: stamp .3s cubic-bezier(.3, 1.3, .5, 1) backwards; }
 .film-verdict[data-is="refused"] .seal { background: var(--seal); animation: stamp-again .3s cubic-bezier(.3, 1.3, .5, 1) backwards; }
 /* The water in this one shows how much of the film has played. */
@@ -353,7 +364,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .chapters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 clamp(16px, 2.2vw, 34px); padding-top: 24px; }
 .chapters li { position: relative; padding-top: 20px; color: #b7c0d6; transition: color .3s; }
 .chapters li[data-state="on"] { color: #fff; }
-.sunlit .chapters li { color: var(--sand-ink); }
+.sunlit .chapters li { color: color-mix(in srgb, var(--ink) calc(var(--dusk) * 100%), var(--sand-ink)); }
 .sunlit .chapters li[data-state="on"] { color: var(--ink); }
 .chapters li > button { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; cursor: var(--catch, pointer); }
 .chapters li > button::before, .chapters li > button::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgb(255 255 255 / .2); }
@@ -381,6 +392,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .run-why { color: var(--sand-ink); }
 .run-result { margin-top: 8px; font-weight: 700; }
 .run-result .seal, .compare .seal { margin-right: .5em; vertical-align: -.34em; }
+.compare .seal[data-is="fits"] { color: var(--night); }
 .run-result .seal { animation: stamp .26s cubic-bezier(.3, 1.3, .5, 1) backwards; }
 .run-result[data-state="idle"] { font-weight: 400; }
 .run-result[data-state="refused"], .run-result[data-state="failed"] { color: var(--seal-ink); }
@@ -396,7 +408,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .deep #deep { visibility: visible; }
 .under {
   --ink: #fff; --ink-soft: #d3e4f0; --line: rgb(255 255 255 / .28); --indigo: #64d2ff;
-  --seal-ink: #ff9d88; --panel: #061c3c;
+  --seal-ink: #ff9d88;
   --ripple: var(--ripple-sky);
   position: relative; color: var(--ink); text-shadow: 0 0 16px rgb(3 16 38 / .5), 0 1px 3px rgb(3 16 38 / .35);
 }
@@ -451,7 +463,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .more { --round: 21px; margin-top: 30px; padding: 10px 27px 11px 18px; }
 
 /* Incident */
-.dive > .incident { padding-top: max(70vh, 460px); }
+.dive > .incident { padding-top: max(70vh, min(460px, 96vh)); }
 .book { margin-top: clamp(56px, 7vw, 88px); }
 .book-scale { position: relative; height: 128px; }
 .book-line { position: absolute; left: 0; right: 0; top: 78px; border-top: 2px dashed rgb(255 255 255 / .6); transform: scaleX(var(--run, 1)); transform-origin: left; }
@@ -501,8 +513,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .code figcaption { margin-top: 14px; font-size: 0.9375rem; color: var(--ink-soft); }
 /* The check opens up inside a vault that only had its last line. */
 .code.drifting { transform: none; opacity: 1; }
-.code.drifting .add { --own: clamp(0, var(--in) * 1.7 - var(--late) * .7, 1); opacity: var(--own); transform: translateX(calc((1 - var(--own)) * -34px)); }
-.code.drifting .base { transform: translateY(calc((1 - var(--in)) * var(--up) * -1.65em)); }
+.code.drifting .add { --own: clamp(0, (var(--in) * 1.4 - var(--late) - .06) * 3, 1); opacity: var(--own); transform: translateX(calc((1 - var(--own)) * -34px)); }
 .answers div { padding: 14px 0 15px; border-bottom: 1px solid var(--line); }
 .answers div:first-child { padding-top: 0; }
 .answers dt { font-weight: 800; font-size: 1.125rem; }
@@ -517,12 +528,11 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .name p { max-width: 60ch; }
 .name h2 + p { margin-top: 22px; }
 .name h2 ~ p + p { margin-top: 16px; }
-.name-figure .mark { display: block; width: min(100%, 460px); margin-inline: auto; }
+.name-figure .mark { display: block; width: min(100%, 460px, 78vh); margin-inline: auto; }
 .meanings { margin-top: 34px; border-top: 2px solid #fff; }
 .meanings li { border-bottom: 1px solid var(--line); padding: 13px 0 15px; }
 .meanings button { border: 0; padding: 4px 0; background: none; cursor: var(--catch, pointer); text-align: left; font-size: 1.1875rem; line-height: 1.3; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
-.meanings b { display: inline-block; min-width: 6.2em; padding-bottom: 5px; font-weight: 800; }
-.meanings [aria-pressed="true"] b { background: var(--ripple) 0 100% / 16px 6px repeat-x; }
+.meanings b { display: inline-block; min-width: 6.2em; font-weight: 800; }
 .meanings [aria-pressed="true"] { transform: translateX(10px); }
 .meanings .reading { margin-left: .35em; font-size: .9375rem; color: var(--ink-soft); }
 .meanings p { color: var(--ink-soft); }
@@ -546,6 +556,12 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .foot .button { flex: none; margin-right: auto; font-size: 1.0625rem; }
 .foot p a { display: inline-block; margin-right: 22px; padding: 4px 0; }
 .foot p a:last-child { margin-right: 0; }
+@media (pointer: coarse) {
+  .ids button { --round: 21px; padding-block: 10px 11px; }
+  .meanings button { padding-block: 6px 7px; }
+  .foot p a { padding-block: 9px; }
+  .menu a { padding-block: 9px; }
+}
 
 /* Sheets lie over the page. The page behind them stands still and keeps its length. */
 html:has(dialog[open]) { overflow: hidden; }
@@ -571,15 +587,30 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
 .scroll thead th:first-child { border-radius: 6px 0 0 0; }
 
 .noscript { padding: 20px var(--gutter); background: var(--sand); }
+@supports not selector(:popover-open) { .info, .tell { display: none; } }
 
-/* Without WebGL the water and the sand stay plain bands, and every word stays. */
+/* Without WebGL a picture of the same sea takes its place (tools/still.html), and every word stays. */
+:is(.flat .stage, .stage.lost)::after {
+  content: ""; position: absolute; z-index: 1; inset: 0;
+  background: url(sea.webp) calc(var(--ship) - 18 * var(--unit)) calc(var(--surface) - 3.95 * var(--unit)) / calc(27 * var(--unit)) auto no-repeat;
+}
+.stage.lost #sea { visibility: hidden; }
+.flat .stage::before { background: linear-gradient(transparent var(--surface), #17406e 0, #0b2342 calc(var(--surface) + 1.72 * var(--unit)), var(--night-sand) 0); }
 .flat .voyage { --hold: 0px; grid-template-rows: auto auto 0; }
 .flat .stage { grid-area: 1 / 1; position: relative; top: 0; height: 100%; }
 .flat .film { grid-area: 2 / 1; position: static; height: auto; background: var(--sand); }
-.flat .film-head { color: var(--ink); text-shadow: none; padding-top: 48px; }
+.flat .film-head { color: var(--ink); text-shadow: none; padding-block: 48px 40px; }
+.flat .chapters li { color: #fff; }
 .flat .film-head > * { opacity: 1; }
-.flat :is(.frame, .notes) { display: none; }
+@media (max-width: 899.98px) {
+  .flat .chapters { grid-template-columns: 1fr; gap: 20px; }
+  .flat .chapters li { display: block; }
+  .flat .chapters li > button { display: none; }
+  .flat .chapters li > div { visibility: visible; }
+}
+.flat :is(.frame, .notes), .flat .film-head::before { display: none; }
 
+@media (max-width: 959.98px) { .dive > .name { padding-top: 0; } } /* the logo brings room of its own */
 @media (min-width: 960px) {
   .name-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; }
   .split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
@@ -588,7 +619,7 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
 }
 /* On a narrow screen the links are behind a button, and open as water that rises until it fills the
    screen: the same water as in the buttons, with the sea bed at its foot. */
-@media (max-width: 899.98px) {
+@media (max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px) {
   .burger {
     display: grid; place-items: center; position: fixed; z-index: 2; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(var(--gutter) - 4px);
     --round: 22px; width: 50px; height: 44px; padding: 0 3px 0 0; transition: translate .45s cubic-bezier(.2, .8, .2, 1), transform .45s cubic-bezier(.3, 1.9, .5, 1);
@@ -604,8 +635,7 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
     opacity: 0; transform: translateY(1.6em); transition: opacity .16s, transform 0s .3s;
   }
   .menu .extra { display: block; }
-  .menu [aria-current] { background: var(--ripple) 0 92% / 16px 6px repeat-x; }
-  .menu .out { position: absolute; left: var(--gutter); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); font-size: 1.125rem; letter-spacing: -.01em; text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: 2px; }
+  .menu .out { position: absolute; left: var(--gutter); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); font-size: 1.125rem; letter-spacing: -.01em; }
   .flood {
     display: block; position: fixed; z-index: -1; inset: 0; background: linear-gradient(#1c6f9f, #0f4b7c 30%, #08305a 62%, #06203f);
     transform: translateY(calc(100% + 14px)); transition: transform .8s cubic-bezier(.6, 0, .3, 1);
@@ -628,15 +658,24 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
   .menu-open .burger path:nth-child(2) { transform: scaleX(0); opacity: 0; }
   .menu-open .burger path:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
 }
-@media (max-width: 759.98px) {
+/* Below this width the table is a list: every check with its two answers under it, side by side
+   where there is room for that. */
+@media (max-width: 959.98px) {
   .compare, .compare tbody, .compare tr, .compare th, .compare td { display: block; width: auto; }
   .compare thead { display: none; }
   .compare tr { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
-  .compare tbody tr:first-child { border-top: 2px solid var(--ink); }
+  .compare tbody tr:first-child { padding-top: 0; }
+  .compare tbody tr:last-child { padding-bottom: 0; border: 0; }
   .compare tbody th { padding: 0; border: 0; font-weight: 800; color: var(--ink); font-size: 1.125rem; }
   .compare td { padding: 10px 0 0; border: 0; }
   .compare td::before { content: "XLM"; display: block; font-size: 0.9375rem; color: var(--ink-soft); }
   .compare td + td::before { content: "BTC token on Stellar"; }
+}
+@media (min-width: 600px) and (max-width: 959.98px) {
+  .compare tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  .compare tbody th { grid-column: 1 / -1; }
+}
+@media (max-width: 759.98px) {
   .book-mark i { max-width: 8em; }
   .book-scale { height: 158px; }
   .book-mark { height: 106px; }
@@ -648,10 +687,24 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
   .scroll table { font-size: .9063rem; }
   .scroll th, .scroll td { padding-right: 16px; }
   .scroll th:first-child, .scroll td:first-child { padding-left: 10px; }
-  .foot p a { display: block; margin: 0; padding: 7px 0; }
+  .prices { column-gap: 14px; }
+  .ids dd { grid-column: 1 / -1; padding-top: 4px; }
+  .ids button { grid-row: 1; }
+  .foot p a { display: block; margin: 0; padding: 9px 0; }
+}
+/* The smallest phones */
+@media (max-width: 349.98px) {
+  .sentence { gap: 8px; font-size: 1.125rem; }
+  .sentence fieldset { font-size: 1rem; }
+  .sentence fieldset span { padding-inline: 10px; }
+  .sentence fieldset label:last-of-type span { padding-right: 17px; }
+  .prices { column-gap: 10px; }
+  .code pre { padding: 18px 12px 18px 22px; font-size: .75rem; }
+  .code .add::before { left: -13px; }
+  .more { padding-inline: 13px 18px; font-size: .9688rem; }
 }
 /* On narrow screens the five chapters become five segments with one text under them. */
-@media (max-width: 899.98px) {
+@media (max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px) {
   .chapters { gap: 0 7px; padding-top: 4px; }
   .chapters li { display: contents; }
   .chapters li > button { position: relative; inset: auto; grid-row: 1; height: 44px; }
@@ -665,14 +718,37 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
   .notes .note-tag { font-size: 1rem; }
   .film-button { bottom: 14px; padding: 10px 24px 11px 15px; }
 }
+/* On a short phone the film gets the room of the sentence above it. */
+@media (max-width: 1023.98px) and (max-height: 700px) {
+  .film-head { padding-block: 18px 6px; }
+  .film-head p { display: none; }
+  .film-verdict { top: 5px; }
+}
+/* A phone on its side is hardly higher than the film's own words. */
+@media (max-width: 1023.98px) and (max-height: 500px) {
+  h1 { font-size: 2.5rem; max-width: none; }
+  .berth { flex-basis: 78svh; }
+  .voyage { --film-h: max(100svh, 330px); }
+  .film-head { padding-block: 10px 2px; }
+  .film-head h2 { font-size: 1.3125rem; }
+  .film-verdict { font-size: 1.375rem; }
+  .film-foot { padding-bottom: 12px; }
+  .chapters { padding-top: 0; }
+  .chapters li > button { height: 32px; }
+  .chapters li > button::before, .chapters li > button::after { top: 14px; }
+  .chapters h3 { font-size: 1.125rem; }
+  .chapters p { margin-top: 2px; font-size: .9375rem; max-width: none; }
+}
 /* The mouse is a hand net, drawn by tools/net.html. Over anything that can be clicked it stands on end,
-   and a press swings it over that. src/net.js picks the picture; each has its hot spot behind it. */
+   and a press swings it over that. While something is on its way it is a lifebuoy that turns.
+   src/net.js picks the picture; each has its hot spot behind it. */
 @media (hover: hover) and (pointer: fine) {
   @supports (cursor: image-set(url("net/still.png") 1x) 23 23, auto) {
     :root {
       --net: image-set(url("net/still.png") 1x, url("net/still@2x.png") 2x) 23 23;
       --up: image-set(url("net/up.png") 1x, url("net/up@2x.png") 2x) 23 23;
       --raised: image-set(url("net/rise.png") 1x, url("net/rise@2x.png") 2x) 23 23; --catch: var(--raised), pointer; cursor: var(--net), auto;
+      --lifebuoy: image-set(url("net/buoy-0.png") 1x, url("net/buoy-0@2x.png") 2x) 25 25; --wait: var(--net), progress;
     }
     :root[data-net="left-2"] { --net: image-set(url("net/left-2.png") 1x, url("net/left-2@2x.png") 2x) 23 23; }
     :root[data-net="left-1"] { --net: image-set(url("net/left-1.png") 1x, url("net/left-1@2x.png") 2x) 23 23; }
@@ -688,7 +764,14 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
     :root[data-net="swing-3"] { --net: image-set(url("net/swing-3.png") 1x, url("net/swing-3@2x.png") 2x) 42 24; --raised: var(--net); }
     :root[data-net="swing-4"] { --net: image-set(url("net/swing-4.png") 1x, url("net/swing-4@2x.png") 2x) 42 24; --raised: var(--net); }
     :root[data-net="swing-5"] { --net: image-set(url("net/swing-5.png") 1x, url("net/swing-5@2x.png") 2x) 42 24; --raised: var(--net); }
-    @media (prefers-reduced-motion: reduce) { :root { --raised: var(--up); } }
+    :root.is-loading { --net: var(--lifebuoy); }
+    :root[data-net="buoy"] { --net: var(--lifebuoy); --raised: var(--net); animation: buoy .4s step-end infinite; }
+    @keyframes buoy { 0% { --net: image-set(url("net/buoy-0.png") 1x, url("net/buoy-0@2x.png") 2x) 25 25; } 12.5% { --net: image-set(url("net/buoy-1.png") 1x, url("net/buoy-1@2x.png") 2x) 25 25; } 25% { --net: image-set(url("net/buoy-2.png") 1x, url("net/buoy-2@2x.png") 2x) 25 25; } 37.5% { --net: image-set(url("net/buoy-3.png") 1x, url("net/buoy-3@2x.png") 2x) 25 25; } 50% { --net: image-set(url("net/buoy-4.png") 1x, url("net/buoy-4@2x.png") 2x) 25 25; } 62.5% { --net: image-set(url("net/buoy-5.png") 1x, url("net/buoy-5@2x.png") 2x) 25 25; } 75% { --net: image-set(url("net/buoy-6.png") 1x, url("net/buoy-6@2x.png") 2x) 25 25; } 87.5% { --net: image-set(url("net/buoy-7.png") 1x, url("net/buoy-7@2x.png") 2x) 25 25; } }
+    :root[data-net="net-big"] { --net: image-set(url("net/net-big.png") 1x, url("net/net-big@2x.png") 2x) 23 23; --raised: var(--net); }
+    :root[data-net="net-small"] { --net: image-set(url("net/net-small.png") 1x, url("net/net-small@2x.png") 2x) 23 23; --raised: var(--net); }
+    :root[data-net="buoy-small"] { --net: image-set(url("net/buoy-small.png") 1x, url("net/buoy-small@2x.png") 2x) 25 25; --raised: var(--net); }
+    :root[data-net="buoy-big"] { --net: image-set(url("net/buoy-big.png") 1x, url("net/buoy-big@2x.png") 2x) 25 25; --raised: var(--net); }
+    @media (prefers-reduced-motion: reduce) { :root { --raised: var(--up); --wait: var(--lifebuoy), progress; } }
   }
 }
 @media (prefers-reduced-motion: reduce) {

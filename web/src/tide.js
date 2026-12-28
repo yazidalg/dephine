@@ -6,13 +6,14 @@ const soft = (x) => x * x * (3 - 2 * x);
 
 /**
  * How far a cue has come in and gone out. Everything is in pixels from the top of the page: `y` is
- * where the screen starts, `view` its height and `end` the furthest the page scrolls.
+ * where the screen starts, `view` its height and `end` the furthest the page scrolls. `late` counts for
+ * less on a low screen, or things would still be coming in while they leave.
  */
 export function tideAt({ top, bottom, late = 0, span = 0.3 }, { y, view, end }) {
   // Far from the screen everything is in place, so a picture of the whole page is complete.
   if (top > y + view * 2 || bottom < y - view) return [1, 0];
   const base = Math.min(view, 900);
-  const start = Math.min(top + late - view + base * 0.03, end - span * base);
+  const start = Math.min(top + late * Math.min(1, view / 700) - view + base * 0.03, end - span * base);
   return [soft(clamp((y - start) / (span * base))), soft(clamp((y + base * 0.15 - bottom) / (base * 0.14)))];
 }
 

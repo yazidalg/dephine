@@ -60,15 +60,29 @@ export function placeNames(dots, { width, radius, measure }) {
   const near = dots.filter((d) => named.length && d.cx > named[0].cx - 30);
   const edges = { up: Math.min(...near.map((d) => d.cy)) - radius - 13, down: Math.max(...near.map((d) => d.cy)) + radius + 22 };
   const used = { up: [], down: [] }; // where the last name on each line ends
-  return named.map((dot) => {
+  const names = named.map((dot) => {
     const side = dot.cy > 0 ? "down" : "up";
     const w = measure(dot.row.code) + 12;
     const left = Math.min(Math.max(0, dot.cx - w / 2), width - w);
     let k = used[side].findIndex((end) => end <= left);
     if (k < 0) k = used[side].length;
     used[side][k] = left + w;
+    return { dot, side, k, w, left };
+  });
+  // The line to a name further out must not run through this one, so it moves over a little.
+  for (const name of names) {
+    const beside = names.filter((n) => n !== name && n.side === name.side && n.k === name.k);
+    for (const { dot } of names.filter((n) => n.side === name.side && n.k > name.k)) {
+      if (dot.cx <= name.left + 2 || dot.cx >= name.left + name.w - 2) continue;
+      const left = name.dot.cx <= dot.cx ? dot.cx - name.w + 2 : dot.cx - 2;
+      if (left < 0 || left + name.w > width || beside.some((n) => left < n.left + n.w && left + name.w > n.left)) continue;
+      name.left = left;
+    }
+  }
+  return names.map(({ dot, side, k, w, left }) => {
     const y = side === "up" ? edges.up - k * line : edges.down + k * line;
-    return { dot, x: left + w / 2, y, from: side === "up" ? y + 5 : y - 14, to: dot.cy + (side === "up" ? -radius - 1 : radius + 1) };
+    const lead = Math.min(Math.max(dot.cx, left + 9), left + w - 9); // under the name, as near to the dot as it can be
+    return { dot, x: left + w / 2, y, lead, from: side === "up" ? y + 5 : y - 14, to: dot.cy + (side === "up" ? -radius - 1 : radius + 1) };
   });
 }
 
@@ -98,7 +112,9 @@ export function drawMarket(host, rows) {
     const bottom = Math.max(...placed.map((p) => p.cy + radius), ...names.map((n) => n.y + 4)) + 12;
     const next = svg("svg", { viewBox: `0 ${top} ${width} ${bottom - top + 34}`, height: bottom - top + 34, role: "group", "aria-label": "85 Stellar assets by the collateral their market could absorb, from under one dollar to about 195,000 dollars" });
 
-    for (const [v, label] of [[1, "$1"], [100, "$100"], [10_000, "$10,000"], [100_000, small ? "$100k" : "$100,000"]]) {
+    // On the smallest screens there is no room for all four.
+    for (const [v, label] of [[1, "$1"], [100, "$100"], [10_000, small ? "$10k" : "$10,000"], [100_000, small ? "$100k" : "$100,000"]]) {
+      if (width < 300 && v === 10_000) continue;
       const at = x(v);
       next.append(
         svg("line", { class: "axis", x1: at, x2: at, y1: top + 8, y2: bottom }),
@@ -130,9 +146,9 @@ export function drawMarket(host, rows) {
       dot.addEventListener("pointerleave", hide);
       next.append(dot);
     }
-    for (const { dot, x: at, y, from, to } of names) {
+    for (const { dot, x: at, y, lead, from, to } of names) {
       next.append(
-        svg("line", { class: "lead", x1: at, y1: from, x2: dot.cx, y2: to }),
+        svg("line", { class: "lead", x1: lead, y1: from, x2: dot.cx, y2: to }),
         svg("text", { class: "tag", x: at, y, "text-anchor": "middle" }, dot.row.code),
       );
     }

@@ -27,7 +27,7 @@ export function createDemo(sdk, reader, cfg = CONFIG) {
     if (account) return account;
     const keys = sdk.Keypair.random();
     const res = await fetch(`${cfg.friendbotUrl}/?addr=${encodeURIComponent(keys.publicKey())}`);
-    if (!res.ok) throw new Error(`Friendbot did not fund the account (HTTP ${res.status}).`);
+    if (!res.ok) throw new Error(`The testnet faucet did not fund the account (HTTP ${res.status}).`);
     const { signTransaction } = sdk.contract.basicNodeSigner(keys, cfg.networkPassphrase);
     const vault = await sdk.contract.Client.from({
       contractId: cfg.vault,

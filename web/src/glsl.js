@@ -11,11 +11,19 @@ uniform float uDusk; // 0 by day, 1 at night
 uniform float uSonar; // the sounding: arcs that leave the keel and run along the bed
 uniform float uDrift; // how far the ship has sailed; the waves stay behind
 uniform float uMurk; // sand in the water after the keel has hit the ground
+uniform vec3 uWay; // the way the ship is heading, and how much water it moves
 
 float wave(vec2 p) {
   float t = uTime;
+  // The bow pushes water up in front of it, and behind the stern the water swings back.
+  float along = dot(uWay.xy, p);
+  float ahead = along - 3.2;
+  float back = -along - 2.9;
+  float side = abs(uWay.x * p.y - uWay.y * p.x);
+  float ship = uWay.z * exp(-side * 0.3) * (0.055 * exp(-ahead * ahead * 2.4)
+    + 0.085 * smoothstep(-0.2, 0.9, back) * exp(-max(back, 0.0) * 0.17) * sin(back * 2.2 - 0.9 + 0.3 * sin(t * 1.9)));
   p.x -= uDrift;
-  return 0.020 * sin(p.x * 1.7 + t * 1.1)
+  return ship + 0.020 * sin(p.x * 1.7 + t * 1.1)
        + 0.014 * sin(p.x * 3.1 - t * 1.5 + p.y * 1.3)
        + 0.012 * sin(p.y * 2.3 + t * 0.9 + p.x * 0.6)
        + 0.006 * sin(p.x * 6.3 + p.y * 4.1 + t * 2.2);

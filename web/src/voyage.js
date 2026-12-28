@@ -41,13 +41,17 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
   let sight = null;
 
   function measure() {
+    const aim = pull && Object.keys(rest).find((name) => rest[name] === pull.to);
     const tall = Math.max(opening.offsetHeight, how.offsetHeight);
     root.style.setProperty("--stage-h", `${tall}px`);
     const view = tall + (Number.parseFloat(getComputedStyle(stage).top) || 0);
     const from = root.getBoundingClientRect().top + scroll.y;
     const start = from + opening.offsetHeight + how.offsetHeight - view;
     rest = { top: from + opening.offsetHeight - view, start, end: Math.max(start, from + root.offsetHeight - view), view };
-    if (held && !pull) follow();
+    if (aim && rest[aim] !== pull.to) {
+      letGo(); // it was on its way to a place that has moved
+      move(rest[aim]);
+    } else if (held && !pull) follow();
   }
 
   const length = () => rest.end - rest.start;
@@ -156,6 +160,14 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
   measure();
   const sizes = new ResizeObserver(measure);
   for (const node of [root, opening, how]) sizes.observe(node);
+  // Turning a phone moves the page as well. This runs before the next frame, which would take that
+  // for the visitor's own scrolling. The bars of a phone's browser change the height alone.
+  let width = globalThis.innerWidth;
+  globalThis.addEventListener?.("resize", () => {
+    if (globalThis.innerWidth === width) return;
+    width = globalThis.innerWidth;
+    measure();
+  });
   scroll.each(frame);
 
   return {

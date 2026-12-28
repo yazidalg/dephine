@@ -8,7 +8,9 @@ export function placeFor(spot, size, view) {
   const [above, below] = [spot.top - GAP - EDGE, view.h - spot.bottom - GAP - EDGE];
   const under = size.h <= below || below >= above;
   const left = Math.max(EDGE, Math.min(spot.left + spot.width / 2 - 36, view.w - size.w - EDGE));
-  return { left, top: under ? spot.bottom + GAP : spot.top - GAP - size.h, under };
+  // On a phone held sideways a tall pane fits neither above nor below, so it covers a part of the text.
+  const top = under ? spot.bottom + GAP : spot.top - GAP - size.h;
+  return { left, top: Math.max(EDGE, Math.min(top, view.h - size.h - EDGE)), under };
 }
 
 export function wireInfo(scroll) {

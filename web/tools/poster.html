@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The poster for shared links</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Murecho:wght@400..900&display=block">
+<link rel="stylesheet" href="../styles.css">
+<style>
+  html, body { margin: 0; overflow: hidden; background: #08070f; }
+  .stage { position: relative; width: 1200px; height: 630px; }
+  .meteor { display: none; }
+  .words { position: absolute; z-index: 2; left: 72px; top: 62px; color: #f5f5f7; text-shadow: 0 2px 26px rgb(8 7 15 / .55); }
+  .words img { display: block; width: 462px; height: auto; }
+  .words h1 { margin-top: 46px; font-size: 54px; line-height: 1.02; letter-spacing: -0.036em; }
+  .words p { margin-top: 18px; font-size: 25px; line-height: 1.35; color: #dfe6f7; }
+</style>
+<!-- Draws web/og.png, the picture that chats and social sites show for a link to the page: 1200 by
+     630 pixels, with the real sea and the real sky. Open it from the web folder (npx serve web,
+     then /tools/poster.html) in a window of that size and save what it shows. -->
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.min.js" } }</script>
+<div class="stage ready">
+  <div class="sky">
+    <i class="night"></i>
+    <div class="heavens"><canvas></canvas><svg></svg><i class="meteor"></i></div>
+  </div>
+  <canvas id="sea"></canvas>
+</div>
+<div class="words">
+  <img src="../lockup-dark.svg" alt="Dephine">
+  <h1>How much collateral<br>is too much?</h1>
+  <p>Lending pools on Stellar can ask this contract.</p>
+</div>
+<script type="module">
+import { createHarbour } from "../src/harbour.js";
+import { createSky } from "../src/sky.js";
+
+const [WIDE, HIGH, UNIT, SHIP, SURFACE] = [1200, 630, 86, 858, 446];
+const stage = document.querySelector(".stage");
+const sea = createHarbour(document.querySelector("#sea"), {
+  reducedMotion: true,
+  onFrame: ({ horizon }) => {
+    stage.style.setProperty("--horizon", (horizon / HIGH).toFixed(4));
+    document.title = "The poster is drawn";
+  },
+});
+createSky(stage).place(SHIP - 40, SURFACE - 2.55 * UNIT, 290, 0);
+sea.setLayout({ waterline: SURFACE / HIGH, shipX: SHIP / WIDE, unit: UNIT });
+sea.setScale(80_000);
+sea.setReading({ expired: false, limitUsd: 80_000, history: [] });
+sea.setDeposit({ usd: 52_000, load: 0.6 });
+await sea.prepare();
+sea.play();
+</script>
+</html>

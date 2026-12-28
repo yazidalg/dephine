@@ -26,9 +26,14 @@ export const usdText = (value) => `$${fixed(value, DECIMALS, value < 100n * ONE 
 /** Five digits after the point below ten dollars, whole dollars above. */
 export const priceText = (value) => `$${fixed(value, 14, value < 10n * 10n ** 14n ? 5 : 0)}`;
 
-/** What a person typed, as fixed point. Null when it is not a usable amount. */
+/**
+ * What a person typed, as fixed point. Null when it is not a usable amount. One comma that cannot
+ * be a thousands separator is a decimal comma: "0,5" is a half, and "500,000" is still half a million.
+ */
 export function parseAmount(text) {
-  const clean = text.replace(/[\s,_]/g, "");
+  const tight = text.replace(/[\s_]/g, "");
+  if (/\..*,/.test(tight)) return null;
+  const clean = tight.replace(/^(0|\d+(?!,\d{3}$)),(\d*)$/, "$1.$2").replace(/,/g, "");
   const match = /^(\d*)(?:\.(\d*))?$/.exec(clean);
   if (!match || (!match[1] && !match[2])) return null;
   const frac = match[2] ?? "";

@@ -18,7 +18,7 @@ export function createDive({ canvas, root, foot, scroll, calm = false }) {
     deep.setLayout({
       w, h, length, wide: wide.matches,
       at: {
-        manta: head("checks") + h * 0.02,
+        manta: head("checks") + h * (wide.matches ? 0.02 : -0.2), // on a phone it passes above the words
         shoals: [head("checks") + h * 0.34, head("limits") - h * 0.1],
         whale: head("incident") - h * 0.42,
         wreck: head("incident") + h * 0.2,

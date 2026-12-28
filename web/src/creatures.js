@@ -20,11 +20,13 @@ export function through(points, t, closed = false) {
 
 /** Collects bodies, fins and rods into one painted geometry. */
 export function mould() {
-  const [pos, paint, index] = [[], [], []];
+  const [pos, paint, index, jaw] = [[], [], [], []];
+  let hinged = 0;
   const put = ([x, y, z], color) => {
     pos.push(x, y, z);
     ink.set(color);
     paint.push(ink.r, ink.g, ink.b);
+    jaw.push(hinged);
     return pos.length / 3 - 1;
   };
   const rings = (count, sides, point, color, flip = false) => {
@@ -44,6 +46,11 @@ export function mould() {
   const make = {
     put,
     face: (...ids) => index.push(...ids),
+    /** What is made between `jaw(1)` and `jaw(0)` turns about the hinge of the mouth. */
+    jaw(on) {
+      hinged = on;
+      return make;
+    },
     /** `stations` are [x, top, bottom, half width] from nose to tail, `color(t, up)` paints them. */
     body(stations, color, { count = 40, sides = 22, groove = 0 } = {}) {
       rings(count, sides, (t, a) => {
@@ -102,6 +109,7 @@ export function mould() {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute("color", new THREE.Float32BufferAttribute(paint, 3));
+      if (jaw.includes(1)) g.setAttribute("aJaw", new THREE.Float32BufferAttribute(jaw, 1));
       g.setIndex(index);
       g.computeVertexNormals();
       return g;
@@ -131,6 +139,7 @@ export function whale() {
   return g.done();
 }
 
+export const SHARK_HINGE = [-1.66, -0.2];
 export function shark() {
   const [back, belly] = [0x5f8297, 0xe9f1f2];
   const g = mould().body(
@@ -146,7 +155,15 @@ export function shark() {
     g.ball([-2.02, 0.06, 0.285 * z], 0.042, 0x0a1826);
     for (let k = 0; k < 4; k++) g.rod([[-1.42 + k * 0.1, 0.13, 0.405 * z], [-1.38 + k * 0.1, -0.02, 0.425 * z], [-1.4 + k * 0.1, -0.15, 0.385 * z]], () => 0.011, 0x2f4a5c, { count: 4, sides: 4 });
   }
-  return g.done();
+  // The mouth under the snout: a dark roof that stays, and a jaw with teeth that drops.
+  const lip = (y, k) => [[-1.7, y - 0.05, 0.3 * k], [-2.08, y, 0.23 * k], [-2.34, y + 0.05, 0], [-2.08, y, -0.23 * k], [-1.7, y - 0.05, -0.3 * k]];
+  g.fin(lip(-0.235, 0.94), 0x3a1a20, 18);
+  g.jaw(1).rod(lip(-0.25, 1), () => 0.036, belly, { count: 18, sides: 6 }).fin(lip(-0.262, 0.96), 0x5c2a30, 18);
+  for (let k = 0; k <= 8; k++) {
+    const [x, y, z] = through(lip(-0.24, 0.94), k / 8);
+    g.rod([[x, y, z], [x + 0.02, y + 0.075, z * 0.94]], (t) => 0.022 * (1 - t) + 0.002, 0xf7f3e6, { count: 2, sides: 4 });
+  }
+  return g.jaw(0).done();
 }
 
 /** The wings are one sheet with a top and a bottom, thick in the middle. */
@@ -189,6 +206,7 @@ export function fish() {
 
 /** An anglerfish. Its lamp hangs at `LURE`, in the same units. */
 export const LURE = [-2.42, 0.86, 0];
+export const ANGLER_HINGE = [-0.42, -0.5];
 export function angler() {
   const [skin, dark, fin] = [0x7a4f48, 0x4a2c30, 0x8d5a4e];
   const g = mould().body(
@@ -196,6 +214,7 @@ export function angler() {
     (t, up) => (t < 0.04 ? 0x1c0f16 : shaded(skin, 0xa87a68, -0.5, 0.7)(t, up)), { count: 30, sides: 26 },
   );
   // The lower jaw hangs open, with the teeth that make the face.
+  g.jaw(1);
   g.rod([[-0.42, -0.5, 0.64], [-1.05, -0.62, 0.52], [-1.5, -0.42, 0], [-1.05, -0.62, -0.52], [-0.42, -0.5, -0.64]], (t) => 0.1 + 0.08 * Math.sin(t * Math.PI), skin, { count: 26, sides: 10 });
   g.fin([[-0.4, -0.56, 0.6], [-1.05, -0.66, 0.5], [-1.46, -0.5, 0], [-1.05, -0.66, -0.5], [-0.4, -0.56, -0.6]], dark, 20);
   const tooth = (from, to, r) => g.rod([from, [mix(from[0], to[0], 0.6), mix(from[1], to[1], 0.55), mix(from[2], to[2], 0.6)], to], (t) => r * (1 - t) + 0.002, 0xf3ecd8, { count: 5, sides: 5 });
@@ -203,7 +222,9 @@ export function angler() {
     const a = (k / 8 - 0.5) * 2.5;
     const [x, z] = [-0.92 - 0.55 * Math.cos(a), 0.52 * Math.sin(a)];
     const long = k % 2 ? 0.3 : 0.44;
+    g.jaw(1);
     tooth([x, -0.4, z], [x + 0.05, -0.4 + long, z * 0.9], 0.034);
+    g.jaw(0);
     if (k > 0 && k < 8) tooth([-0.86 - 0.22 * Math.cos(a), 0.34, z * 1.05], [-0.98 - 0.3 * Math.cos(a), 0.34 - long * 0.8, z * 0.95], 0.03);
   }
   for (const z of [1, -1]) {

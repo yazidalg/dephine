@@ -1,7 +1,7 @@
 // Wires the page to the guard. The page works in this order: draw the sea, connect to
 // testnet, read what the guard has on chain, then ask it about the deposit on screen.
 import { CONFIG, contractUrl, txUrl } from "./config.js";
-import { amountText, clock, dayAndTime, fixed, ONE, parseAmount, priceText, shortId, span, usdText, valueOf } from "./format.js";
+import { amountText, clock, dayAndTime, ONE, parseAmount, priceText, shortId, span, usdText, valueOf } from "./format.js";
 import { connect, spreadBps } from "./guard.js";
 import { explain, withAmount } from "./explain.js";
 import { createDemo, plan } from "./demo.js";
@@ -91,6 +91,10 @@ function currentVerdict() {
   const known = live();
   if (!known) return null;
   const { answered, asset, amount } = state;
+  // A reading runs out by itself. From then on the contract gives no answer, so the page must not either.
+  if (known.verdict.cap > 0n && !bandIsFresh(known.band)) {
+    return { verdict: { ...known.verdict, status: "Unevaluated", reasons: ["BandExpired"], cap: 0n }, real: false };
+  }
   if (answered && answered.name === asset.name && answered.amount === amount) return { verdict: answered.verdict, real: true };
   return { verdict: withAmount(known.verdict, amount + known.total), real: false };
 }
@@ -159,7 +163,7 @@ function askSoon(delay = 350) {
       known.verdict = verdict;
       render();
     } catch {
-      if (turn === asking) $("answer-source").textContent = "No reply. This is worked out from the last answer.";
+      if (turn === asking) $("answer-source").textContent = "No reply from testnet. This is worked out from the last answer.";
     }
   }, delay);
 }
@@ -187,6 +191,10 @@ function wireForm() {
     if (amount) return setAmount(amount, { typed: true });
     e.target.setAttribute("aria-invalid", "true");
     $("worth").textContent = "Enter an amount above zero with at most 7 decimals, such as 250000 or 0.5.";
+  });
+  // Without the separators while somebody types, so that deleting a zero from 500,000 leaves 50000.
+  $("amount").addEventListener("focus", (e) => {
+    e.target.value = amountText(state.amount).replaceAll(",", "");
   });
   $("amount").addEventListener("blur", () => {
     $("amount").value = amountText(state.amount);
@@ -329,6 +337,7 @@ function placeCaptions({ toScreen, view, floor, berthLeft, berthRight }) {
   put(lowNode, left, y, left + lowNode.offsetWidth + 20 < nowX && lowX > left - 60);
 }
 
+const STILL_HORIZON = 0.93; // units above the waterline in sea.webp, see tools/still.html
 /** Puts the ship in the room the opening's text leaves for it. */
 function layoutSea() {
   const [w, h] = [$("stage").clientWidth, $("harbour").offsetHeight];
@@ -342,8 +351,10 @@ function layoutSea() {
     unit = Math.min(w / 7.5, room.offsetHeight / 5.4);
     water = room.offsetTop + room.offsetHeight - unit * 1.7 - 52;
   }
-  $("stage").style.setProperty("--surface", `${Math.round(water)}px`);
   const shipX = wide.matches ? (w < 1200 ? 0.745 : 0.72) : 0.55;
+  // The picture that stands in for the 3D view needs the same measures.
+  for (const [name, px] of [["--surface", water], ["--ship", shipX * w], ["--unit", unit]]) $("stage").style.setProperty(name, `${px.toFixed(1)}px`);
+  if (!sea) $("stage").style.setProperty("--horizon", ((water - STILL_HORIZON * unit) / $("stage").clientHeight).toFixed(4));
   sea?.setLayout({ waterline: water / $("stage").clientHeight, shipX, unit });
   // The ship made of stars stands over the bow of the ship on the water.
   stars.spot = { x: shipX * w - unit * 0.9, y: water - unit * 2.5, high: innerHeight * 0.26, unit: Math.max(210, unit * 3) };
@@ -377,12 +388,18 @@ async function openSea() {
     });
     await sea.prepare();
   } catch (error) {
-    console.warn("The 3D view could not start; the answers still work.", error);
+    console.warn("The 3D view could not start; a picture takes its place.", error);
+    sea = null;
     document.documentElement.classList.add("flat");
+    const room = new ResizeObserver(layoutSea);
+    for (const node of [$("stage"), document.querySelector(".ask")]) room.observe(node);
     return;
   }
   film.attach(sea);
   wireWater();
+  // A phone that runs out of memory takes the 3D view away for a moment, and gives it back.
+  $("sea").addEventListener("webglcontextlost", () => $("stage").classList.add("lost"));
+  $("sea").addEventListener("webglcontextrestored", () => $("stage").classList.remove("lost"));
   let seen = true;
   const run = () => (seen && !document.hidden ? sea.play() : sea.pause());
   voyage = createVoyage({
@@ -541,20 +558,19 @@ function wireDemo() {
       demo ??= createDemo(state.sdk, state.reader);
       note.textContent = "Creating and funding a throwaway account.";
       const { address } = await demo.open();
-      const { cap } = await state.reader.check(XLM, ONE);
-      const deposits = plan(CONFIG.assets, cap);
-      for (; step < deposits.length; step++) {
-        const { asset, amount } = deposits[step];
+      for (; step < 3; step++) {
+        // The limit moves with every price, so each deposit is sized from what the guard says right now.
+        const { asset, amount } = plan(CONFIG.assets, (await state.reader.check(XLM, ONE)).cap)[step];
         fill(0.25 + step * 0.25);
         note.textContent = `Depositing ${amountText(amount)} ${asset.name}.`;
         show(step, "idle", "Sending");
-        const done = await demo.deposit(deposits[step]);
+        const done = await demo.deposit({ asset, amount });
         if (done.accepted) show(step, "accepted", seal("fits"), `Accepted in ledger ${done.ledger.toLocaleString("en-US")}. `, link(txUrl(done.hash), "See the transaction"));
-        else show(step, "refused", seal("refused"), `Refused by the vault with error ${done.error.code}, ${done.error.name}. Nothing was sent.`);
+        else show(step, "refused", seal("refused"), `Refused by the vault with error ${done.error.code}, ${done.error.name}. No tokens moved.`);
       }
       note.replaceChildren("Done. The deposits came from ", link(`https://stellar.expert/explorer/testnet/account/${address}`, shortId(address)), ".");
       button.textContent = "Send them again";
-      refresh();
+      refresh().catch(() => {});
     } catch (error) {
       if (step < 3) show(step, "failed", "Did not finish");
       note.textContent = `${error.message} Try again in a moment.`;
@@ -661,14 +677,15 @@ function wireTide() {
   each(".answers div, .ids div, .limits li, .meanings li", (n, i) => drift(n, { x: (i % 2 ? 1 : -1) * (wide.matches ? 54 : 14), y: 20 }));
   each(".foot .wrap > *", (n) => drift(n, { y: 40 }));
   tide.add($("name-figure"), { span: 0.5 });
-  tide.add($("plot"), { span: 0.62, late: 60 });
+  // These three take their time, but stand still by the time all of them can be seen.
+  tide.add($("plot"), { span: 0.5 });
 
   // The price runs along the scale the way the oracle followed it.
   const [scale, end] = [document.querySelector(".book-scale"), document.querySelector(".book-mark-end")];
   const [low, high] = [1.057, 106.74];
   tide.add(scale, {
-    span: 0.62,
-    late: 70,
+    span: 0.5,
+    late: 40,
     show(come) {
       end.firstElementChild.textContent = (low + (high - low) * come).toFixed(2);
       end.style.setProperty("--at", `${(0.961 + 96.069 * come).toFixed(3)}%`);
@@ -678,7 +695,16 @@ function wireTide() {
     },
   });
 
-  tide.add(document.querySelector(".code"), { span: 0.7, late: 90 });
+  // The last line is there from the start, and the check comes in above it, line after line.
+  const code = document.querySelector(".code");
+  const lines = [...code.querySelectorAll(".line")];
+  tide.add(code, {
+    span: 0.5,
+    fit() {
+      const [first, last] = [lines[0].offsetTop, lines.at(-1).offsetTop];
+      for (const n of lines) n.style.setProperty("--late", ((n.offsetTop - first) / (last - first)).toFixed(3));
+    },
+  });
 }
 
 /** Every line of the code on its own: the check opens up inside a vault that only had its last line. */
@@ -688,7 +714,7 @@ function splitCode() {
   code.replaceChildren(
     ...lines.flatMap((text, i) => {
       const last = i === lines.length - 1;
-      const line = el("span", { class: last ? "line base" : text ? "line add" : "line", style: `--late:${(i / lines.length).toFixed(2)};--up:${i}` }, text);
+      const line = el("span", { class: last ? "line base" : text ? "line add" : "line" }, text);
       line.style.setProperty("--hang", `${text.search(/\S|$/) + 2}ch`);
       return last ? [line] : [line, "\n"];
     }),
@@ -729,7 +755,9 @@ async function readAsset(asset) {
 }
 
 async function refresh() {
-  await Promise.all([XLM, BTC].map(readAsset));
+  // One asset without an answer leaves the other one standing.
+  const read = await Promise.allSettled([XLM, BTC].map(readAsset));
+  if (read.every((r) => r.status === "rejected")) throw read[0].reason;
   setSeaScale();
   drawBed();
   renderStandings();
@@ -751,8 +779,22 @@ async function refresh() {
     drawBed();
     renderLog();
   } catch {
-    $("log").replaceChildren(el("tr", {}, el("td", { colspan: "6" }, "The RPC did not return the readings. They load again within a minute.")));
+    $("log").replaceChildren(el("tr", {}, el("td", { colspan: "6" }, "Testnet did not return the readings. The page tries again within a minute.")));
   }
+}
+
+/**
+ * A link to a section leads there although the numbers above it are still coming in and push it
+ * down. The page stays with the section until the visitor moves it.
+ */
+function land() {
+  const section = document.getElementById(location.hash.slice(1));
+  if (!section || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
+  scroll.jump(placeOf(section));
+  if (section.closest("#voyage")) return; // the film moves the page there
+  const sizes = new ResizeObserver(() => (scroll.input > 0 ? sizes.disconnect() : scroll.jump(placeOf(section))));
+  sizes.observe($("main"));
+  setTimeout(() => sizes.disconnect(), 8000);
 }
 
 async function start() {
@@ -764,11 +806,12 @@ async function start() {
 wireForm();
 wireSheets();
 wireInfo(scroll);
-wireMenu({ button: $("burger"), menu: $("menu"), scroll, behind: [$("main"), $("foot")], narrow: matchMedia("(max-width: 899.98px)") });
+wireMenu({ button: $("burger"), menu: $("menu"), scroll, behind: [$("main"), $("foot")], narrow: matchMedia("(max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px)") });
 wireDemo();
 wireBrand();
 wireName();
-wireLinks(scroll, (section) => voyage?.placeOf(section) ?? section.getBoundingClientRect().top + scroll.y);
+const placeOf = (section) => voyage?.placeOf(section) ?? section.getBoundingClientRect().top + scroll.y;
+wireLinks(scroll, placeOf);
 showIds();
 showMarket().catch(() => {});
 wireDepths();
@@ -782,7 +825,7 @@ const ready = start().catch((error) => {
 });
 // The first answer belongs in the picture, but a slow testnet must not keep anybody out.
 const patience = new Promise((done) => setTimeout(done, 3200));
-opened.then(openDeep).then(() => Promise.race([ready, patience])).then(loading.open);
-setInterval(() => {
-  if (state.reader && !document.hidden) refresh().catch(() => {});
-}, 60_000);
+opened.then(openDeep).then(() => Promise.race([ready, patience])).then(land).then(loading.open);
+const again = () => state.reader && !document.hidden && refresh().catch(render);
+setInterval(again, 60_000);
+document.addEventListener("visibilitychange", again);

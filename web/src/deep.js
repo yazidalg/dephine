@@ -2,12 +2,14 @@
 // scrolls, at the same speed as the text, so whatever is far away moves slower than the words.
 // The light fades on the way down, and from the dark half on the visitor's pointer is a lamp.
 import * as THREE from "three";
-import { LURE, angler, fish, manta, mould, seeded, shark, whale, wreck } from "./creatures.js";
+import { ANGLER_HINGE, LURE, SHARK_HINGE, angler, fish, manta, mould, seeded, shark, whale, wreck } from "./creatures.js";
+import { apart, flight, set, startle, steer, turned } from "./flight.js";
 
 const VIEW = 12; // world units from the top of the screen to the bottom, where the text is
 const ANGLE = 32;
 const NEAR = VIEW / 2 / Math.tan((ANGLE * Math.PI) / 360); // from the camera to the text
 const TAU = Math.PI * 2;
+const SHY = 4.4; // a click in open water is still felt this far away, in the plane of the text
 /** The water from just under the sand down to the floor. White text stays readable on all of it. */
 export const WATERS = ["#1b74a3", "#12608f", "#0c4775", "#08305a", "#061f41", "#050f28", "#04071a"];
 
@@ -16,6 +18,8 @@ const smooth = (a, b, x) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
+/** The share of the way that something covers in `dt` when it closes in at `rate`. */
+const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 
 const COMMON = /* glsl */ `
 uniform float uTime;
@@ -27,6 +31,7 @@ uniform float uLamp;
 uniform vec3 uLure;
 uniform vec3 uLureInk;
 uniform float uLureOn;
+uniform vec4 uTap; // the last click: x and y over the depth, how much is left of its light, its ring
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -42,6 +47,12 @@ vec3 waterAt(vec3 dir) {
   vec3 c = uWaters[${WATERS.length - 1}];
   for (int i = 0; i < ${WATERS.length - 1}; i++) {
     if (t >= float(i) && t < float(i + 1)) c = mix(uWaters[i], uWaters[i + 1], t - float(i));
+  }
+  if (uTap.z > 0.0) {
+    // A ring of light runs out from where the water was touched.
+    float r = length(dir.xy / max(0.2, -dir.z) - uTap.xy);
+    float ring = (r - uTap.w) * 44.0;
+    c += vec3(0.012, 0.05, 0.075) * uTap.z * (exp(-ring * ring) + 0.6 * uTap.z * exp(-r * r * 900.0)) * (0.4 + 0.9 * uDown);
   }
   return c + vec3(0.006, 0.022, 0.04) * cone(dir) * uLamp;
 }
@@ -63,27 +74,30 @@ vec3 seen(vec3 paint, vec3 n, vec3 world) {
 }
 `;
 
-/** How the animals move: `uStroke` runs on with their swimming. */
+/** How the animals move: `uStroke` runs on with their swimming, `uForce` makes a beat harder. */
 const BENDS = {
   none: "",
   whale: "p.y += smoothstep(-2.5, 6.0, p.x) * 0.72 * sin(uStroke - p.x * 0.5) - 0.12 * sin(uStroke + 0.6) * smoothstep(1.0, -5.0, p.x); if (abs(p.z) > 1.25 && p.x < 0.0) p.y += (abs(p.z) - 1.25) * 0.28 * sin(uStroke * 0.7);",
   shark: "p.z += smoothstep(-1.4, 3.2, p.x) * 0.46 * sin(uStroke - p.x * 1.05) - 0.05 * sin(uStroke + 0.9);",
-  manta: "float wing = abs(p.z) / 2.7; p.y += 1.15 * pow(wing, 1.7) * sin(uStroke - wing * 1.5) + 0.12 * sin(uStroke); p.z *= 1.0 - 0.1 * wing * abs(sin(uStroke - wing));",
+  manta: "float wing = abs(p.z) / 2.7; p.y += 1.15 * (1.0 + 0.55 * uForce) * pow(wing, 1.7) * sin(uStroke - wing * 1.5) + 0.12 * sin(uStroke); p.z *= 1.0 - 0.1 * wing * abs(sin(uStroke - wing));",
   fish: "p.z += (p.x + 0.5) * (p.x + 0.5) * 0.2 * sin(uTime * 9.0 + aPhase * 40.0 - p.x * 4.0);",
   worm: "p.x += 0.07 * p.y * p.y * sin(uTime * 1.1 + p.z * 2.0 + p.x); p.z += 0.05 * p.y * p.y * cos(uTime * 0.8 + p.x * 2.0);",
   angler: "p.z += smoothstep(0.2, 2.4, p.x) * 0.3 * sin(uStroke - p.x); if (p.y > 0.95 && p.x < 0.1) p.x += (p.y - 0.95) * 0.1 * sin(uStroke * 0.6);",
 };
 
-function solid(shared, { bend = "none", facets = false } = {}) {
+/** `hinge` is where the jaw turns, for those that have one. */
+function solid(shared, { bend = "none", facets = false, hinge = null } = {}) {
+  const h = hinge && `vec2(${hinge.map((n) => n.toFixed(3)).join(", ")})`;
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uStroke: { value: 0 } },
+    uniforms: { ...shared, uStroke: { value: 0 }, uForce: { value: 0 }, uJaw: { value: 0 } },
     vertexColors: true,
     side: THREE.DoubleSide,
     vertexShader: `
-      uniform float uTime; uniform float uStroke; varying vec3 vInk; varying vec3 vN; varying vec3 vWorld;
-      ${bend === "fish" ? "attribute float aPhase;" : ""}
+      uniform float uTime; uniform float uStroke; uniform float uForce; uniform float uJaw; varying vec3 vInk; varying vec3 vN; varying vec3 vWorld;
+      ${bend === "fish" ? "attribute float aPhase;" : ""} ${hinge ? "attribute float aJaw;" : ""}
       void main() {
         vec3 p = position; vec3 n = normal;
+        ${hinge ? `if (aJaw > 0.5) { mat2 open = mat2(cos(uJaw), sin(uJaw), -sin(uJaw), cos(uJaw)); p.xy = ${h} + open * (p.xy - ${h}); n.xy = open * n.xy; }` : ""}
         ${BENDS[bend]}
         vec4 w = vec4(p, 1.0);
         #ifdef USE_INSTANCING
@@ -148,9 +162,10 @@ function jellies(shared, count) {
   const glow = (isBell) =>
     new THREE.ShaderMaterial({
       uniforms: shared, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      // aLife is: a number of its own, how far the bell is shut, its light, and the shock in it.
       vertexShader: `uniform float uTime; attribute vec4 aLife; varying vec3 vN; varying vec3 vWorld; varying vec2 vAt; varying vec4 vLife;
         void main() {
-          vec3 p = position; float beat = pow(0.5 + 0.5 * sin(uTime * 1.5 + aLife.x * 40.0), 2.0) + aLife.y;
+          vec3 p = position; float beat = aLife.y;
           ${isBell
             ? "float low = 1.0 - clamp(p.y / 0.88, 0.0, 1.0); p.xz *= 1.0 - 0.3 * beat * low * low; p.y *= 1.0 + 0.14 * beat; vAt = vec2(low, atan(position.z, position.x));"
             : "vAt = uv; float t = uv.x; p.xz *= 1.0 - 0.3 * beat * (1.0 - t); p.x += t * 0.34 * sin(uTime * 1.3 - t * 5.0 + aLife.x * 30.0 + uv.y * 4.0); p.z += t * 0.26 * cos(uTime * 1.1 - t * 4.4 + aLife.x * 17.0 + uv.y * 9.0);"}
@@ -163,8 +178,9 @@ function jellies(shared, count) {
           vec3 c = mix(vec3(0.112, 0.107, 0.79), vec3(0.127, 0.645, 1.0), ${isBell ? "vAt.x" : "0.35 + 0.65 * vAt.x"});
           ${isBell
             ? "float rim = pow(1.0 - abs(dot(normalize(vN), v / far)), 1.8); float ribs = 0.5 + 0.5 * cos(vAt.y * 16.0); float a = 0.12 + 0.85 * rim + 0.2 * ribs * smoothstep(0.35, 1.0, vAt.x) + 0.4 * smoothstep(0.93, 1.0, vAt.x); c += vec3(0.5, 0.4, 0.45) * smoothstep(0.42, 0.1, vAt.x) * (0.5 + 0.5 * cos(vAt.y * 4.0));"
-            : "float a = (vAt.y > 1.5 ? 0.42 : 0.5) * pow(1.0 - vAt.x, 1.3);"}
-          gl_FragColor = vec4(c * a * vLife.z * (1.0 + 1.4 * vLife.y) * exp(-max(far - 15.0, 0.0) * 0.04), 1.0);
+            : "float a = (vAt.y > 1.5 ? 0.42 : 0.5) * pow(1.0 - vAt.x, 1.3); a += vLife.w * 1.3 * smoothstep(0.36, 0.5, abs(fract(vAt.x * 1.3 - uTime * 1.9 + vAt.y * 5.3) - 0.5)) * (1.0 - vAt.x);"}
+          c = mix(c, vec3(0.3, 0.72, 1.0), 0.5 * vLife.w);
+          gl_FragColor = vec4(c * a * vLife.z * (1.0 + 0.55 * vLife.w) * exp(-max(far - 15.0, 0.0) * 0.04), 1.0);
           #include <colorspace_fragment>
         }`,
     });
@@ -177,6 +193,49 @@ function jellies(shared, count) {
     parts.push(m);
   }
   return { parts, life };
+}
+
+/** Sparks that jump from a jellyfish: ribbons between two points that bend anew many times a second. */
+const KINKS = 12;
+function lightning(count) {
+  const [at, index] = [[], []];
+  for (let k = 0; k < count; k++) {
+    for (let i = 0; i <= KINKS; i++) {
+      at.push(k, i / KINKS, -1, k, i / KINKS, 1);
+      const a = (k * (KINKS + 1) + i) * 2;
+      if (i) index.push(a - 2, a - 1, a, a - 1, a + 1, a);
+    }
+  }
+  const shape = new THREE.BufferGeometry();
+  shape.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); // which one, how far along, which side
+  shape.setIndex(index);
+  const points = () => Array.from({ length: count }, () => new THREE.Vector3());
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uFrom: { value: points() }, uTo: { value: points() }, uOn: { value: new Array(count).fill(0) } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uTime; uniform vec3 uFrom[${count}]; uniform vec3 uTo[${count}]; uniform float uOn[${count}]; varying float vSide; varying float vOn;
+      float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      vec3 bolt(vec3 a, vec3 b, float t, float own) {
+        vec3 way = b - a; vec3 u = normalize(cross(way, vec3(0.31, 0.22, 1.0))); vec3 v = normalize(cross(way, u));
+        float kink = floor(t * ${KINKS}.0 + 0.5) + own * 17.0; float beat = floor(uTime * 26.0);
+        vec2 r = vec2(hash(vec2(kink * 1.7 + 3.1, beat * 0.37)), hash(vec2(beat * 0.53 + 1.3, kink * 2.3))) - 0.5;
+        return a + way * t + (u * r.x + v * r.y) * (0.16 + 0.24 * length(way)) * sin(3.1416 * t);
+      }
+      void main() {
+        int k = int(position.x + 0.5); float t = position.y; float next = t < 0.99 ? 1.0 / ${KINKS}.0 : -1.0 / ${KINKS}.0;
+        vec4 q = viewMatrix * vec4(bolt(uFrom[k], uTo[k], t, position.x), 1.0); vec4 r = viewMatrix * vec4(bolt(uFrom[k], uTo[k], t + next, position.x), 1.0);
+        vec2 way = (r.xy - q.xy) * sign(next); way /= max(length(way), 0.0001);
+        q.xy += vec2(-way.y, way.x) * position.z * 0.075 * (1.0 - 0.45 * t) * step(0.01, uOn[k]);
+        vSide = position.z; vOn = uOn[k]; gl_Position = projectionMatrix * q;
+      }`,
+    fragmentShader: `varying float vSide; varying float vOn; void main() { float s = 1.0 - abs(vSide);
+        gl_FragColor = vec4((vec3(0.10, 0.42, 1.0) * s * s * 0.7 + vec3(0.8, 0.96, 1.0) * smoothstep(0.62, 0.92, s)) * vOn, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(shape, material);
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
 const DOTS = (ring) => `varying float vA; varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
@@ -193,6 +252,7 @@ export function createDeep(canvas, { calm = false } = {}) {
     uWaters: { value: WATERS.map((c) => new THREE.Color(c)) },
     uLampDir: { value: new THREE.Vector3(0, 0, -1) }, uLamp: { value: 0 },
     uLure: { value: new THREE.Vector3(0, -999, 0) }, uLureInk: { value: new THREE.Color() }, uLureOn: { value: 0 },
+    uTap: { value: new THREE.Vector4() },
   };
 
   // The open water, with shafts of light as long as the sun reaches.
@@ -237,35 +297,114 @@ export function createDeep(canvas, { calm = false } = {}) {
     return life;
   };
 
-  /** An animal on a wide loop: it comes towards you, passes, and goes round behind. */
-  function swimmer(geometry, bend, { wide, deep, z, period, size, stroke, roll = 0, bob = 0.5, phase = 0.14, x = 0, turn = 1 }) {
-    const material = solid(uniforms, { bend });
+  const dice = seeded(4711);
+  /**
+   * An animal on a wide loop: it comes towards you, passes, and goes round behind. `frame` are its
+   * bones for a click, as [from, to, half as thick], and `answer(l, s)` says what it wants to do
+   * `s` seconds after one. Speeds are added up into phases here: time is never multiplied by one.
+   */
+  function swimmer(geometry, bend, { wide, deep, z, period, size, stroke, roll = 0, bob = 0.5, phase = 0.14, x = 0, turn = 1, hinge, frame: bones, spring: [pull, drag, top], nimble, answer }) {
+    const material = solid(uniforms, { bend, hinge });
+    const { uStroke, uForce, uJaw } = material.uniforms;
     const [course, body] = [new THREE.Group(), new THREE.Mesh(geometry, material)];
     body.scale.setScalar(size);
-    body.rotation.x = roll;
     body.frustumCulled = false;
     course.add(body);
-    const life = add(course, size * 4 + bob, (t) => {
-      const a = phase * TAU + (turn * t * TAU) / period + life.haste;
-      const [w, c, s] = [Math.min(wide, half * 0.95), Math.cos(a), Math.sin(a)];
-      course.position.set(x * half + w * c, life.y + bob * Math.sin(a * 2), z + deep * s);
-      const [dx, dz] = [-w * s * turn, deep * c * turn];
-      course.rotation.y = Math.atan2(dz, -dx);
-      material.uniforms.uStroke.value = t * stroke + life.haste * 14;
+    const life = add(course, size * 4 + bob + 2.5, (t, dt) => {
+      life.at += dt;
+      if (life.at >= 0) {
+        life.haste = life.row = 1;
+        life.strain = life.gape = life.lean = 0;
+        life.keen = false;
+        if (life.at < 4) answer(life, life.at, dt);
+        if (!life.keen) set(life.want, 0, 0, 0);
+      }
+      life.pace += (life.haste - life.pace) * ease(dt, 3.2);
+      life.oar += (life.row - life.oar) * ease(dt, 5);
+      const rate = ((turn * TAU) / period) * life.pace;
+      life.way += rate * dt;
+      const w = Math.min(wide, half * 0.95);
+      const c = Math.cos(life.way);
+      const s = Math.sin(life.way);
+      const { path, off, vel, keen } = life;
+      set(path, x * half + w * c, life.y + bob * Math.sin(life.way * 2), z + deep * s);
+      steer(life, dt, keen ? pull : 0.9, keen ? drag : 1.7, top); // it takes its time to come back
+      course.position.set(path.x + off.x, path.y + off.y, path.z + off.z);
+      // It looks where it is going, turns no faster than it can, and leans into the turn.
+      const led = keen ? 1 : 0.3;
+      const vx = vel.x * led - w * s * rate;
+      const vy = vel.y * led + bob * 2 * Math.cos(life.way * 2) * rate;
+      const vz = vel.z * led + deep * c * rate;
+      const to = Math.atan2(vz, -vx);
+      // Too slow to steer, it keeps its head where it is.
+      const firm = Math.min(1, Math.hypot(vx, vz));
+      const yaw = life.yaw === null || calm ? to : turned(life.yaw, to, ease(dt, nimble) * firm, nimble * 0.55 * dt);
+      const share = ease(dt, nimble * 0.7);
+      const bank = dt ? clamp(((yaw - (life.yaw ?? yaw)) / dt) * 0.16, -0.5, 0.5) : 0;
+      life.yaw = course.rotation.y = yaw;
+      life.tilt += (life.lean + bank - life.tilt) * share;
+      life.nod += (-Math.atan2(vy, Math.hypot(vx, vz) + 0.4) * 0.8 - life.nod) * share;
+      body.rotation.set(roll + life.tilt, 0, life.nod);
+      uStroke.value += stroke * life.oar * dt;
+      uForce.value += (life.strain - uForce.value) * ease(dt, life.strain ? 9 : 1.6);
+      // A mouth opens fast and shuts faster.
+      uJaw.value += (life.gape - uJaw.value) * ease(dt, life.gape ? 13 : 34);
     });
-    life.haste = 0;
-    life.fear = 0;
+    Object.assign(life, flight(), { bones, body, path: { x: 0, y: 0, z: 0 }, way: phase * TAU, haste: 1, pace: 1, row: 1, oar: 1, strain: 0, gape: 0, lean: 0, keen: false, tilt: 0, nod: 0, yaw: null, side: 1 });
     return life;
   }
 
+  const go = (l, { x, y, z }) => {
+    l.keen = true;
+    set(l.want, x, y, z);
+  };
+  // One hard beat of the wings, then it banks and glides off, deeper into the picture.
+  const glide = (l, s) => {
+    l.row = s < 0.6 ? 1 + 3 * l.k : s < 2.8 ? 0.3 : 1;
+    l.strain = s < 0.65 ? l.k : 0;
+    l.haste = s < 2.4 ? 1 + 1.3 * l.k : 1;
+    l.lean = s > 0.2 && s < 2.2 ? 0.55 * l.k * l.side : 0;
+    if (s > 0.18 && s < 2.8) go(l, l.flee);
+  };
+  // Slow and heavy: a deep dip, and its breath goes up.
+  const dip = (l, s, dt) => {
+    l.haste = s < 2.6 ? 1 + 0.8 * l.k : 1;
+    if (s < 2.6) go(l, l.flee);
+    l.air -= dt;
+    if (s < 0.25 || s > 1.5 || l.air > 0 || l.k < 0.25) return;
+    l.air = 0.05;
+    hole.set(-3.6, 0.75, 0).applyMatrix4(l.body.matrixWorld);
+    blow(hole.x, hole.y, hole.z, 1, 0.5, 1.7);
+  };
+  // It turns to the click, darts past it and bites, or it is off if the click came from behind.
+  const strike = (l, s) => {
+    l.haste = s < 1.1 ? 1 + (l.bites ? 1.4 : 2.4) * l.k : 1;
+    l.row = s < 1.3 ? 1 + 2.2 * l.k : 1;
+    if (!l.bites) {
+      if (s < 1.5) go(l, l.flee);
+      return;
+    }
+    l.gape = s > 0.06 && s < 0.6 ? 0.62 * (0.5 + 0.5 * l.k) : 0;
+    if (s > 0.8) return;
+    const { path, prey, want } = l;
+    l.keen = true;
+    set(want, prey.x - path.x, prey.y - path.y, prey.z - path.z);
+    const far = Math.hypot(want.x, want.y, want.z);
+    const most = 3.4 * (0.4 + 0.6 * l.k);
+    if (far > most) set(want, (want.x * most) / far, (want.y * most) / far, (want.z * most) / far);
+  };
+  const hole = new THREE.Vector3();
+  const jaws = { hinge: SHARK_HINGE, frame: [[[-2.6, 0, 0], [2.8, 0.1, 0], 0.45]], spring: [20, 8, 6.5], nimble: 7, answer: strike };
   const spots = {
-    manta: swimmer(manta(), "manta", { wide: 7.5, deep: 5, z: -6.5, period: 34, size: 0.92, stroke: 1.5, roll: 0.72, x: 0.12 }),
-    whale: swimmer(whale(), "whale", { wide: 9, deep: 7, z: -13, period: 96, size: 1.25, stroke: 0.9, phase: 0.1, x: 0.1 }),
+    manta: swimmer(manta(), "manta", { wide: 7.5, deep: 5, z: -6.5, period: 34, size: 0.92, stroke: 1.5, roll: 0.72, x: 0.12, frame: [[[-1.3, 0, 0], [2.4, 0, 0], 0.6], [[0.4, 0, -2.4], [0.4, 0, 2.4], 0.5]], spring: [4.5, 3.4, 3.6], nimble: 2.6, answer: glide }),
+    whale: swimmer(whale(), "whale", { wide: 9, deep: 7, z: -13, period: 96, size: 1.25, stroke: 0.9, phase: 0.1, x: 0.1, frame: [[[-4.9, -0.2, 0], [5.4, 0.1, 0], 1.1]], spring: [1.5, 1.9, 1.5], nimble: 1.3, answer: dip }),
     sharks: [
-      swimmer(shark(), "shark", { wide: 6.4, deep: 5, z: -6, period: 31, size: 0.98, stroke: 2.5, phase: 0.05, x: 0.22 }),
-      swimmer(shark(), "shark", { wide: 7.4, deep: 4, z: -13, period: 43, size: 0.9, stroke: 2.2, phase: 0.55, x: 0.05, turn: -1 }),
+      swimmer(shark(), "shark", { wide: 6.4, deep: 5, z: -6, period: 31, size: 0.98, stroke: 2.5, phase: 0.05, x: 0.22, ...jaws }),
+      swimmer(shark(), "shark", { wide: 7.4, deep: 4, z: -13, period: 43, size: 0.9, stroke: 2.2, phase: 0.55, x: 0.05, turn: -1, ...jaws }),
     ],
   };
+  spots.whale.air = 0;
+  for (const s of spots.sharks) Object.assign(s, { prey: new THREE.Vector3(), bites: false });
 
   // ---- the shoals
   const SHOAL = 64;
@@ -276,21 +415,34 @@ export function createDeep(canvas, { calm = false } = {}) {
     const mesh = new THREE.InstancedMesh(shoalShape, solid(uniforms, { bend: "fish" }), SHOAL);
     mesh.frustumCulled = false;
     const own = Array.from({ length: SHOAL }, () => ({ a: random() * TAU, r: 0.75 + random() * 0.85, h: (random() - 0.5) * 2, v: 0.8 + random() * 0.4, s: 0.42 + random() * 0.24 }));
-    const life = add(mesh, 4, (t) => {
-      const [cx, cz] = [life.x * half + Math.sin(t * 0.13 + which * 2) * half * 0.24, (which ? -8 : -3.5) + Math.cos(t * 0.11) * 1.5];
-      const spread = 1 + life.fear * 1.5;
-      own.forEach((f, i) => {
-        const a = f.a + t * 0.42 * f.v + life.haste;
-        const r = f.r * (1.55 + 0.35 * Math.sin(t * 0.3 + f.h * 2)) * spread;
-        dummy.position.set(cx + Math.cos(a) * r * 1.35, life.y + f.h * 0.95 * spread + 0.4 * Math.sin(a * 2 + t * 0.2), cz + Math.sin(a) * r);
-        dummy.rotation.set(0, Math.atan2(Math.cos(a), Math.sin(a) * 1.35), 0.2 * Math.cos(a * 2 + t * 0.2));
+    for (const f of own) Object.assign(f, flight(), { yaw: null, d: 0, place: new THREE.Vector3() });
+    const life = add(mesh, 6, (t, dt) => {
+      const cx = life.x * half + Math.sin(t * 0.13 + which * 2) * half * 0.24;
+      const cz = (which ? -8 : -3.5) + Math.cos(t * 0.11) * 1.5;
+      for (let i = 0; i < SHOAL; i++) {
+        const f = own[i];
+        const a = f.a + t * 0.42 * f.v;
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const r = f.r * (1.55 + 0.35 * Math.sin(t * 0.3 + f.h * 2));
+        // Every fish has its own way out, and its own moment to take it. The shoal closes behind.
+        f.at += dt;
+        const away = f.at >= 0 && f.at < 0.75;
+        if (away) set(f.want, f.flee.x, f.flee.y, f.flee.z);
+        else if (f.at >= 0) set(f.want, 0, 0, 0);
+        steer(f, dt, away ? 30 : 1.7, away ? 8.5 : 2.3, 6);
+        dummy.position.set(cx + c * r * 1.35 + f.off.x, life.y + f.h * 0.95 + 0.4 * Math.sin(a * 2 + t * 0.2) + f.off.y, cz + s * r + f.off.z);
+        const swim = 0.42 * f.v * r;
+        const to = Math.atan2(c * swim + f.vel.z, s * 1.35 * swim - f.vel.x);
+        f.yaw = f.yaw === null || calm ? to : turned(f.yaw, to, ease(dt, 11), 12 * dt);
+        dummy.rotation.set(0, f.yaw, 0.2 * Math.cos(a * 2 + t * 0.2) - clamp(f.vel.y * 0.16, -0.7, 0.7));
         dummy.scale.setScalar(f.s * life.size);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
-      });
+      }
       mesh.instanceMatrix.needsUpdate = true;
     });
-    return Object.assign(life, { x: 0.45, size: 1, haste: 0, fear: 0 });
+    return Object.assign(life, { x: 0.45, size: 1, own, mesh });
   });
 
   // ---- the ship that went down, on a shelf of rock that comes out of the right side
@@ -333,39 +485,109 @@ export function createDeep(canvas, { calm = false } = {}) {
   const BELLS = 11;
   const { parts: bells, life: bellLife } = jellies(uniforms, BELLS);
   const near = new THREE.Vector3();
-  const drift = Array.from({ length: BELLS }, (_, i) => ({ lit: 1, x: (i % 2 ? 1 : -1) * (0.52 + random() * 0.42), z: -1.5 - random() * 9, y: (i + 0.5) / BELLS, s: 0.5 + random() * 0.55, v: 0.12 + random() * 0.1, p: random(), fear: 0 }));
+  const drift = Array.from({ length: BELLS }, (_, i) => ({ lit: 1, x: (i % 2 ? 1 : -1) * (0.52 + random() * 0.42), z: -1.5 - random() * 9, y: (i + 0.5) / BELLS, s: 0.5 + random() * 0.55, v: 0.12 + random() * 0.1, p: random() }));
+  for (const j of drift) Object.assign(j, flight(), { at3: new THREE.Vector3(), size: j.s, beat: j.p * 40, rush: 1, shut: 0, shock: 0, glowAt: Infinity, glow: 0 });
   const bloom = new THREE.Group();
   bloom.add(...bells);
-  spots.jellies = add(bloom, 0, (t, dt) => {
+  spots.jellies = add(bloom, 2, (t, dt) => {
     const span = spots.jellies.long;
-    drift.forEach((j, i) => {
-      j.fear = Math.max(0, j.fear - dt * 0.7);
+    for (let i = 0; i < BELLS; i++) {
+      const j = drift[i];
+      j.at += dt;
+      j.glowAt += dt;
+      const pumping = j.at >= 0 && j.at < 1.7;
+      if (pumping) set(j.want, j.flee.x, j.flee.y, j.flee.z);
+      else if (j.at >= 0) set(j.want, 0, 0, 0);
+      j.rush += ((pumping ? 1 + 3.2 * j.k : 1) - j.rush) * ease(dt, 4);
+      j.beat += dt * 1.5 * j.rush;
+      const snap = j.at >= 0 && j.at < 0.24 ? j.k : 0;
+      j.shut += (snap - j.shut) * ease(dt, snap ? 24 : 4);
+      const pulse = (0.5 + 0.5 * Math.sin(j.beat)) ** 2;
+      // Every beat of the bell is a push. On the way back it only drifts.
+      steer(j, dt, pumping ? 3 + 13 * Math.max(pulse, j.shut) : 0.5, pumping ? 3.4 : 1.5, 3.4);
+      const shining = j.glowAt >= 0 && j.glowAt < 0.42 ? j.glow : 0;
+      j.shock += (shining - j.shock) * ease(dt, shining > j.shock ? 30 : 5);
       const up = (((j.y + (t * j.v) / span) % 1) + 1) % 1;
       const seen01 = smooth(0, 0.07, up) * smooth(1, 0.93, up);
-      dummy.position.set(j.x * half + 0.5 * Math.sin(t * 0.21 + i), spots.jellies.y + (up - 0.5) * span + j.fear * 0.8, j.z);
-      dummy.rotation.set(0.16 * Math.sin(t * 0.3 + i), i, 0.2 * Math.sin(t * 0.24 + i * 2));
-      dummy.scale.setScalar(j.s * (half < 5 ? 0.62 : 1));
+      j.size = j.s * (half < 5 ? 0.62 : 1);
+      dummy.position.set(j.x * half + 0.5 * Math.sin(t * 0.21 + i) + j.off.x, spots.jellies.y + (up - 0.5) * span + j.off.y, j.z + j.off.z);
+      dummy.rotation.set(0.16 * Math.sin(t * 0.3 + i) + clamp(j.vel.z * 0.14, -0.5, 0.5), i, 0.2 * Math.sin(t * 0.24 + i * 2) - clamp(j.vel.x * 0.16, -0.5, 0.5));
+      dummy.scale.setScalar(j.size);
       dummy.updateMatrix();
+      j.at3.copy(dummy.position);
       for (const m of bells) m.setMatrixAt(i, dummy.matrix);
       // They turn their light down while they pass behind words.
-      j.lit += ((behindWords(near.copy(dummy.position), dummy.scale.x) ? 0.13 : 1) - j.lit) * (1 - Math.exp(-dt * 3));
-      bellLife.setXYZW(i, j.p, j.fear * 0.6, seen01 * j.lit, 0);
-    });
+      j.lit += ((behindWords(dummy.position, j.size) ? 0.13 : 1) - j.lit) * ease(dt, pumping ? 9 : 3);
+      j.shown = seen01 * j.lit;
+      bellLife.setXYZW(i, j.p, pulse + j.shut * 0.9, j.shown, j.shock);
+    }
     for (const m of bells) m.instanceMatrix.needsUpdate = true;
     bellLife.needsUpdate = true;
+    spark(dt);
   });
   spots.jellies.long = 20;
 
+  // The one that was hit gives a shock: sparks over its tentacles, and out into the water.
+  const ARCS = 14;
+  const arcs = lightning(ARCS);
+  const bolts = Array.from({ length: ARCS }, () => ({ j: null, left: 0, turn: 0, out: false, dim: 1, from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 } }));
+  let nextArc = 0;
+  bloom.add(arcs);
+  arcs.visible = false;
+  function shock(j) {
+    for (let k = 0; k < 7; k++) {
+      const b = bolts[nextArc++ % ARCS];
+      b.j = j;
+      b.left = 0.42 + dice() * 0.18;
+      b.turn = 0;
+      b.out = k > 3;
+    }
+  }
+  function spark(dt) {
+    const { uFrom, uTo, uOn, uTime } = arcs.material.uniforms;
+    uTime.value = now;
+    arcs.visible = false;
+    for (let k = 0; k < ARCS; k++) {
+      const b = bolts[k];
+      b.left -= dt;
+      const { j } = b;
+      uOn.value[k] = b.left > 0 && j.at >= 0 ? Math.min(1, b.left * 7) * j.shown * b.dim : 0;
+      if (!uOn.value[k]) continue;
+      arcs.visible = true;
+      b.turn -= dt;
+      if (b.turn < 0) {
+        // It jumps to another place several times before it dies.
+        b.turn = 0.07 + dice() * 0.07;
+        const a = dice() * TAU;
+        const a2 = dice() * TAU;
+        const low = 0.3 + dice() * 1.1;
+        set(b.from, 0.8 * Math.cos(a), -0.05 - (b.out ? low : 0), 0.8 * Math.sin(a));
+        if (b.out) set(b.to, 1.9 * Math.cos(a) + 0.5 * Math.cos(a2), -low - 0.9 * dice(), 1.6 * Math.sin(a) + 0.4);
+        else set(b.to, 0.5 * Math.cos(a2), -1.5 - 1.2 * dice(), 0.5 * Math.sin(a2));
+        near.set(j.at3.x + b.to.x * j.size, j.at3.y + b.to.y * j.size, j.at3.z + b.to.z * j.size);
+        b.dim = behindWords(near, 0.15) ? 0.15 : 1;
+      }
+      uFrom.value[k].set(j.at3.x + b.from.x * j.size, j.at3.y + b.from.y * j.size, j.at3.z + b.from.z * j.size);
+      uTo.value[k].set(j.at3.x + b.to.x * j.size, j.at3.y + b.to.y * j.size, j.at3.z + b.to.z * j.size);
+    }
+  }
+
   /** Whether something of this size is on the screen where there are words. */
   function behindWords(p, size) {
-    const far = NEAR / (camera.position.z - p.z);
-    const [x, y] = [width / 2 + p.x * far * unit, scroll + height / 2 - (p.y - camera.position.y) * far * unit];
-    const [w2, h2] = [size * far * unit * 1.1, size * far * unit * 3];
-    return words.some(([l, t, r, b]) => x + w2 > l && x - w2 < r && y + h2 > t && y - w2 < b);
+    const far = (NEAR / (NEAR - p.z)) * unit;
+    const x = width / 2 + p.x * far;
+    const y = scroll + height / 2 - (p.y - camera.position.y) * far;
+    const w2 = size * far * 1.1;
+    const h2 = size * far * 3;
+    for (let k = 0; k < words.length; k++) {
+      const box = words[k];
+      if (x + w2 > box[0] && x - w2 < box[2] && y + h2 > box[1] && y - w2 < box[3]) return true;
+    }
+    return false;
   }
 
   // ---- the anglerfish, which brings its own lamp
-  const hunter = new THREE.Mesh(angler(), solid(uniforms, { bend: "angler" }));
+  const hunter = new THREE.Mesh(angler(), solid(uniforms, { bend: "angler", hinge: ANGLER_HINGE }));
   hunter.frustumCulled = false;
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 14), new THREE.MeshBasicMaterial({ color: 0xd8fbff }));
   bulb.position.set(...LURE);
@@ -374,20 +596,44 @@ export function createDeep(canvas, { calm = false } = {}) {
     vertexShader: "varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: "uniform float uOn; varying vec2 vAt; void main() { float r = length(vAt); gl_FragColor = vec4(vec3(0.16, 0.62, 0.8) * uOn * (0.5 * pow(max(0.0, 1.0 - r), 2.6) + 0.9 * pow(max(0.0, 1.0 - r * 3.2), 2.0)), 1.0); }",
   }));
-  halo.position.set(LURE[0], LURE[1], 0.3);
   const lair = new THREE.Group();
   lair.add(hunter, bulb, halo);
-  const lurking = add(lair, 3, (t) => {
-    lair.position.set(lurking.x * half + 0.35 * Math.sin(t * 0.37), lurking.y + 0.28 * Math.sin(t * 0.6), -2.2 + lurking.fear * -3);
-    lair.rotation.set(0, 0.42 + 0.14 * Math.sin(t * 0.29) - lurking.fear * 0.7, 0.05 * Math.sin(t * 0.5));
-    lair.scale.setScalar(lurking.size);
-    hunter.material.uniforms.uStroke.value = t * 2 + lurking.haste * 10;
-    // The lamp flickers the way a failing one does, and goes out when it is startled.
-    uniforms.uLureOn.value = (0.86 + 0.14 * Math.sin(t * 2.3) * Math.sin(t * 5.1)) * (1 - Math.min(1, lurking.fear * 2));
+  // A click near it is prey: the lamp flares, it lunges and bites, and backs off into the dark.
+  const lurking = add(lair, 6, (t, dt) => {
+    const l = lurking;
+    l.at += dt;
+    const s = l.at;
+    const hunting = s >= 0 && s < 0.62;
+    const hiding = s >= 0.62 && s < 2.7;
+    if (hunting) {
+      const way = s < 0.15 ? -0.12 : 1; // it gathers itself first
+      set(l.want, l.flee.x * way, l.flee.y * way, l.flee.z * way);
+    } else if (hiding) set(l.want, 0.5, -0.3, -4.4 * l.k);
+    else if (s >= 0) set(l.want, 0, 0, 0);
+    steer(l, dt, hunting ? 62 : hiding ? 5 : 1.1, hunting ? 7 : hiding ? 3 : 2, 8.5);
+    l.rush += ((hunting ? 4.5 : hiding ? 2 : 1) - l.rush) * ease(dt, 6);
+    hunter.material.uniforms.uStroke.value += dt * 2 * l.rush;
+    const { uJaw } = hunter.material.uniforms;
+    const gape = s > 0.04 && s < 0.46 ? 0.68 * (0.5 + 0.5 * l.k) : 0;
+    uJaw.value += (gape - uJaw.value) * ease(dt, gape ? 15 : 36);
+    const rest = 0.42 + 0.14 * Math.sin(t * 0.29);
+    const to = hunting ? Math.atan2(l.flee.z, -l.flee.x) : hiding ? rest - 0.8 * l.k : rest;
+    l.yaw = l.yaw === null || calm ? to : turned(l.yaw, to, ease(dt, hunting ? 9 : 2), (hunting ? 5.5 : 1.6) * dt);
+    lair.position.set(l.x * half + 0.35 * Math.sin(t * 0.37) + l.off.x, l.y + 0.28 * Math.sin(t * 0.6) + l.off.y, -2.2 + l.off.z);
+    lair.rotation.set(0, l.yaw, 0.05 * Math.sin(t * 0.5));
+    lair.scale.setScalar(l.size);
+    // Its glow is a flat sheet, so it has to keep facing us.
+    halo.rotation.y = -l.yaw;
+    halo.position.set(LURE[0] - 0.3 * Math.sin(l.yaw), LURE[1], 0.3 * Math.cos(l.yaw));
+    // The lamp flickers the way a failing one does. It flares for the prey, and is out in hiding.
+    const glow = s >= 0 && s < 0.5 ? 1 + 1.1 * l.k : hiding ? 1 - 0.92 * l.k : 1;
+    l.lamp += (glow - l.lamp) * ease(dt, glow > 1 ? 18 : hiding ? 5 : 1.2);
+    uniforms.uLureOn.value = (0.86 + 0.14 * Math.sin(t * 2.3) * Math.sin(t * 5.1)) * l.lamp;
+    bulb.material.color.setRGB(0.68, 0.96, 1).multiplyScalar(Math.min(1, 0.2 + 0.8 * l.lamp));
     bulb.getWorldPosition(uniforms.uLure.value);
     uniforms.uLureInk.value.setRGB(0.42, 0.95, 1.0);
   });
-  spots.angler = Object.assign(lurking, { x: 0.55, size: 1, haste: 0, fear: 0 });
+  spots.angler = Object.assign(lurking, flight(), { x: 0.55, size: 1, rush: 1, lamp: 1, yaw: null });
 
   // ---- the floor
   const floor = new THREE.Mesh(sheet(96, 40, (u, v) => {
@@ -463,7 +709,7 @@ export function createDeep(canvas, { calm = false } = {}) {
   scene.add(snow);
 
   // ---- bubbles: some rise from the rock, and a burst follows every tap
-  const AIR = 90;
+  const AIR = 140;
   const air = Array.from({ length: AIR }, () => ({ x: 0, y: 0, z: 0, v: 0, left: 0, size: 0, lit: 0, p: random() * TAU }));
   const airShape = new THREE.BufferGeometry();
   const airAt = new THREE.BufferAttribute(new Float32Array(AIR * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -480,10 +726,16 @@ export function createDeep(canvas, { calm = false } = {}) {
   scene.add(bubbles);
   let nextAir = 0;
   let vent = 0;
-  function blow(x, y, z, count, spread) {
+  function blow(x, y, z, count, spread, fast = 1) {
     for (let k = 0; k < count; k++) {
       const b = air[nextAir++ % AIR];
-      Object.assign(b, { x: x + (random() - 0.5) * spread, y: y + (random() - 0.5) * spread, z, v: 1.1 + random() * 1.3, left: 5 + random() * 2, size: 0.05 + random() ** 2 * 0.16, lit: 0 });
+      b.x = x + (random() - 0.5) * spread;
+      b.y = y + (random() - 0.5) * spread;
+      b.z = z;
+      b.v = (1.1 + random() * 1.3) * fast;
+      b.left = 5 + random() * 2;
+      b.size = 0.05 + random() ** 2 * 0.16;
+      b.lit = 0;
     }
   }
   function drawAir(dt) {
@@ -508,6 +760,120 @@ export function createDeep(canvas, { calm = false } = {}) {
   let pointed = null;
   const wayTo = (x, y, into) => into.set((x * 2 - 1) * half, (0.5 - y) * VIEW, -NEAR).normalize();
 
+  // ---- a click. Each animal has its own answer to it, and only those near it answer at all.
+  let tapped = 0; // how deep the last click was
+  const [spot, head, tail] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  /** From the plane of the text to the depth `z`, straight away from the eye. */
+  const under = (wx, wy, z, into) => into.set((wx * (NEAR - z)) / NEAR, camera.position.y + (wy * (NEAR - z)) / NEAR, z);
+  /** The other way: where something is on that plane, and in `z` how large it looks there. */
+  function flat(p) {
+    const k = NEAR / (NEAR - p.z);
+    p.set(p.x * k, (p.y - camera.position.y) * k, k);
+  }
+  /** How far a click is from a body, on the plane of the text. */
+  function gap(wx, wy, node, bones) {
+    let least = Infinity;
+    for (const [from, to, thick] of bones) {
+      flat(head.set(...from).applyMatrix4(node.matrixWorld));
+      flat(tail.set(...to).applyMatrix4(node.matrixWorld));
+      least = Math.min(least, apart(wx, wy, head.x, head.y, tail.x, tail.y) - thick * node.scale.x * head.z);
+    }
+    return Math.max(0, least);
+  }
+  /** Sets where an animal at `p` flees to: further away from the click, but never very far. */
+  function flee(f, p, wx, wy, far, dx, dy, dz, most) {
+    under(wx, wy, p.z, spot);
+    const [ax, ay] = [p.x - spot.x, p.y - spot.y];
+    const long = Math.hypot(ax, ay);
+    // A click right on the middle has no side, so the animal takes its own.
+    const [ux, uy] = long > 0.3 ? [ax / long, ay / long] : [dx < 0 ? -0.8 : 0.8, 0.5];
+    const narrow = Math.min(1, 0.3 + half / 12);
+    let [x, y, z] = [(ux * far + dx) * narrow, uy * far + dy, dz];
+    // Not behind the words, if there is a way past them.
+    if (behindWords(head.set(p.x + x, p.y + y, p.z + z), 0.5)) x = -x * 0.6;
+    [x, y, z] = [x + f.off.x * 0.6, y + f.off.y * 0.6, z + f.off.z * 0.6];
+    const cap = Math.min(1, most / Math.hypot(x, y, z));
+    set(f.flee, x * cap, y * cap, z * cap);
+  }
+  const stray = (spread) => (dice() - 0.5) * spread;
+
+  /** Everything that can answer: how far it is from the click, and what it does then. */
+  function hearers(wx, wy, reach) {
+    const all = [];
+    const hears = (life, node, bones, act) => life.node.visible && all.push({ d: gap(wx, wy, node, bones), act });
+    const { manta: ray, whale: big, sharks, angler: lurker } = spots;
+    hears(ray, ray.body, ray.bones, (k, d) => {
+      under(wx, wy, ray.node.position.z, spot);
+      if (!(ray.at < 0.4)) ray.side = ray.node.position.x < spot.x ? 1 : -1;
+      flee(ray, ray.node.position, wx, wy, 1.7 * k, 0, 0.3 * k, -4.6 * k, 5.4);
+      startle(ray, k, d * 0.09, 0.4);
+    });
+    hears(big, big.body, big.bones, (k, d) => {
+      set(big.flee, 0, -2.7 * k, -1.3 * k);
+      startle(big, k, 0.08 + d * 0.12, 1.6);
+    });
+    // Only the nearer of the two sharks: the other one keeps its way.
+    const [first, second] = sharks.map((s) => (s.node.visible ? gap(wx, wy, s.body, s.bones) : Infinity));
+    const s = sharks[second < first ? 1 : 0];
+    hears(s, s.body, s.bones, (k, d, little) => {
+      const { position } = s.node;
+      const [fx, fz] = [-Math.cos(s.yaw), Math.sin(s.yaw)]; // where its nose points
+      under(wx, wy, position.z + 1.2, spot).sub(position);
+      if (!(s.at < 0.5)) s.bites = !little && spot.x * fx + spot.z * fz > -0.6;
+      // Its aim is past the click, so that it rushes by with its mouth and does not stop there.
+      spot.x += fx * 1.4;
+      spot.z += fz * 1.4;
+      s.prey.copy(spot.setLength(Math.max(2.6, spot.length() + 0.8))).add(position);
+      flee(s, position, wx, wy, 1.1 * k, 0, 0, -1.7 * k, 2.6);
+      startle(s, k, d * 0.06, 0.5);
+    });
+    hears(lurker, hunter, [[[-1.3, 0, 0], [2.1, 0, 0], 0.85], [LURE, LURE, 0.5]], (k, d, little) => {
+      if (little) return void (lurker.at > 2.7 && Object.assign(lurker, { k, at: 0.62 })); // only shy
+      // It comes for the click, and at the one who clicked.
+      const { position } = lair;
+      under(wx, wy, position.z + 2.6, spot);
+      const rest = head.set(position.x - lurker.off.x, position.y - lurker.off.y, position.z - lurker.off.z);
+      const lunge = tail.copy(spot).sub(rest).setZ(0).clampLength(0, 2.4);
+      for (let n = 0; n < 4 && behindWords(spot.copy(rest).add(lunge), 1); n++) lunge.multiplyScalar(0.6);
+      set(lurker.flee, lunge.x * k, lunge.y * k, 2.7 * k);
+      startle(lurker, k, d * 0.05, 0.5);
+    });
+    if (bloom.visible) {
+      for (const j of drift) {
+        if (j.shown < 0.05) continue;
+        flat(head.copy(j.at3));
+        const size = j.size * head.z;
+        const d = Math.max(0, apart(wx, wy, head.x, head.y + 0.3 * size, head.x, head.y - 1.9 * size) - 0.85 * size);
+        all.push({ d, j, act: (k, late) => {
+          // Up and away. Under the shelf it comes forward, so that it passes in front of the rock.
+          const shelved = j.at3.y + 3 > spots.wreck.y - 6.4 && j.at3.y < spots.wreck.y;
+          const dz = shelved ? Math.max(1.2, -1.8 - j.at3.z) : (dice() < 0.72 ? -2.2 : 1.2) * k;
+          flee(j, j.at3, wx, wy, 1.3 * k, stray(0.9) * k, 1.5 * k, dz, 3.6);
+          startle(j, k, late * 0.1, 0.5);
+        } });
+      }
+    }
+    for (const { node, mesh, own } of shoals) {
+      if (!node.visible) continue;
+      let d = Infinity;
+      own.forEach((f, i) => {
+        mesh.getMatrixAt(i, dummy.matrix);
+        flat(head.copy(f.place.setFromMatrixPosition(dummy.matrix)));
+        f.d = Math.max(0, Math.hypot(wx - head.x, wy - head.y) - 0.25);
+        d = Math.min(d, f.d);
+      });
+      all.push({ d, act: (k, late, little) => {
+        for (const f of own) {
+          const felt = k * (1 - f.d / (little ? SHY + 1 : reach * 2.3));
+          if (felt <= 0.03) continue;
+          flee(f, f.place, wx, wy, (1.1 + dice() * 1.7) * felt, stray(2.2) * felt, stray(1.9) * felt, stray(5) * felt, 3.8);
+          startle(f, felt, f.d * 0.07 + dice() * 0.1, 0.3);
+        }
+      } });
+    }
+    return all;
+  }
+
   let ready = false;
   let running = false;
   let frame = 0;
@@ -523,16 +889,19 @@ export function createDeep(canvas, { calm = false } = {}) {
     uniforms.uLamp.value = smooth(0.42, 0.72, down) * (pointed ? 1 : 0.7);
     if (pointed) wayTo(...pointed, aim);
     else wayTo(0.5 + 0.34 * Math.sin(now * 0.31), 0.5 + 0.26 * Math.sin(now * 0.43 + 1), aim);
-    uniforms.uLampDir.value.lerp(aim, calm ? 1 : 1 - Math.exp(-dt * 5)).normalize();
+    uniforms.uLampDir.value.lerp(aim, calm ? 1 : ease(dt, 5)).normalize();
+    // The light of a click stays where it was in the water, and its ring runs out.
+    const tap = uniforms.uTap.value;
+    if (tap.z > 0) {
+      tap.y = (tapped - camera.position.y) / NEAR;
+      tap.z = Math.max(0, tap.z - dt / 1.1);
+      tap.w += dt * 0.12;
+    }
     for (const l of lives) {
       const near = Math.abs(l.y - camera.position.y) < VIEW * 0.95 + l.reach + (l.long ?? 0) / 2;
       l.node.visible = near;
       if (!near) continue;
       l.since ??= now; // an animal starts its round when you first see it
-      if (l.fear) {
-        l.fear = l.fear < 0.004 ? 0 : l.fear * Math.exp(-dt * 0.9);
-        l.haste += dt * l.fear * 0.55;
-      }
       l.show(now - l.since, dt);
     }
     sparks.visible = cave.visible;
@@ -540,9 +909,18 @@ export function createDeep(canvas, { calm = false } = {}) {
     renderer.render(scene, camera);
   }
 
+  /** With less motion a click only lights the water up for a moment. */
+  function fade(time) {
+    const { value: tap } = uniforms.uTap;
+    tap.z = Math.max(0, tap.z - Math.max(0, time - last) / 900);
+    last = time;
+    draw(0);
+    frame = tap.z ? requestAnimationFrame(fade) : 0;
+  }
+
   function tick(time) {
     frame = running ? requestAnimationFrame(tick) : 0;
-    const dt = Math.min(0.05, (time - last) / 1000);
+    const dt = clamp((time - last) / 1000, 0, 0.05); // the first frame can be older than `last`
     last = time;
     now += dt;
     draw(dt);
@@ -613,12 +991,33 @@ export function createDeep(canvas, { calm = false } = {}) {
     point(x, y) {
       pointed = x === undefined ? null : [x, y];
     },
-    /** A tap: bubbles, and everything near it gets out of the way. */
+    /** A click: a ring of light and bubbles, and whoever is near answers in its own way. */
     touch(x, y) {
-      const [wx, wy] = [(x * 2 - 1) * half, camera.position.y + (0.5 - y) * VIEW];
-      blow(wx, wy, 0, 16, 0.7);
-      for (const l of [spots.manta, spots.whale, ...spots.sharks, ...shoals, spots.angler]) if (l.node.visible) l.fear = l === spots.whale ? 0.35 : 1;
-      if (bloom.visible) for (const j of drift) j.fear = 1;
+      if (!ready) return;
+      const [wx, wy] = [(x * 2 - 1) * half, (0.5 - y) * VIEW];
+      tapped = camera.position.y + wy;
+      uniforms.uTap.value.set(wx / NEAR, wy / NEAR, behindWords(spot.set(wx, tapped, 0), 0.4) ? 0.5 : 1, calm ? 0 : 0.012);
+      if (calm) {
+        if (!frame) last = performance.now();
+        frame ||= requestAnimationFrame(fade);
+        return;
+      }
+      blow(wx, tapped, 0, 16, 0.7);
+      const reach = Math.min(1.7, 0.9 + half * 0.1); // a finger's width more than the animal itself
+      const all = hearers(wx, wy, reach).sort((a, b) => a.d - b.d);
+      const hit = all.filter(({ d }) => d < reach);
+      // In open water only the nearest ones shy away a little.
+      if (!hit.length) for (const { d, act } of all.slice(0, 2)) if (d < SHY) act(0.26 * (1 - d / (SHY + 1)), d, true);
+      for (const { d, act } of hit) act(1 - 0.75 * (d / reach), d);
+      const { j } = hit.find((h) => h.j) ?? {};
+      if (!j) return;
+      shock(j);
+      [j.glow, j.glowAt] = [1, 0];
+      // The shock runs through the water, so its neighbours light up a little later.
+      for (const other of drift) {
+        const way = other.at3.distanceTo(j.at3);
+        if (other !== j && way < 7) [other.glow, other.glowAt] = [0.62 * (1 - way / 9), -0.14 - way * 0.075];
+      }
     },
     /** Draws everything once while nobody sees it, so that nothing has to be built on the way down. */
     async prepare() {
@@ -629,6 +1028,7 @@ export function createDeep(canvas, { calm = false } = {}) {
         sparks.visible = life === spots.cave;
         camera.position.set(0, life.y, NEAR);
         life.show(0, 0);
+        arcs.visible = true;
         renderer.render(scene, camera);
         await new Promise((next) => setTimeout(next));
       }
@@ -645,6 +1045,7 @@ export function createDeep(canvas, { calm = false } = {}) {
     pause() {
       running = false;
       cancelAnimationFrame(frame);
+      frame = uniforms.uTap.value.z = 0;
     },
   };
 }

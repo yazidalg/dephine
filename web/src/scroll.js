@@ -87,6 +87,7 @@ export function createScroll({ calm = false } = {}) {
     },
     /** Travels there the way a click on a link does. */
     go(y, done = () => {}) {
+      lock(false); // a link in the menu travels before the menu has closed
       going = true;
       const arrived = () => {
         going = false;
