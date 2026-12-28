@@ -275,3 +275,82 @@ export function wreck() {
   }
   return g.done();
 }
+
+// The three that live on the floor of the page, all of them found around 3,000 to 4,000 m down.
+
+/** A dumbo octopus: a round mantle with two fins like ears, and eight arms with a web between. */
+export function dumbo() {
+  const g = mould();
+  const [skin, blush, web] = [new THREE.Color(0xf4bfa3), new THREE.Color(0xe08a76), new THREE.Color(0xa94f55)];
+  const outline = [[0.98, 0.01], [0.94, 0.24], [0.77, 0.46], [0.46, 0.55], [0.16, 0.48], [-0.04, 0.45], [-0.28, 0.55], [-0.56, 0.78], [-0.8, 1.0]]; // height and radius
+  const [rows, sides] = [34, 56];
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows;
+    const [y, r] = through(outline, t);
+    const low = Math.max(0, (t - 0.6) / 0.4);
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * TAU;
+      const arm = (0.5 + 0.5 * Math.cos(a * 8)) ** 2;
+      const out = Math.max(0, r) * (1 + low * low * (0.2 * arm - 0.07));
+      const c = skin.clone().lerp(blush, Math.min(1, low * 1.5)).lerp(web, low * low * (1 - arm) * 0.85);
+      g.put([Math.sin(a) * out, y - low * low * 0.14 * arm, Math.cos(a) * out * 0.94], c);
+      if (i) {
+        const [p, q] = [i * sides + k, i * sides + ((k + 1) % sides)];
+        g.face(p - sides, p, q - sides, q - sides, p, q);
+      }
+    }
+  }
+  for (let k = 0; k < 8; k++) {
+    const [s, c] = [Math.sin((k / 8) * TAU), Math.cos((k / 8) * TAU)];
+    g.rod([[s * 1.02, -0.88, c * 0.96], [s * 1.2, -1.04, c * 1.13], [s * 1.36, -1.0, c * 1.28]], (t) => 0.062 * (1 - t) + 0.012, blush, { count: 8, sides: 7 });
+  }
+  const ear = [[0.4, 0.46, 0.05], [0.62, 0.78, 0.05], [0.95, 0.98, 0], [1.2, 0.86, 0], [1.16, 0.6, 0], [0.84, 0.42, 0.02], [0.52, 0.3, 0.05]];
+  g.fin(ear, 0xeea890, 34).fin(ear.map(([x, y, z]) => [-x, y, z]), 0xeea890, 34);
+  for (const x of [1, -1]) {
+    g.ball([0.3 * x, 0.2, 0.36], 0.125, 0x1b0f1c, [1, 1.05, 0.7]);
+    g.ball([0.33 * x + 0.02, 0.25, 0.445], 0.034, 0xfff6ee);
+  }
+  return g.done();
+}
+
+/** A tripod fish. It stands on two long fins and the lower end of its tail, 1.9 below its middle. */
+export function tripod() {
+  const [bronze, pale, ray] = [0x9a846b, 0xe2d7c2, 0xf0e8d8];
+  const g = mould().body(
+    [[-1.38, 0.02, -0.02, 0.04], [-1.2, 0.14, -0.1, 0.13], [-0.78, 0.22, -0.2, 0.18], [-0.2, 0.23, -0.21, 0.17], [0.5, 0.16, -0.14, 0.1], [1.1, 0.09, -0.08, 0.05], [1.34, 0.08, -0.07, 0.03]],
+    (t, up) => new THREE.Color(shaded(bronze, pale, -0.15, 0.5)(t, up)).multiplyScalar(Math.sin(t * 30) > 0.72 ? 0.62 : 1),
+  );
+  g.fin([[1.28, 0.07, 0], [1.5, 0.38, 0], [1.82, 0.56, 0], [1.68, 0.2, 0], [1.62, -0.12, 0], [1.5, -0.24, 0], [1.3, -0.07, 0]], bronze);
+  g.fin([[-0.12, 0.2, 0], [0.04, 0.6, 0], [0.34, 0.66, 0], [0.38, 0.16, 0]], bronze, 16).fin([[0.34, -0.14, 0], [0.46, -0.42, 0], [0.7, -0.4, 0], [0.72, -0.1, 0]], bronze, 16);
+  g.rod([[1.36, -0.08, 0], [1.6, -0.9, 0], [1.72, -1.9, 0]], (t) => 0.036 - 0.018 * t, ray, { count: 16 });
+  for (const z of [1, -1]) {
+    g.rod([[-0.5, -0.18, 0.1 * z], [-0.76, -1.0, 0.48 * z], [-0.84, -1.9, 0.74 * z]], (t) => 0.04 - 0.02 * t, ray, { count: 16 });
+    // The rays of the breast fins stand up in front of it like feelers.
+    for (let k = 0; k <= 5; k++) {
+      const a = k / 5;
+      g.rod([[-0.7, 0.1, 0.16 * z], [-0.95 + 0.42 * a, 0.62 + 0.1 * a, 0.5 * z], [-1.42 + 1.0 * a, 1.08 + 0.22 * Math.sin(a * Math.PI), 0.84 * z]], (t) => 0.02 - 0.012 * t, ray, { count: 10, sides: 5 });
+    }
+    g.ball([-1.13, 0.06, 0.125 * z], 0.036, 0x0d1420);
+  }
+  return g.done();
+}
+
+/** A sea pig, which is a sea cucumber: six pairs of water-filled feet, and four long feelers on top. */
+export function seapig() {
+  const [skin, belly, foot] = [0xeeb0ac, 0xf9e0d8, 0xf6cdc4];
+  const g = mould().body(
+    [[-0.66, 0.03, -0.06, 0.06], [-0.55, 0.24, -0.19, 0.24], [-0.24, 0.37, -0.25, 0.35], [0.18, 0.37, -0.25, 0.35], [0.5, 0.25, -0.2, 0.24], [0.66, 0.05, -0.06, 0.05]],
+    shaded(skin, belly, -0.25, 0.7), { count: 26, sides: 26 },
+  );
+  for (let k = 0; k < 6; k++) {
+    const x = -0.5 + k * 0.2;
+    const size = 0.62 + 0.38 * Math.sin(((k + 0.7) / 6.4) * Math.PI); // the middle pairs are the largest
+    for (const z of [1, -1]) g.rod([[x, -0.14, 0.2 * z], [x, -0.3, 0.29 * z], [x, -0.47, 0.3 * z]], (t) => size * (0.07 + 0.012 * Math.sin(t * 9) - 0.022 * t), foot, { count: 8, sides: 9 });
+  }
+  for (const z of [1, -1]) {
+    g.rod([[-0.32, 0.3, 0.13 * z], [-0.56, 0.62, 0.22 * z], [-0.5, 1.02, 0.28 * z]], (t) => 0.05 - 0.034 * t, belly, { count: 12 });
+    g.rod([[0.2, 0.32, 0.12 * z], [0.4, 0.62, 0.2 * z], [0.32, 0.94, 0.25 * z]], (t) => 0.046 - 0.032 * t, belly, { count: 12 });
+  }
+  for (let k = 0; k < 7; k++) g.ball([-0.62, -0.14 + 0.08 * Math.cos((k / 7) * TAU), 0.12 * Math.sin((k / 7) * TAU)], 0.048, belly);
+  return g.done();
+}

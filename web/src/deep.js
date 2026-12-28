@@ -2,6 +2,7 @@
 // scrolls, at the same speed as the text, so whatever is far away moves slower than the words.
 // The light fades on the way down, and from the dark half on the visitor's pointer is a lamp.
 import * as THREE from "three";
+import { AWAY, createAbyss } from "./abyss.js";
 import { ANGLER_HINGE, LURE, SHARK_HINGE, angler, fish, manta, mould, seeded, shark, whale, wreck } from "./creatures.js";
 import { apart, flight, set, startle, steer, turned } from "./flight.js";
 
@@ -32,6 +33,7 @@ uniform vec3 uLure;
 uniform vec3 uLureInk;
 uniform float uLureOn;
 uniform vec4 uTap; // the last click: x and y over the depth, how much is left of its light, its ring
+uniform vec4 uGold; // the light of the chest: where it is, and how bright
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -70,6 +72,8 @@ vec3 seen(vec3 paint, vec3 n, vec3 world) {
   light += vec3(1.0, 0.93, 0.78) * cone(dir) * uLamp * (0.25 + 0.75 * max(dot(n, -dir), 0.0)) * 0.85;
   vec3 lure = uLure - world;
   light += uLureInk * uLureOn * (0.2 + max(dot(n, normalize(lure)), 0.0)) * 2.4 / (1.0 + dot(lure, lure) * 0.85);
+  vec3 gold = uGold.xyz - world;
+  light += vec3(1.0, 0.64, 0.24) * uGold.w * (0.2 + max(dot(n, normalize(gold)), 0.0)) * 3.0 / (1.0 + dot(gold, gold) * 0.42);
   return mix(water, paint * light, exp(-max(far - 15.0, 0.0) * 0.052));
 }
 `;
@@ -82,11 +86,17 @@ const BENDS = {
   manta: "float wing = abs(p.z) / 2.7; p.y += 1.15 * (1.0 + 0.55 * uForce) * pow(wing, 1.7) * sin(uStroke - wing * 1.5) + 0.12 * sin(uStroke); p.z *= 1.0 - 0.1 * wing * abs(sin(uStroke - wing));",
   fish: "p.z += (p.x + 0.5) * (p.x + 0.5) * 0.2 * sin(uTime * 9.0 + aPhase * 40.0 - p.x * 4.0);",
   worm: "p.x += 0.07 * p.y * p.y * sin(uTime * 1.1 + p.z * 2.0 + p.x); p.z += 0.05 * p.y * p.y * cos(uTime * 0.8 + p.x * 2.0);",
+  // Ears that flap, and a web that opens and shuts.
+  dumbo: "float ear = max(0.0, abs(p.x) - 0.5) * smoothstep(0.1, 0.35, p.y); p.y += ear * 1.2 * sin(uStroke); p.z -= ear * 0.7 * cos(uStroke); float low = smoothstep(0.05, -0.95, p.y); p.xz *= 1.0 + low * (0.08 * sin(uStroke * 0.5 + 1.0) - 0.45 * uForce); p.y -= low * (0.34 * uForce - 0.05 * sin(uStroke * 0.5));",
+  // Standing, the body sways over feet that stay put. Swimming, its long fins trail behind.
+  tripod: "float leg = smoothstep(-0.2, -1.9, p.y); p.x += 0.07 * sin(uStroke * 0.6) * (1.0 - uForce) * (1.0 - leg) + leg * 1.7 * uForce; p.y += leg * 1.45 * uForce; if (p.y > 0.3) p.z += (p.y - 0.3) * 0.09 * sin(uStroke * 1.3 + p.x * 4.0); p.z += smoothstep(-0.2, 1.7, p.x) * 0.3 * uForce * sin(uStroke - p.x * 1.6);",
+  // Six pairs of feet, one after the other, and feelers that it pulls in.
+  pig: "float own = floor((p.x + 0.6) / 0.2) * 1.9 + sign(p.z) * 1.57; float leg = max(0.0, -0.17 - p.y); p.x += leg * 0.75 * sin(uStroke + own); p.y += leg * 0.6 * max(0.0, cos(uStroke + own)); float horn = max(0.0, p.y - 0.36); p.x += horn * (0.16 * sin(uTime * 1.1 + p.z * 4.0) + 0.9 * uForce); p.y -= horn * 0.62 * uForce;",
   angler: "p.z += smoothstep(0.2, 2.4, p.x) * 0.3 * sin(uStroke - p.x); if (p.y > 0.95 && p.x < 0.1) p.x += (p.y - 0.95) * 0.1 * sin(uStroke * 0.6);",
 };
 
-/** `hinge` is where the jaw turns, for those that have one. */
-function solid(shared, { bend = "none", facets = false, hinge = null } = {}) {
+/** `hinge` is where the jaw turns, for those that have one. `glow` keeps some colour in the dark. */
+function solid(shared, { bend = "none", facets = false, hinge = null, glow = 0 } = {}) {
   const h = hinge && `vec2(${hinge.map((n) => n.toFixed(3)).join(", ")})`;
   return new THREE.ShaderMaterial({
     uniforms: { ...shared, uStroke: { value: 0 }, uForce: { value: 0 }, uJaw: { value: 0 } },
@@ -110,7 +120,7 @@ function solid(shared, { bend = "none", facets = false, hinge = null } = {}) {
       varying vec3 vInk; varying vec3 vN; varying vec3 vWorld;
       void main() {
         vec3 n = ${facets ? "normalize(cross(dFdx(vWorld), dFdy(vWorld)))" : "normalize(gl_FrontFacing ? vN : -vN)"};
-        gl_FragColor = vec4(seen(vInk, n, vWorld), 1.0);
+        gl_FragColor = vec4(seen(vInk, n, vWorld) + vInk * ${glow.toFixed(3)}, 1.0);
         #include <colorspace_fragment>
       }`,
   });
@@ -252,7 +262,7 @@ export function createDeep(canvas, { calm = false } = {}) {
     uWaters: { value: WATERS.map((c) => new THREE.Color(c)) },
     uLampDir: { value: new THREE.Vector3(0, 0, -1) }, uLamp: { value: 0 },
     uLure: { value: new THREE.Vector3(0, -999, 0) }, uLureInk: { value: new THREE.Color() }, uLureOn: { value: 0 },
-    uTap: { value: new THREE.Vector4() },
+    uTap: { value: new THREE.Vector4() }, uGold: { value: new THREE.Vector4(0, -999, 0, 0) },
   };
 
   // The open water, with shafts of light as long as the sun reaches.
@@ -636,10 +646,22 @@ export function createDeep(canvas, { calm = false } = {}) {
   spots.angler = Object.assign(lurking, flight(), { x: 0.55, size: 1, rush: 1, lamp: 1, yaw: null });
 
   // ---- the floor
-  const floor = new THREE.Mesh(sheet(96, 40, (u, v) => {
-    const [x, z] = [u * 64 - 32, v * 34 - 28];
-    return [x, 0.55 * lumps(x * 0.42, z * 0.42, 1) + 0.12 * lumps(x * 2.2, z * 2.2, 4) + 1.7 * smooth(-14, -27, z) + 0.9 * Math.exp(-((x - 9) ** 2 + (z + 8) ** 2) / 7), z];
-  }, (u, v) => [0x46606c, 0x3c5563, 0x52707a][Math.floor(Math.abs(Math.sin(u * 73 + v * 131)) * 2.99)]), solid(uniforms, { facets: true }));
+  // On a phone the footer is tall, so the sand has to reach almost to the eye.
+  const [ACROSS, BACK, LONG] = [96, 55, 46.4];
+  const hill = (i, j) => {
+    const [x, z] = [(i / ACROSS) * 64 - 32, (j / BACK) * LONG - 28];
+    // It is flatter where things stand, so that no dune hides their feet.
+    return [x, 0.55 * (1 - 0.62 * Math.exp(-(((z + 5.4) / 3.2) ** 2))) * lumps(x * 0.42, z * 0.42, 1) + 0.12 * lumps(x * 2.2, z * 2.2, 4) + 1.7 * smooth(-14, -27, z) + 0.9 * Math.exp(-((x - 9) ** 2 + (z + 8) ** 2) / 7), z];
+  };
+  /** How high the sand is at a place, on the same triangles that are drawn. */
+  const ground = (x, z) => {
+    const [a, b] = [((x + 32) / 64) * ACROSS, ((z + 28) / LONG) * BACK];
+    const [i, j] = [Math.floor(a), Math.floor(b)];
+    const [u, v] = [a - i, b - j];
+    const [p, q] = [hill(i + 1, j)[1], hill(i, j + 1)[1]];
+    return u + v < 1 ? hill(i, j)[1] * (1 - u - v) + p * u + q * v : hill(i + 1, j + 1)[1] * (u + v - 1) + q * (1 - u) + p * (1 - v);
+  };
+  const floor = new THREE.Mesh(sheet(ACROSS, BACK, (u, v) => hill(u * ACROSS, v * BACK), (u, v) => [0x46606c, 0x3c5563, 0x52707a][Math.floor(Math.abs(Math.sin(u * 73 + v * 131)) * 2.99)]), solid(uniforms, { facets: true }));
   spots.floor = add(floor, 6, () => (floor.position.y = spots.floor.y));
 
   // A warm spring on the floor, with the tube worms that live around such springs.
@@ -677,6 +699,7 @@ export function createDeep(canvas, { calm = false } = {}) {
     }
   });
   spots.spring = Object.assign(warm, { x: -0.5, z: -4.2 });
+  const abyss = createAbyss({ add, uniforms, solid, common: COMMON, ground, blow });
 
   // ---- the sounding line, from the ship above down to its lead on the floor
   const cord = mould().rod([[0, 0, 0], [0, 120, 0], [0, 240, 0]], () => 0.013, 0xf0e6cc, { count: 2, sides: 5 });
@@ -758,6 +781,7 @@ export function createDeep(canvas, { calm = false } = {}) {
   // ---- the lamp follows the pointer, and wanders by itself where there is none
   const aim = new THREE.Vector3(0, 0, -1);
   let pointed = null;
+  let sized = ""; // what the canvas was last made for
   const wayTo = (x, y, into) => into.set((x * 2 - 1) * half, (0.5 - y) * VIEW, -NEAR).normalize();
 
   // ---- a click. Each animal has its own answer to it, and only those near it answer at all.
@@ -838,6 +862,9 @@ export function createDeep(canvas, { calm = false } = {}) {
       set(lurker.flee, lunge.x * k, lunge.y * k, 2.7 * k);
       startle(lurker, k, d * 0.05, 0.5);
     });
+    for (const { life, bones, act } of abyss.folk) {
+      hears(life, life.node, bones, (k, d) => act(k, d, (...way) => flee(life, life.node.position, wx, wy, ...way)));
+    }
     if (bloom.visible) {
       for (const j of drift) {
         if (j.shown < 0.05) continue;
@@ -931,14 +958,19 @@ export function createDeep(canvas, { calm = false } = {}) {
 
   return {
     /** All in pixels from the top of the dive. `spots` says where each animal belongs. */
-    setLayout({ w, h, length, at, cave: [from, to], bells: [first, final], text, ground, wide }) {
+    setLayout({ w, h, length, at, cave: [from, to], bells: [first, final], text, ground, beside, wide }) {
       [width, height, long, words] = [w, h, length, text];
       unit = height / VIEW;
       half = width / unit / 2;
       bottom = -length / unit;
       const sharp = Math.min(window.devicePixelRatio || 1, wide ? 1.5 : 1.75);
-      renderer.setPixelRatio(sharp);
-      renderer.setSize(width, height, false);
+      const size = `${width} ${height} ${sharp}`;
+      if (size !== sized) {
+        // This empties the canvas, so only when it must.
+        renderer.setPixelRatio(sharp);
+        renderer.setSize(width, height, false);
+        sized = size;
+      }
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       open.material.uniforms.uWide.value = camera.aspect;
@@ -978,21 +1010,28 @@ export function createDeep(canvas, { calm = false } = {}) {
       sparks.geometry.setAttribute("position", new THREE.Float32BufferAttribute(grow, 3));
       sparks.geometry.setAttribute("aInk", new THREE.Float32BufferAttribute(inks, 3));
       sparks.geometry.computeBoundingSphere();
-      // On the last screen the spring stands right above the footer's words.
+      // On the last screen everything stands right above the footer's words. On a low one these are
+      // too tall for that: the sand has to stay below the eye, so all moves to beside the button.
       const depth = (NEAR - spots.spring.z) / NEAR;
-      spots.floor.y = bottom + VIEW / 2 + (ground / unit - VIEW / 2) * depth;
-      Object.assign(spots.spring, { y: spots.floor.y - 0.05, x: wide ? -0.52 : 0.4 });
-      spring.scale.setScalar(wide ? 1 : 0.7);
+      const line = Math.min(ground / unit, VIEW * 0.36);
+      const free = line < ground / unit ? (beside / width) * 2 - 1 : null;
+      const narrow = free !== null && (1 - free) * half < 5;
+      spots.floor.y = bottom + VIEW / 2 + (line - VIEW / 2) * depth;
+      Object.assign(spots.spring, { y: spots.floor.y - 0.05, x: narrow ? AWAY : wide ? -0.52 : 1 });
+      spring.scale.setScalar(wide ? 1 : 0.62);
+      abyss.place({ half, level: spots.floor.y, wide, free, narrow });
       lead.position.set(half - (wide ? 0.42 : 0.13), spots.floor.y + 0.85, 0);
-      if (!running) draw(0);
+      draw(0); // now, or one empty picture would be seen
     },
     setScroll(px) {
+      if (px === scroll) return;
       scroll = px;
       if (!running) draw(0);
     },
     /** Where the pointer is, as shares of the screen. Without arguments it has left. */
     point(x, y) {
       pointed = x === undefined ? null : [x, y];
+      if (!running) draw(0);
     },
     /** A click: a ring of light and bubbles, and whoever is near answers in its own way. */
     touch(x, y) {
@@ -1021,6 +1060,18 @@ export function createDeep(canvas, { calm = false } = {}) {
         const way = other.at3.distanceTo(j.at3);
         if (other !== j && way < 7) [other.glow, other.glowAt] = [0.62 * (1 - way / 9), -0.14 - way * 0.075];
       }
+    },
+    /** Opens the chest, or stirs what is in it. */
+    openChest() {
+      if (!ready) return;
+      abyss.touch(calm);
+      if (!running) draw(0);
+    },
+    /** Where the chest is on the screen, in pixels, for the button that lies over it. */
+    get chest() {
+      const { x, y, z, w: wide2, h } = abyss.box;
+      const far = (NEAR / (NEAR - z)) * unit;
+      return { x: width / 2 + (x - wide2 / 2) * far, y: height / 2 - y * far - (scroll + height / 2) * (far / unit) - h * far, w: wide2 * far, h: h * far };
     },
     /** Draws everything once while nobody sees it, so that nothing has to be built on the way down. */
     async prepare() {

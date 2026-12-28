@@ -42,7 +42,7 @@ ol, ul { list-style: none; }
 i { font-style: normal; } /* Murecho has no italics, as Japanese type does not */
 h1, h2, h3 { font-weight: 800; letter-spacing: -0.028em; text-wrap: balance; }
 h2 { font-size: clamp(1.9rem, 1.2rem + 2.5vw, 3.1rem); line-height: 1.06; max-width: 21ch; }
-p, li, dd, figcaption { text-wrap: pretty; }
+p, li, dd, td, figcaption { text-wrap: pretty; }
 /* Whole pixels: a line of 1.5 costs Chrome a third of a second the first time it draws one. */
 a { color: inherit; text-decoration-color: var(--indigo); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* Pointed at, the line turns into a small swell that runs along. */
@@ -374,7 +374,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .chapters li > button:hover::before { background: rgb(255 255 255 / .5); }
 .sunlit .chapters li > button:hover::before { background: rgb(29 29 31 / .4); }
 .chapters h3 { font-size: 1.1875rem; line-height: 1.2; letter-spacing: -0.018em; }
-.chapters p { margin-top: 7px; font-size: .9844rem; line-height: 1.48; }
+.chapters p { margin-top: 7px; font-size: .9844rem; line-height: 1.48; text-wrap: balance; }
 
 /* The beach: it continues the sand the ship sits over, and ends where the waves run up it. */
 .demo { position: relative; z-index: 1; background: var(--sand); padding-block: clamp(84px, 8vw, 116px) clamp(36px, 5vw, 72px); }
@@ -410,6 +410,8 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
   --ripple: var(--ripple-sky);
   position: relative; color: var(--ink); text-shadow: 0 0 16px rgb(3 16 38 / .5), 0 1px 3px rgb(3 16 38 / .35);
 }
+/* Just below the surface the water is still bright. */
+.checks { --ink-soft: #fff; text-shadow: 0 0 18px rgb(3 16 38 / .72), 0 1px 4px rgb(3 16 38 / .5); }
 .under::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--abyss); transition: opacity .9s; }
 .dive::before { background: linear-gradient(#1b74a3, #12608f 16%, #0c4775 33%, #08305a 50%, #061f41 67%, #050f28 84%, var(--abyss)); }
 .deep .under::before { opacity: 0; }
@@ -548,9 +550,10 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 
 /* Limits, and the sea floor */
 .limits ul { margin-top: 32px; max-width: 74ch; }
-.limits li { padding: 15px 0; border-bottom: 1px solid var(--line); }
+.limits li { padding: 15px 0; border-bottom: 1px solid var(--line); text-wrap: balance; }
 .limits li:first-child { border-top: 2px solid var(--ink); }
 .foot { padding-block: clamp(70px, 14vh, 150px) 36px; font-size: 0.9375rem; }
+.chest { position: absolute; left: 0; top: 0; border: 0; border-radius: 10px; background: none; -webkit-tap-highlight-color: transparent; }
 .foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; }
 .foot .button { flex: none; margin-right: auto; font-size: 1.0625rem; }
 .foot p a { display: inline-block; margin-right: 22px; padding: 4px 0; }
@@ -614,8 +617,10 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
   .name-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; }
   .split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
   .split-code { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-  .ids { grid-template-columns: 1fr 1fr; }
 }
+/* Side by side only where each address still fits on one line. */
+@media (min-width: 1280px) { .ids { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1280px) and (max-width: 1439.98px) { .ids dd { font-size: .8125rem; } }
 /* On a narrow screen the links are behind a button, and open as water that rises until it fills the
    screen: the same water as in the buttons, with the sea bed at its foot. */
 @media (max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px) {
@@ -634,7 +639,7 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
     opacity: 0; transform: translateY(1.6em); transition: opacity .16s, transform 0s .3s;
   }
   .menu .extra { display: block; }
-  .menu .out { position: absolute; left: var(--gutter); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); font-size: 1.125rem; letter-spacing: -.01em; }
+  .menu .out { position: absolute; left: var(--gutter); bottom: calc(19px + env(safe-area-inset-bottom, 0px)); padding: .56em 0 .58em; font-size: 1.125rem; letter-spacing: -.01em; }
   .flood {
     display: block; position: fixed; z-index: -1; inset: 0; background: linear-gradient(#1c6f9f, #0f4b7c 30%, #08305a 62%, #06203f);
     transform: translateY(calc(100% + 14px)); transition: transform .8s cubic-bezier(.6, 0, .3, 1);
@@ -686,10 +691,13 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
   .scroll table { font-size: .9063rem; }
   .scroll th, .scroll td { padding-right: 16px; }
   .scroll th:first-child, .scroll td:first-child { padding-left: 10px; }
+  /* This table goes on to the right, so it fades there instead of being cut. */
+  #readings .scroll { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+  #readings :is(th, td):last-child { padding-right: 46px; }
   .prices { column-gap: 14px; }
   .ids dd { grid-column: 1 / -1; padding-top: 4px; }
   .ids button { grid-row: 1; }
-  .foot p a { display: block; margin: 0; padding: 9px 0; }
+  .foot p a { padding: 9px 0; }
 }
 /* The smallest phones */
 @media (max-width: 349.98px) {
