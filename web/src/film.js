@@ -294,7 +294,8 @@ export function createFilm({ root, stage, stars, calm = false, onShow = () => {}
       const keep = (node, x, y, ax = 0.5, ay = 1) => {
         const [w, h] = [node.offsetWidth, node.offsetHeight];
         const inside = (v, low, high) => Math.max(low, Math.min(high, v));
-        pin(node, inside(x - w * ax, 10, view.w - w - 10), inside(y - h * ay, box.top + 10, box.top + box.h - h - 10));
+        const edge = tall ? 20 : 14;
+        pin(node, inside(x - w * ax, edge, view.w - w - edge), inside(y - h * ay, box.top + 10, box.top + box.h - h - 10));
       };
       at.forEach((p, i) => {
         const s = toScreen(p.x, p.y, p.z);

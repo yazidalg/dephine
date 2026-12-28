@@ -4,6 +4,7 @@
 // While it holds, the scroll position and the film are the same thing. The film moves the page
 // along as it plays, and scrolling winds the film on or back, so nobody has to sit through it.
 import { END } from "./film.js";
+import { landing } from "./scroll.js";
 
 const REACH = 0.22; // the share of the way to the next rest after which that rest pulls
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -37,6 +38,7 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
   let held = 0; // since when the page has been holding, 0 when it is not
   let caught = false; // the scroll that got here is still running out, and must not wind the film
   let chosen = false; // the visitor picked the moment, so landing must not start the film over
+  let turned = Number.NEGATIVE_INFINITY; // when the phone was last turned, which moves the page too
   let rise = -1;
   let sight = null;
 
@@ -82,6 +84,7 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
   function arrive(now, before) {
     held = now;
     if (scroll.going) return;
+    if (now - turned < 900) return follow(); // the film stays where it was, and the page goes there
     if (before < rest.start) {
       if (film.time > 1 && !chosen) film.seek(0); // it may have started while the text was still landing
       chosen = false;
@@ -153,7 +156,7 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
     if (next !== rise) {
       rise = next;
       onRise(rise);
-      if (rise === 0) film.seek(0);
+      if (rise === 0 && now - turned > 900) film.seek(0);
     }
   }
 
@@ -166,7 +169,10 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
   globalThis.addEventListener?.("resize", () => {
     if (globalThis.innerWidth === width) return;
     width = globalThis.innerWidth;
+    turned = performance.now();
+    const below = last - rest.end; // how far under the film the page stands
     measure();
+    if (!held && !pull && below > 0 && below < rest.view) move(rest.end + below);
   });
   scroll.each(frame);
 
@@ -175,7 +181,7 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
     placeOf(section) {
       if (section === how) return rest.start;
       if (section.contains(root)) return 0;
-      return section.getBoundingClientRect().top + scroll.y;
+      return landing(section, scroll.y);
     },
     /** The film was sent to another moment, so the page has to be where that can be seen. */
     show() {

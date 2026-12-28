@@ -94,7 +94,7 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
   -webkit-backdrop-filter: blur(var(--blur, 14px)) saturate(1.2); backdrop-filter: blur(var(--blur, 14px)) saturate(1.2);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .13), inset 1px 1.5px 0 rgb(255 255 255 / .2), inset 0 0 26px rgb(176 224 255 / .11), 0 22px 56px rgb(2 10 30 / .22);
 }
-.pane { --tint: .52; margin-top: 44px; padding: clamp(20px, 2.4vw, 34px) clamp(16px, 2.6vw, 38px); }
+.pane { --tint: .6; margin-top: 44px; padding: clamp(20px, 2.4vw, 34px) clamp(16px, 2.6vw, 38px); }
 /* Small labels are the same glass in white, with dark words. */
 .note, .tip, .film-button {
   background: var(--grain), rgb(250 252 255 / .8); -webkit-backdrop-filter: blur(9px) saturate(1.3); backdrop-filter: blur(9px) saturate(1.3);
@@ -379,7 +379,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .chapters p { margin-top: 7px; font-size: .9844rem; line-height: 1.48; }
 
 /* The beach: it continues the sand the ship sits over, and ends where the waves run up it. */
-.demo { position: relative; z-index: 1; background: var(--sand); padding-block: clamp(56px, 8vw, 116px) clamp(36px, 5vw, 72px); }
+.demo { position: relative; z-index: 1; background: var(--sand); padding-block: clamp(84px, 8vw, 116px) clamp(36px, 5vw, 72px); }
 .demo p { max-width: 48ch; }
 .demo h2 + p { margin-top: 20px; }
 .demo .button { margin-top: 28px; min-width: 15.4em; text-align: left; }
@@ -417,8 +417,9 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .deep .under::before { opacity: 0; }
 .dive { --room: clamp(110px, 24vh, 250px); padding: 290px 0 var(--room); }
 .dive, .foot { overflow-x: clip; } /* what comes in from the side must not widen the page */
-.dive > section { padding-block: 0 var(--room); }
-.dive > section + section { padding-top: var(--room); }
+/* Wherever a link leads, the first line of the section stands at the same height, --land. */
+.dive > section { --over: 0px; --land: clamp(84px, 13vh, 130px); padding-block: var(--over) var(--room); scroll-margin-top: calc(var(--land) - var(--over)); }
+.dive > section + section { --over: var(--room); }
 
 /* Coming in and going out: --in and --out come from the scroll (src/tide.js). */
 .drifting { --off: calc(1 - var(--in)); opacity: calc(var(--in) * (1 - var(--out))); will-change: transform, opacity; }
@@ -463,7 +464,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .more { --round: 21px; margin-top: 30px; padding: 10px 27px 11px 18px; }
 
 /* Incident */
-.dive > .incident { padding-top: max(70vh, min(460px, 96vh)); }
+.dive > .incident { --over: max(70vh, min(460px, 96vh)); }
 .book { margin-top: clamp(56px, 7vw, 88px); }
 .book-scale { position: relative; height: 128px; }
 .book-line { position: absolute; left: 0; right: 0; top: 78px; border-top: 2px dashed rgb(255 255 255 / .6); transform: scaleX(var(--run, 1)); transform-origin: left; }

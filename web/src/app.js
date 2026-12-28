@@ -13,7 +13,7 @@ import { createMark, REST } from "./mark.js";
 import { allowed, dollars, drawMarket } from "./market.js";
 import { wireMenu } from "./menu.js";
 import { wireNet } from "./net.js";
-import { createScroll, wireLinks } from "./scroll.js";
+import { createScroll, landing, wireLinks } from "./scroll.js";
 import { createShore } from "./shore.js";
 import { createSky } from "./sky.js";
 import { createTide, intoBubbles } from "./tide.js";
@@ -680,16 +680,28 @@ function wireTide() {
   // These three take their time, but stand still by the time all of them can be seen.
   tide.add($("plot"), { span: 0.5 });
 
-  // The price runs along the scale the way the oracle followed it.
-  const [scale, end] = [document.querySelector(".book-scale"), document.querySelector(".book-mark-end")];
+  // The price runs along the scale the way the oracle followed it. Its line shows once it has left
+  // the first price behind, and its figure once there is room for both.
+  const scale = document.querySelector(".book-scale");
+  const [first, end] = scale.querySelectorAll(".book-mark");
   const [low, high] = [1.057, 106.74];
+  const part = (x) => Math.min(1, Math.max(0, x));
+  let [left, room] = [0, 0];
   tide.add(scale, {
     span: 0.5,
     late: 40,
+    fit() {
+      const at = end.style.getPropertyValue("--at");
+      end.style.setProperty("--at", "97.03%"); // squeezed against the left edge, its text would wrap
+      left = Math.min(0.7, first.offsetWidth / scale.offsetWidth);
+      room = Math.min(0.88, (first.offsetWidth + end.offsetWidth) / scale.offsetWidth);
+      end.style.setProperty("--at", at);
+    },
     show(come) {
       end.firstElementChild.textContent = (low + (high - low) * come).toFixed(2);
+      end.firstElementChild.style.opacity = part((come - room) * 9);
       end.style.setProperty("--at", `${(0.961 + 96.069 * come).toFixed(3)}%`);
-      end.style.opacity = Math.min(1, come * 6);
+      end.style.opacity = part((come - left) * 12);
       scale.style.setProperty("--run", come.toFixed(4));
       scale.classList.toggle("running", come < 0.985);
     },
@@ -810,7 +822,7 @@ wireMenu({ button: $("burger"), menu: $("menu"), scroll, behind: [$("main"), $("
 wireDemo();
 wireBrand();
 wireName();
-const placeOf = (section) => voyage?.placeOf(section) ?? section.getBoundingClientRect().top + scroll.y;
+const placeOf = (section) => voyage?.placeOf(section) ?? landing(section, scroll.y);
 wireLinks(scroll, placeOf);
 showIds();
 showMarket().catch(() => {});

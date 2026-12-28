@@ -104,6 +104,10 @@ export function createScroll({ calm = false } = {}) {
   };
 }
 
+/** Where the page stands when a link has led to a section, with the room the stylesheet asks for. */
+export const landing = (section, y) =>
+  section.getBoundingClientRect().top + y - (Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0);
+
 /** Links inside the page travel instead of jumping, and leave the focus where they went. */
 export function wireLinks(scroll, placeOf) {
   document.addEventListener("click", (e) => {
