@@ -61,11 +61,13 @@ const BEAMS = LIGHTS_ON.map((on, i) => ({
 const sweep = (t) => (t < SOUNDED ? -40 : track([SOUNDED, -8], [11, 3.4], [12.5, 26])(t));
 // The page opens at night. The sun comes up once the limit is known, and stays up.
 const sunrise = track([12.5, -0.2], [16.2, 0.21], [END, 0.25, even]);
+const SUN_X = 0.86; // where on the horizon, from the left
 
 export function shotAt(t, tall = false) {
   const frame = tall ? TALL : WIDE;
   const shot = { unit: frame.unit(t), sx: frame.sx(t), sy: frame.sy(t), sweep: sweep(t), sounded: t >= SOUNDED };
   for (const [name, at] of Object.entries(CAMERA)) shot[name] = at(t);
+  shot.sun = { x: SUN_X, light: Math.min(1, Math.max(0, (sunrise(t) + 0.05) / 0.16)) };
   shot.beams = BEAMS.map((b) => ({ on: b.on(t), turn: b.turn(t) }));
   return shot;
 }
@@ -286,7 +288,8 @@ export function createFilm({ root, stage, stars, calm = false, onShow = () => {}
       const up = sunrise(drawn);
       sun.style.visibility = up > -0.19 && risen > 0.5 ? "visible" : "hidden";
       const size = Math.min(box.h * 0.17, 116);
-      sun.style.transform = `translate(${(0.71 * view.w - 50).toFixed(1)}px, ${(horizon - up * box.h - 50).toFixed(1)}px) scale(${size / 100})`;
+      set("low", Math.min(1, Math.max(0, 1 - up / 0.17)).toFixed(2), (v) => sun.style.setProperty("--low", v)); // redder near the horizon
+      sun.style.transform = `translate(${(SUN_X * view.w - 50).toFixed(1)}px, ${(horizon - up * box.h - 50).toFixed(1)}px) scale(${size / 100})`;
       if (!facts || rise < 0.98) return;
       const keep = (node, x, y, ax = 0.5, ay = 1) => {
         const [w, h] = [node.offsetWidth, node.offsetHeight];
@@ -297,6 +300,12 @@ export function createFilm({ root, stage, stars, calm = false, onShow = () => {}
         const s = toScreen(p.x, p.y, p.z);
         keep(lamps[i], s.x, s.y - 24);
       });
+      // The verdict stands clear of the lighthouse on the left.
+      const tower = toScreen(at[0].x, at[0].y, at[0].z).x;
+      const thick = 0.16 * box.h * 0.5;
+      const left = verdict.offsetLeft;
+      const crosses = !tall && tower + thick > left && tower - thick < left + verdict.offsetWidth;
+      set("aside", crosses ? Math.round(tower + thick - left) : 0, (x) => (verdict.style.transform = x ? `translateX(${x}px)` : ""));
       const top = onHull(-0.1, 2.06 + (drawn >= OVERLOAD ? 1.18 : 0.72));
       keep(notes.tag, top.x, top.y - 12);
       // The sounding line, from the surface to the bed.

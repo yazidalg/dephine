@@ -231,6 +231,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
         uWake: { value: 0 },
         uShipLight: { value: 0 },
         uSpot: { value: new THREE.Vector3() }, // the searchlight on the water: x, z, brightness
+        uRise: { value: new THREE.Vector3() }, // the low sun: the way it lies, and how bright its path is
         uLamps: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
         uHaze: { value: new THREE.Color(COLORS.haze) },
         uNight: { value: new THREE.Color(COLORS.night) },
@@ -242,7 +243,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
           vWorld.y += wave(position.xz) * (1.0 - smoothstep(6.0, 24.0, -position.z));
           gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
         }`,
-      fragmentShader: `${WATER} varying vec3 vWorld; uniform vec3 uSun; uniform vec2 uShip; uniform float uWake; uniform float uShipLight; uniform vec3 uSpot; uniform vec4 uLamps[3]; uniform vec3 uHaze; uniform vec3 uNight;
+      fragmentShader: `${WATER} varying vec3 vWorld; uniform vec3 uSun; uniform vec2 uShip; uniform float uWake; uniform float uShipLight; uniform vec3 uSpot; uniform vec3 uRise; uniform vec4 uLamps[3]; uniform vec3 uHaze; uniform vec3 uNight;
         float ripples(vec2 p) {
           vec2 q = p - vec2(uDrift, 0.0);
           return wave(p) + 0.010 * noise(q * vec2(3.2, 7.0) + uTime * vec2(0.5, 0.9)) + 0.006 * noise(q * vec2(9.0, 15.0) - uTime * vec2(0.9, 0.4));
@@ -276,6 +277,12 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
             vec3 l = normalize(uLamps[i].xyz - vWorld);
             col += vec3(1.0, 0.84, 0.56) * pow(max(dot(reflect(-l, n), v), 0.0), 46.0) * uLamps[i].w;
           }
+          // The rising sun lays a broken path of light on the water, narrow far out and wider up close.
+          vec2 toward = (vWorld.xz - cameraPosition.xz) / away;
+          float aside = toward.x * uRise.y - toward.y * uRise.x;
+          float lane = exp(-aside * aside * mix(90.0, 420.0, smoothstep(14.0, 60.0, away)));
+          float specks = noise(vec2(p.x * 3.4, p.y * 1.5) + vec2(uTime * 0.7, uTime * 0.35)) * noise(vec2(p.x * 8.0 - uTime * 0.9, p.y * 3.6));
+          col += vec3(1.0, 0.80, 0.50) * uRise.z * lane * (0.16 + 1.5 * smoothstep(0.16, 0.5, specks)) * smoothstep(9.0, 26.0, away);
           float glint = max(dot(reflect(-uSun, n), v), 0.0);
           col += vec3(1.0, 0.95, 0.82) * pow(glint, 220.0) * 1.4 * (1.0 - uDusk) + vec3(0.55, 0.72, 1.0) * pow(glint, 60.0) * 0.5 * uDusk;
           gl_FragColor = vec4(mix(col, mix(uHaze, uNight, uDusk), smoothstep(22.0, 74.0, away)), 1.0);
@@ -377,10 +384,10 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   let blend = 0; // 0 is the opening's view, 1 is the film's shot
   function shotNow() {
     const open = { unit: layout.unit, sx: layout.shipX, sy: layout.waterline, sweep: now.sweep, ...STILL };
-    if (!shot || blend === 0) return { ...open, beams: UNLIT, left: 0 };
+    if (!shot || blend === 0) return { ...open, beams: UNLIT, sun: { x: 0, light: 0 }, left: 0 };
     // The scrolling is eased already, so this only rounds off both ends.
     const k = blend + 0.4 * (blend * blend * (3 - 2 * blend) - blend);
-    const s = { beams: shot.beams };
+    const s = { beams: shot.beams, sun: { ...shot.sun, light: shot.sun.light * k } };
     for (const name of Object.keys(open)) s[name] = open[name] + (shot[name] - open[name]) * k;
     s.unit = open.unit * (shot.unit / open.unit) ** k;
     // The ship sails away from the bed it was lying over, into water nobody has measured. Once
@@ -608,9 +615,12 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     bed.position.x = cut.position.x = s.left;
     setLight(s);
     placeCamera(s);
-    renderer.render(scene, camera);
     // The far edge of the water plane is where the page's own sky has to begin.
     const horizon = toScreen(camera.position.x - Math.sin(s.yaw) * 70, 0, FRONT - 66).y;
+    const { uRise } = surface.material.uniforms;
+    probe.set(2 * s.sun.x - 1, 1 - (2 * horizon) / view.h, 0.5).unproject(camera).sub(camera.position);
+    uRise.value.set(probe.x, probe.z, 0).normalize().setZ(s.sun.light);
+    renderer.render(scene, camera);
     onFrame({ ...floats, toScreen, onHull, view, berthLeft, berthRight, horizon, dusk: s.dusk, lamps: lights.lamps });
     dirty = false;
   }

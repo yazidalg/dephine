@@ -101,8 +101,8 @@ function render() {
   const at = Number((amount * 1000n) / end);
   const size = $("size");
   if (document.activeElement !== size) size.value = String(Math.min(1000, at));
-  // The thumb's centre travels 26 px less than the channel, and the limit has to line up with it.
-  const along = (share) => `calc(13px + (100% - 26px) * ${Math.min(1, share)})`;
+  // The lifebuoy's middle travels 34 px less than the channel, and the limit has to line up with it.
+  const along = (share) => `calc(17px + (100% - 34px) * ${Math.min(1, share)})`;
   const slider = size.parentElement;
   slider.style.setProperty("--fill", along(at / 1000));
   size.setAttribute("aria-valuetext", `${amountText(amount)} ${asset.name}`);

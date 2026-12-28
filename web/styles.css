@@ -216,7 +216,11 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 @keyframes twinkle { 50% { opacity: .25; } }
 .meteor { left: 58%; top: 28%; width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgb(180 205 255 / 0)); opacity: 0; animation: fall 13s 5s linear infinite; }
 @keyframes fall { 0% { transform: rotate(-24deg) translateX(0); opacity: 0; } .8% { opacity: .9; } 5% { transform: rotate(-24deg) translateX(-330px); opacity: 0; } 100% { transform: rotate(-24deg) translateX(-330px); opacity: 0; } }
-.sky .sun { inset: 0 auto auto 0; width: 100px; height: 100px; border-radius: 50%; background: var(--seal); visibility: hidden; }
+/* The sun is far away, behind the haze: a bright heart in a glow that never comes to an edge. */
+.sky .sun { isolation: isolate; inset: 0 auto auto 0; width: 100px; height: 100px; visibility: hidden; }
+.sun::before, .sun::after { content: ""; position: absolute; inset: -340px; }
+.sun::before { background: radial-gradient(closest-side, #fffefa, rgb(255 253 244 / .98) 3%, rgb(255 253 244 / .88) 6%, rgb(255 253 244 / .7) 9.5%, rgb(255 253 244 / .5) 14%, rgb(255 253 244 / .34) 20%, rgb(255 253 244 / .21) 29%, rgb(255 253 244 / .115) 41%, rgb(255 253 244 / .05) 57%, rgb(255 253 244 / .014) 77%, rgb(255 253 244 / 0) 100%); }
+.sun::after { z-index: -1; opacity: var(--low, 0); background: radial-gradient(closest-side, rgb(255 188 112 / .9) 0%, rgb(255 188 112 / .72) 7%, rgb(255 188 112 / .5) 14%, rgb(255 188 112 / .32) 24%, rgb(255 188 112 / .17) 38%, rgb(255 188 112 / .07) 56%, rgb(255 188 112 / .02) 78%, rgb(255 188 112 / 0) 100%); }
 
 /* Opening: the question above water, the answer below it */
 .harbour { grid-area: 1 / 1; position: relative; z-index: 1; color: #f5f5f7; display: flex; flex-direction: column; min-height: 100svh; padding-top: var(--bar); }
@@ -245,22 +249,24 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .sentence fieldset :checked + span::before { transform: none; }
 .sentence fieldset :focus-visible + span { outline: 3px solid var(--sky); outline-offset: 2px; }
 
-.slider { position: relative; max-width: 470px; margin-top: 30px; }
-.slider input { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 34px; margin: 0; background: transparent; cursor: var(--catch, grab); }
+.slider { position: relative; max-width: 470px; margin-top: 26px; }
+.slider input { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 42px; margin: 0; background: transparent; cursor: var(--catch, grab); }
 .slider input:active { cursor: var(--catch, grabbing); }
-/* A dark channel with a white rim. It fills up to the thumb, and turns red past the limit. */
+/* A dark channel with a white rim that lights up as far as the lifebuoy, and turns red past the limit.
+   Warm colours, because everything around it is blue. */
 .slider {
   --channel:
-    linear-gradient(90deg, #8583ff, var(--sky)) 0 0 / min(var(--fill, 50%), var(--at, 100%)) 100% no-repeat,
-    linear-gradient(#ff7a5c, #ff7a5c) 0 0 / var(--fill, 50%) 100% no-repeat,
-    linear-gradient(90deg, #0c1238 var(--at, 100%), #8c2415 0);
+    linear-gradient(90deg, #fff0cb, #ffc14a) 0 0 / min(var(--fill, 50%), var(--at, 100%)) 100% no-repeat,
+    linear-gradient(#ff5f40, #ff5f40) 0 0 / var(--fill, 50%) 100% no-repeat,
+    linear-gradient(90deg, #070a24 var(--at, 100%), #7c1d10 0);
+  --buoy: radial-gradient(circle, #0b1236 5.5px, transparent 6.5px), repeating-conic-gradient(from 22.5deg, #ff8f2b 0 45deg, #fffaf0 0 90deg);
 }
-.slider input::-webkit-slider-runnable-track { box-sizing: border-box; height: 12px; border-radius: 6px; border: 2px solid #fff; background: var(--channel); background-origin: border-box; }
-.slider input::-moz-range-track { box-sizing: border-box; height: 12px; border-radius: 6px; border: 2px solid #fff; background: var(--channel); background-origin: border-box; }
-.slider input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; border: 6px solid #fff; background: var(--indigo); box-shadow: 0 1px 6px rgb(8 7 15 / .5); }
-.slider input::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border-radius: 50%; border: 6px solid #fff; background: var(--indigo); box-shadow: 0 1px 6px rgb(8 7 15 / .5); }
+.slider input::-webkit-slider-runnable-track { box-sizing: border-box; height: 14px; border-radius: 7px; border: 2px solid #fff; background: var(--channel); background-origin: border-box; box-shadow: 0 0 0 3px rgb(7 10 36 / .35); }
+.slider input::-moz-range-track { box-sizing: border-box; height: 14px; border-radius: 7px; border: 2px solid #fff; background: var(--channel); background-origin: border-box; box-shadow: 0 0 0 3px rgb(7 10 36 / .35); }
+.slider input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 34px; height: 34px; margin-top: -12px; border: 0; border-radius: 50%; background: var(--buoy); box-shadow: 0 0 0 2.5px #0b1236, 0 3px 12px rgb(3 8 26 / .65); }
+.slider input::-moz-range-thumb { box-sizing: border-box; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--buoy); box-shadow: 0 0 0 2.5px #0b1236, 0 3px 12px rgb(3 8 26 / .65); }
 /* The limit is a flag on the channel. */
-.slider-limit { position: absolute; top: -15px; left: var(--at, 74%); height: 40px; border-left: 3px solid var(--seal); pointer-events: none; }
+.slider-limit { position: absolute; top: -13px; left: var(--at, 74%); height: 46px; border-left: 3px solid var(--seal); pointer-events: none; }
 .slider-limit b { display: block; padding: 0 9px 2px 7px; background: var(--seal); font-size: 0.9375rem; line-height: 1.35; font-weight: 700; color: #fff; }
 .worth { min-height: 1.5em; font-size: 0.9375rem; max-width: 47ch; }
 
@@ -659,16 +665,30 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
   .notes .note-tag { font-size: 1rem; }
   .film-button { bottom: 14px; padding: 10px 24px 11px 15px; }
 }
-/* The mouse is a hand net, drawn by tools/net.html. There is a star in it over anything that can be
-   clicked, and src/net.js swings its bag. */
+/* The mouse is a hand net, drawn by tools/net.html. Over anything that can be clicked it stands on end,
+   and a press swings it over that. src/net.js picks the picture; each has its hot spot behind it. */
 @media (hover: hover) and (pointer: fine) {
   @supports (cursor: image-set(url("net/still.png") 1x) 23 23, auto) {
-    :root { --net: image-set(url("net/still.png") 1x, url("net/still@2x.png") 2x); --star: image-set(url("net/star.png") 1x, url("net/star@2x.png") 2x); --catch: var(--star) 23 23, pointer; cursor: var(--net) 23 23, auto; }
-    :root[data-net="left-2"] { --net: image-set(url("net/left-2.png") 1x, url("net/left-2@2x.png") 2x); }
-    :root[data-net="left-1"] { --net: image-set(url("net/left-1.png") 1x, url("net/left-1@2x.png") 2x); }
-    :root[data-net="right-1"] { --net: image-set(url("net/right-1.png") 1x, url("net/right-1@2x.png") 2x); }
-    :root[data-net="right-2"] { --net: image-set(url("net/right-2.png") 1x, url("net/right-2@2x.png") 2x); }
-    :root:active { --net: image-set(url("net/dip.png") 1x, url("net/dip@2x.png") 2x); --star: image-set(url("net/catch.png") 1x, url("net/catch@2x.png") 2x); }
+    :root {
+      --net: image-set(url("net/still.png") 1x, url("net/still@2x.png") 2x) 23 23;
+      --up: image-set(url("net/up.png") 1x, url("net/up@2x.png") 2x) 23 23;
+      --raised: image-set(url("net/rise.png") 1x, url("net/rise@2x.png") 2x) 23 23; --catch: var(--raised), pointer; cursor: var(--net), auto;
+    }
+    :root[data-net="left-2"] { --net: image-set(url("net/left-2.png") 1x, url("net/left-2@2x.png") 2x) 23 23; }
+    :root[data-net="left-1"] { --net: image-set(url("net/left-1.png") 1x, url("net/left-1@2x.png") 2x) 23 23; }
+    :root[data-net="right-1"] { --net: image-set(url("net/right-1.png") 1x, url("net/right-1@2x.png") 2x) 23 23; }
+    :root[data-net="right-2"] { --net: image-set(url("net/right-2.png") 1x, url("net/right-2@2x.png") 2x) 23 23; }
+    :root[data-net="rise"] { --net: image-set(url("net/rise.png") 1x, url("net/rise@2x.png") 2x) 23 23; }
+    :root:active { --net: image-set(url("net/dip.png") 1x, url("net/dip@2x.png") 2x) 23 23; }
+    :root[data-net="up"] { --raised: var(--up); }
+    :root[data-net="up-left"] { --raised: image-set(url("net/up-left.png") 1x, url("net/up-left@2x.png") 2x) 23 23; }
+    :root[data-net="up-right"] { --raised: image-set(url("net/up-right.png") 1x, url("net/up-right@2x.png") 2x) 23 23; }
+    :root[data-net="swing-1"] { --net: image-set(url("net/swing-1.png") 1x, url("net/swing-1@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root[data-net="swing-2"] { --net: image-set(url("net/swing-2.png") 1x, url("net/swing-2@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root[data-net="swing-3"] { --net: image-set(url("net/swing-3.png") 1x, url("net/swing-3@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root[data-net="swing-4"] { --net: image-set(url("net/swing-4.png") 1x, url("net/swing-4@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root[data-net="swing-5"] { --net: image-set(url("net/swing-5.png") 1x, url("net/swing-5@2x.png") 2x) 42 24; --raised: var(--net); }
+    @media (prefers-reduced-motion: reduce) { :root { --raised: var(--up); } }
   }
 }
 @media (prefers-reduced-motion: reduce) {
