@@ -67,14 +67,17 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
     if (Math.abs(y - scroll.y) >= 0.75) move(y);
   }
 
-  /** Takes the page to a rest. More of the same scrolling is swallowed, so it is one movement. */
-  function pullTo(to) {
+  /**
+   * Takes the page to a rest. More of the same scrolling is swallowed, so it is one movement.
+   * `after` is the way it counts as going once it is there, when that is not the way it came.
+   */
+  function pullTo(to, after = 0) {
     const from = scroll.y;
     const far = to - from;
     if (Math.abs(far) < 1) return;
     scroll.lock(true);
     const seconds = 0.95 + 0.8 * clamp(Math.abs(far) / rest.view);
-    pull = { from, to, seconds, t: 0, way: Math.sign(far), path: glide(far, speed, seconds) };
+    pull = { from, to, seconds, t: 0, way: Math.sign(far), after, path: glide(far, speed, seconds) };
   }
   function letGo() {
     pull = null;
@@ -122,7 +125,7 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
     const before = last;
     if (pull) {
       pull.t = Math.min(1, pull.t + dt / pull.seconds);
-      way = pull.way;
+      way = pull.after || pull.way;
       move(pull.t === 1 ? pull.to : pull.from + pull.path(pull.t));
       if (pull.to === rest.start && way > 0 && pull.t > 0.72) film.run(); // no pause between landing and playing
       if (pull.t === 1) letGo();
@@ -137,8 +140,14 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
       caught = false;
       if (y < rest.start) film.rest();
     }
-    if (scroll.going) speed = 0;
-    else if (held && !pull) hold(now, dt, moved);
+    if (scroll.going) {
+      // A link passes through the film in a moment, and winds it along: by its end it is day, so the
+      // dark floor of the night never slides over the sand below.
+      speed = 0;
+      way = 1;
+      const at = length() > 1 ? clamp((y - rest.start) / length()) * END : film.time;
+      if (Math.abs(at - film.time) > 0.01) film.seek(at);
+    } else if (held && !pull) hold(now, dt, moved);
     else if (!pull && !calm && !scroll.touching && (scroll.gliding || (now - scroll.input > 90 && now - moving > 90))) {
       // A turn of the wheel says at once where it will end. A finger's momentum has to run out.
       const to = restFor(scroll.goal, way, rest);
@@ -151,6 +160,8 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
       onSight(seen);
       if (!seen) film.seek(END); // what a visitor who scrolls back up finds
     }
+    // Reloaded or jumped to below the film: it is day there, like the sand under it.
+    if (y > rest.end + 1 && !pull && !scroll.going && !film.playing && film.time < END - 0.01) film.seek(END);
     const share = clamp((y - rest.top) / (rest.start - rest.top || 1));
     const next = calm ? Math.round(share) : share;
     if (next !== rise) {
@@ -187,7 +198,7 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
     show() {
       if (held) return follow();
       chosen = scroll.y < rest.start;
-      pullTo(chosen ? rest.start : rest.end);
+      pullTo(chosen ? rest.start : rest.end, 1); // from below as well, the film plays on
     },
   };
 }

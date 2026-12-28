@@ -492,16 +492,24 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     want.sweep = reading.expired ? X0 - 2 : berthRight;
   }
 
+  let sized = ""; // what the canvas was last made for
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality));
-    renderer.setSize(w, h, false);
+    const sharp = Math.min(window.devicePixelRatio || 1, quality);
+    const [before, size] = [sized, `${w} ${h} ${sharp}`];
+    if (size !== before) {
+      // This empties the canvas, so only when it must.
+      renderer.setPixelRatio(sharp);
+      renderer.setSize(w, h, false);
+      sized = size;
+    }
     view = { ...view, w, h, ppu: layout.unit };
     view.left = -(layout.shipX * w) / layout.unit;
     view.right = ((1 - layout.shipX) * w) / layout.unit;
     aimBed();
     dirty = true;
+    if (before && size !== before) draw(); // now, or one empty picture would be seen
   }
 
   const berthPoint = new THREE.Vector3();
