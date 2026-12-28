@@ -33,7 +33,8 @@ the other lane, stop and write the request in the PR description instead.
   price or Keel figure that did not come from a command output in this session.
   Deployment facts go in `docs/DEPLOYMENTS.md`, written by `scripts/deploy.sh`.
 - **I-5 No mock on chain.** Everything deployed and every demo transaction uses real
-  oracles (Reflector, RedStone, Chainlink) and real Keel bands. `mock-oracle` is a
+  oracles (Reflector, RedStone, Chainlink) and real depth: Keel bands, or bands the
+  Horizon publisher computed from mainnet data (D-10). `mock-oracle` is a
   TEST-ONLY rlib for unit tests: never build it to wasm, never deploy it, never use it
   in `scripts/`. A path that cannot be shown with real data (oracle disagreement,
   the USTRY history) is shown in unit tests and labelled as such.
