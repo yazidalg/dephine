@@ -23,7 +23,7 @@ It is for people who open Blend pools or vaults and choose the oracle and the co
 - Every deployment and demo run: [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md)
 - Interface and units: [docs/INTERFACE.md](docs/INTERFACE.md)
 
-[![The top of Dephine's page at night: a deposit of 500,000 XLM fits, drawn as a loaded container ship floating above the sea bed](web/og.png)](https://dephine.vercel.app)
+[![The Dephine logo and the question "How much collateral is too much?" over a night sea, where a loaded container ship floats above the sea bed](web/og.png)](https://dephine.vercel.app)
 
 The name joins DeFi with 値 (*ne*), a Japanese word for price. Said aloud it is close to *define*, from the Latin for setting a limit. The logo is a D cut by a waterline, and the page draws every answer the same way: the cargo is the deposit, the sea bed is the limit, and a ship that takes on too much runs aground.
 
