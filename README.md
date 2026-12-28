@@ -152,9 +152,9 @@ Deployed on 25 December 2026:
 
 The contract id of the BTC token (`CAHRMPCS…`) is derived with `stellar contract id asset`, and nothing is deployed there on testnet. Dephine only uses it as a key, and the vault refuses BTC before any transfer.
 
-From 27 December 2026, 17:30 UTC to 28 December, 17:15 UTC the contract received 96 depth readings for XLM, and never waited longer than 30 minutes for one. The last of them is [`c3294958…`](https://stellar.expert/explorer/testnet/tx/c32949589b41ef510a523da2cefca33605bd740ea2c104850c8a679cb7590684).
+From 27 December 2026, 17:30 UTC to 28 December, 17:15 UTC the contract received 96 depth readings for XLM. The longest it waited for one was about half an hour. The last of them is [`c3294958…`](https://stellar.expert/explorer/testnet/tx/c32949589b41ef510a523da2cefca33605bd740ea2c104850c8a679cb7590684).
 
-[CI](https://github.com/yazidalg/dephine/actions/workflows/ci.yml) runs the tests of the contracts (48), the publisher (18) and the page on every pull request. One of them, `historical_replay_ustry_pre_exploit_is_not_ok`, replays what Keel recorded of the USTRY market at mainnet ledger 61340263, just before the trade. With Keel's `CRITICAL` rating and all three oracles at 106.7372828, the price an attacker could reach for free, Dephine answers `Reject` (`BandCritical`).
+[CI](https://github.com/yazidalg/dephine/actions/workflows/ci.yml) runs the tests of the contracts (48) and the publisher (18) on every pull request, and [a second workflow](https://github.com/yazidalg/dephine/actions/workflows/web.yml) runs those of the page whenever something it shows has changed. One of the contract tests, `historical_replay_ustry_pre_exploit_is_not_ok`, replays what Keel recorded of the USTRY market at mainnet ledger 61340263, just before the trade. With Keel's `CRITICAL` rating and all three oracles at 106.7372828, the price an attacker could reach for free, Dephine answers `Reject` (`BandCritical`).
 
 ## How to run
 
@@ -182,7 +182,7 @@ On the first run the script creates a CLI identity `demo-user` and funds it with
 
 It prints the middle price, the cap, the number of oracles that counted and the transaction hash, and adds the run to `docs/DEPLOYMENTS.md`. Refused deposits fail in simulation, so nothing is sent for them.
 
-The script stops and says so in two cases. A depth reading may have expired; the next one is at most 15 minutes away when the publisher runs ([ops/README.md](ops/README.md)). Or fewer than two oracles have a price newer than 6 hours ([D-4](docs/DECISIONS.md#d-4-max_age_secs-and-max_dev_bps)), because the RedStone and Chainlink relays on testnet have paused. On 25 December 2026 their prices were 91 minutes and 2 hours old. In both cases the contract answers `Unevaluated`, and the demo works again after the next update.
+The script stops and says so in two cases. A depth reading may have expired; the next one is due within 15 minutes while the publisher runs ([ops/README.md](ops/README.md)). Or fewer than two oracles have a price newer than 6 hours ([D-4](docs/DECISIONS.md#d-4-max_age_secs-and-max_dev_bps)), because the RedStone and Chainlink relays on testnet have paused. On 25 December 2026 their prices were 91 minutes and 2 hours old. In both cases the contract answers `Unevaluated`, and the demo works again after the next update.
 
 XLM will not get a plain `Ok`. Two of Keel's checks, the cost of manipulation against supply and the concentration of holders, read trustlines, and the native asset has none (methodology 1.0.8-draft). They stay open even though no flag was raised for XLM on 26 December 2026 (ledger 66194636), and Dephine treats an open check as a reason to answer `Reduce`. An asset with a `full` reading would get `Ok` on testnet with no change to the code. The unit test `scenario_1_position_within_max_safe_is_ok` shows it.
 
@@ -239,13 +239,14 @@ The crate in `contracts/guard` is called `keel-guard`, the project's first name.
 
 | Part | When |
 | --- | --- |
-| Everything in this repository | 20 to 29 December 2026, for Stellar Hacks: Full Orbit |
+| Everything in this repository | since the first commit on 23 December 2026, for Stellar Hacks: Full Orbit |
 | Keel, the engine that measures market depth | before the hackathon, in its own repository. This one calls its API and contains none of its code |
 
 ## Limitations
 
 - It runs on testnet only ([D-8](docs/DECISIONS.md)), and nobody has audited it.
-- One key writes the depth readings. Whoever holds it could write a false one, and the contract would believe it. Every reading names the mainnet ledger it was measured at, so anyone can work it out again with Keel. Keel does not sign its output and has no plan to (the Keel team, 26 December 2026), so checking a reading on chain would take several independent publishers. That is decided ([D-9](docs/DECISIONS.md#d-9-merging-bands-from-several-publishers)) and not deployed.
+- A Blend pool does not ask Dephine by itself. The contract that takes the deposit has to make the call, as the demo vault does. A wrapper around the pool's price feed is only on the roadmap, because hiding a price there would stop liquidations too ([D-6](docs/DECISIONS.md#d-6-blend-wrapper-or-separate-call)).
+- One key writes the depth readings. Whoever holds it could write a false one, and the contract would believe it. Every reading names the mainnet ledger it was measured at, so anyone can work it out again with Keel. Keel does not sign its output and has no plan to (the Keel team, 26 December 2026), so checking a reading on chain would take several independent publishers. That is decided ([D-9](docs/DECISIONS.md#d-9-merging-bands-from-several-publishers)) and not in `main` yet.
 - The contract refuses expired readings but sets no upper limit on their lifetime. The hour comes from the publisher.
 - If Keel or the publisher stops, every answer is `Unevaluated` within the hour, and the vault takes nothing until the readings resume.
 - The cap is what the whole market could absorb, and a vault only counts what it holds itself. Two pools that both fill up to it would hold more than the market could take.
