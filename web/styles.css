@@ -80,7 +80,7 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 @keyframes swell { to { translate: 96px 0; } }
 @keyframes slosh { 25% { rotate: -2.6deg; } 50% { rotate: 1.8deg; } 75% { rotate: -.8deg; } }
 /* What nobody sees stands still, because every wave and every star costs a phone something on every frame. */
-.unseen, .unseen::before, .unseen *, .by-day *, .flood::before { animation-play-state: paused !important; }
+.still::before, .still i, .by-day i, .flood::before { animation-play-state: paused !important; }
 .menu-open .flood::before { animation-play-state: running !important; }
 .button[disabled] { cursor: var(--wait, progress); }
 .button[disabled]::before { --full: inherit; }
@@ -470,11 +470,12 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 /* A heading comes up letter by letter, each on its own like a bubble, and settles in its place. */
 .bubbles { position: relative; }
 .air { position: absolute; inset: 0; visibility: hidden; text-shadow: none; }
+.air b { position: absolute; inset: 0; font-weight: inherit; }
 .air i { position: absolute; white-space: pre; }
 .bubbles.drifting { transform: none; opacity: 1; will-change: auto; }
 .bubbles.drifting .words { opacity: 0; }
 .bubbles.drifting .air { visibility: visible; }
-.bubbles.drifting i {
+.bubbles.drifting:not(.timed) i {
   --own: clamp(0, var(--in) * 1.7 - var(--n) * .7, 1);
   --low: calc((1 - var(--own)) * (1 - var(--own)));
   opacity: calc(var(--own) * 1.6 * (1 - var(--out))); will-change: transform, opacity;
@@ -483,7 +484,10 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 /* On a touch screen both numbers are only ever 0 or 1, and the way from one to the other takes its own time. */
 .timed.drifting { will-change: auto; transition: transform .8s cubic-bezier(.2, .75, .25, 1), opacity .55s; }
 .timed.bubbles.drifting { transition: none; }
-.timed.bubbles.drifting i { will-change: auto; transition: transform .8s calc(var(--n) * .5s) cubic-bezier(.2, .8, .3, 1), opacity .35s calc(var(--n) * .5s); }
+.timed.bubbles.drifting b {
+  opacity: calc(var(--in) * (1 - var(--out))); transform: translate3d(0, calc((1 - var(--in)) * .9em - var(--out) * (.3em + var(--n) * .45em)), 0);
+  transition: transform .8s calc(var(--n) * .45s) cubic-bezier(.2, .8, .3, 1), opacity .35s calc(var(--n) * .45s);
+}
 
 /* Checks */
 .compare { width: 100%; border-collapse: collapse; table-layout: fixed; }

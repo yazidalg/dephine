@@ -679,7 +679,7 @@ function wireTide() {
     tide.add(node, when);
   };
   each(".demo h2, .dive h2", (h) => {
-    tide.add(h, { span: 0.36, fit: intoBubbles(h) });
+    tide.add(h, { span: 0.36, fit: intoBubbles(h, touch.matches ? 4 : 0) });
   });
   each(".demo h2 ~ *, .intro, .name h2 ~ p", (n) => drift(n, { y: 34 }));
   // The deposits come down like cargo on a crane.
@@ -748,13 +748,33 @@ function splitCode() {
   );
 }
 
-/** Water and stars that nobody sees stand still. */
+/** Water and stars that nobody sees stand still, on a phone also while a finger moves the page. */
 function restUnseen() {
+  const seen = new Set();
+  let moving = false;
   const watch = new IntersectionObserver(
-    (entries) => entries.forEach(({ target, isIntersecting }) => target.classList.toggle("unseen", !isIntersecting)),
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        seen[isIntersecting ? "add" : "delete"](target);
+        target.classList.toggle("still", moving || !isIntersecting);
+      }
+    },
     { rootMargin: "60px" },
   );
-  for (const node of document.querySelectorAll(".sky, .button, .film-button, .ids button, .more")) watch.observe(node);
+  for (const node of document.querySelectorAll(".sky, .button, .film-button, .ids button, .more, .burger")) watch.observe(node);
+  if (!touch.matches || calm.matches) return;
+  let [last, step, until] = [scroll.y, 0, 0];
+  scroll.each((dt, now) => {
+    const { y } = scroll;
+    if (Math.abs(y - last) > 0.4) {
+      if (now - step < 100) until = now + 180; // the film moves the page as well, but only now and then
+      step = now;
+    }
+    last = y;
+    if (now < until === moving) return;
+    moving = !moving;
+    for (const node of seen) node.classList.toggle("still", moving);
+  });
 }
 
 function wireDepths() {

@@ -118,12 +118,27 @@ export function createTide({ scroll, timed = false }) {
   };
 }
 
+/** Puts the letters into groups, in the order in which they rise. */
+function swarm(letters, count) {
+  const turn = (node) => Number(node.style.getPropertyValue("--n"));
+  const order = [...letters].sort((a, b) => turn(a) - turn(b));
+  return Array.from({ length: count }, (_, k) => {
+    const group = document.createElement("b");
+    group.style.setProperty("--n", (k / (count - 1)).toFixed(2));
+    group.append(...order.filter((_, i) => Math.floor((i * count) / order.length) === k));
+    return group;
+  });
+}
+
 /**
  * Lays a copy of a heading over it, letter by letter. The copy is only seen while the heading comes
  * and goes: every letter rises to its place on its own, like a bubble. Returns what puts the
  * letters where the browser has set the heading's own.
+ *
+ * With `swarms` the letters rise in that many groups. Neighbours are hardly ever in the same one, so
+ * it looks much the same, and a phone has only a few things to move instead of every letter.
  */
-export function intoBubbles(heading) {
+export function intoBubbles(heading, swarms = 0) {
   const words = document.createElement("span");
   words.className = "words";
   words.append(...heading.childNodes);
@@ -141,7 +156,8 @@ export function intoBubbles(heading) {
     node.style.setProperty("--sway", ((i * 0.618) % 1 < 0.5 ? -1 : 1) * (0.5 + Math.abs(stray) / 2).toFixed(2));
     return [{ node, i }];
   });
-  air.append(...letters.map(({ node }) => node));
+  if (swarms) air.append(...swarm(letters.map(({ node }) => node), swarms));
+  else air.append(...letters.map(({ node }) => node));
   heading.append(words, air);
   heading.classList.add("bubbles");
 
@@ -151,7 +167,12 @@ export function intoBubbles(heading) {
     range.setEnd(node, to);
     return range.getBoundingClientRect();
   };
+  let fitted = "";
   return () => {
+    // New figures elsewhere on the page do not move the letters. Another width or font does.
+    const size = `${heading.offsetWidth} ${words.offsetWidth} ${words.offsetHeight}`;
+    if (size === fitted) return;
+    fitted = size;
     const box = heading.getBoundingClientRect();
     const first = letters[0].node;
     const lift = boxOf(first.firstChild, 0, 1).top - first.getBoundingClientRect().top;

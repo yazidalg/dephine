@@ -932,7 +932,7 @@ export function createDeep(canvas, { calm = false, over = 0, move = () => {} } =
   }
 
   function draw(dt) {
-    if (!ready) return;
+    if (!ready || scroll < -height - over) return; // the dive has yet to come up from below the screen
     if (over) center();
     const down = clamp(scroll / Math.max(1, long - height));
     camera.position.set(0, -(scroll + height / 2) / unit, NEAR);

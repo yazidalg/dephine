@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { tideAt } from "../src/tide.js";
+import { tideAt, turnOf } from "../src/tide.js";
 
 const PAGE = { view: 800, end: 9_200 }; // a page 10,000 px high
 const cue = { top: 4_000, bottom: 4_300 };
@@ -39,4 +39,20 @@ test("at the end of the page everything on the screen has come in", () => {
 test("a cue can be held back", () => {
   const y = cue.top - PAGE.view + 120;
   assert.ok(at(y, { late: 60 })[0] < at(y)[0]);
+});
+
+test("on a touch screen a thing comes or goes as a whole, and does not waver in between", () => {
+  const run = (from, to, step) => {
+    const seen = [];
+    let was = from < to ? 0 : 1;
+    for (let share = from; from < to ? share <= to : share >= to; share += step) {
+      const now = turnOf(was, share, [0.2, 0.6]);
+      if (now !== was) seen.push([now, +share.toFixed(2)]);
+      was = now;
+    }
+    return seen;
+  };
+  assert.deepEqual(run(0, 1, 0.05), [[1, 0.6]]);
+  assert.deepEqual(run(1, 0, -0.05), [[0, 0.2]]);
+  for (const was of [0, 1]) assert.equal(turnOf(was, 0.4, [0.2, 0.6]), was);
 });
