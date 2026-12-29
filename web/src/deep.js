@@ -261,6 +261,7 @@ const DOTS = (ring) => `varying float vA; varying vec3 vC; void main() { float r
  */
 export function createDeep(canvas, { calm = false, over = 0, move = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.debug.checkShaderErrors = false; // as in harbour.js
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(ANGLE, 1, 0.5, 90);
   const uniforms = {
@@ -973,7 +974,8 @@ export function createDeep(canvas, { calm = false, over = 0, move = () => {} } =
 
   function tick(time) {
     frame = running ? requestAnimationFrame(tick) : 0;
-    keepPace(time - last);
+    // The canvas reaches only so far past the screen, so a fast finger gets more pictures.
+    if (!isDue(time - last, { hurry: Math.abs(scroll - before) > 60 })) return;
     const dt = clamp((time - last) / 1000, 0, 0.05); // the first frame can be older than `last`
     last = time;
     now += dt;
@@ -991,7 +993,7 @@ export function createDeep(canvas, { calm = false, over = 0, move = () => {} } =
     for (const p of [snow, bubbles, sparks]) p.material.uniforms.uSize.value = (height * sharp) / VIEW / 1.6;
     sized = size;
   }
-  const keepPace = createPace(resize); // before the picture is drawn, so nobody sees an empty one
+  const isDue = createPace(resize, { even: over > 0 }); // before the picture is drawn, so nobody sees an empty one
 
   return {
     /** All in pixels from the top of the dive. `spots` says where each animal belongs. */

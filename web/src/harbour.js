@@ -48,12 +48,14 @@ const hills = (x, z) =>
 export function createHarbour(canvas, { reducedMotion = false, every = () => 1, onTick = () => {}, onFrame = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0xffffff, 0);
+  renderer.debug.checkShaderErrors = false; // the page would stand still while the graphics chip looks for them
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // The shadow is that of a ship which hardly moves. A phone draws it anew on every fourth frame only,
   // and leaves out the small ones of the corals.
   const phone = matchMedia("(pointer: coarse)").matches;
   const shadowEvery = phone && !reducedMotion ? 4 : 1;
+  const rows = phone ? 40 : ROWS; // its screen is too small to show more of the bed
   renderer.shadowMap.autoUpdate = false;
   let frames = 0;
 
@@ -99,11 +101,11 @@ export function createHarbour(canvas, { reducedMotion = false, every = () => 1, 
   const bedY = new Float32Array(SAMPLES).fill(-LIMIT_DEPTH);
   const bedTarget = new Float32Array(SAMPLES).fill(-LIMIT_DEPTH);
   const xs = Float32Array.from({ length: SAMPLES }, (_, i) => X0 + ((X1 - X0) * i) / (SAMPLES - 1));
-  const zs = Float32Array.from({ length: ROWS }, (_, j) => FRONT - BACK * (j / (ROWS - 1)) ** CLOSER);
+  const zs = Float32Array.from({ length: rows }, (_, j) => FRONT - BACK * (j / (rows - 1)) ** CLOSER);
   // Dunes behind the cut. They fade to nothing at the cut itself, where the bed is data,
   // and under the ship, where the keel has to be able to touch it.
-  const dunes = new Float32Array(SAMPLES * ROWS);
-  for (let j = 0; j < ROWS; j++) {
+  const dunes = new Float32Array(SAMPLES * rows);
+  for (let j = 0; j < rows; j++) {
     for (let i = 0; i < SAMPLES; i++) {
       const [x, z] = [xs[i], zs[j]];
       const back = clamp((FRONT - z) / 3.2) ** 1.5;
@@ -127,9 +129,9 @@ export function createHarbour(canvas, { reducedMotion = false, every = () => 1, 
   const bedGeometry = new THREE.BufferGeometry();
   const bedIndex = [];
   {
-    const [pos, up, own, around, opens, gaps] = [3, 3, 1, 4, 3, 2].map((size) => new Float32Array(SAMPLES * ROWS * size));
-    for (let j = 0; j < ROWS; j++) {
-      const [near, far] = [Math.max(0, j - 1), Math.min(ROWS - 1, j + 1)];
+    const [pos, up, own, around, opens, gaps] = [3, 3, 1, 4, 3, 2].map((size) => new Float32Array(SAMPLES * rows * size));
+    for (let j = 0; j < rows; j++) {
+      const [near, far] = [Math.max(0, j - 1), Math.min(rows - 1, j + 1)];
       for (let i = 0; i < SAMPLES; i++) {
         const [left, right] = [Math.max(0, i - 1), Math.min(SAMPLES - 1, i + 1)];
         const k = j * SAMPLES + i;
@@ -144,7 +146,7 @@ export function createHarbour(canvas, { reducedMotion = false, every = () => 1, 
     const parts = { position: [pos, 3], normal: [up, 3], aDune: [own, 1], aAround: [around, 4], aOpen: [opens, 3], aGap: [gaps, 2] };
     for (const [name, [data, size]] of Object.entries(parts)) bedGeometry.setAttribute(name, new THREE.BufferAttribute(data, size));
   }
-  for (let j = 0; j < ROWS - 1; j++) {
+  for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < SAMPLES - 1; i++) {
       const a = j * SAMPLES + i;
       bedIndex.push(a, a + 1, a + SAMPLES, a + 1, a + SAMPLES + 1, a + SAMPLES);
@@ -278,7 +280,7 @@ export function createHarbour(canvas, { reducedMotion = false, every = () => 1, 
   far.renderOrder = -2;
   scene.add(far);
 
-  const surfaceGeometry = new THREE.PlaneGeometry(1, 1, 260, 120);
+  const surfaceGeometry = new THREE.PlaneGeometry(1, 1, ...(phone ? [150, 70] : [260, 120]));
   {
     const p = surfaceGeometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -411,7 +413,7 @@ export function createHarbour(canvas, { reducedMotion = false, every = () => 1, 
   /** Height of the bed at a point, dunes included. */
   function groundAt(x, z) {
     const f = clamp((x - X0) / (X1 - X0)) * (SAMPLES - 1.001);
-    const g = clamp((FRONT - z) / BACK) ** (1 / CLOSER) * (ROWS - 1.001);
+    const g = clamp((FRONT - z) / BACK) ** (1 / CLOSER) * (rows - 1.001);
     const [i, j] = [Math.floor(f), Math.floor(g)];
     const at = (di, dj) => heightAt(i + di, j + dj);
     const row = (dj) => at(0, dj) + (at(1, dj) - at(0, dj)) * (f - i);
@@ -610,10 +612,9 @@ export function createHarbour(canvas, { reducedMotion = false, every = () => 1, 
   let turn = 0;
   function step(time) {
     raf = running ? requestAnimationFrame(step) : 0;
-    const share = every();
-    if (turn++ % share) return;
+    if (turn++ % every()) return;
+    if (!reducedMotion && !isDue(time - last, { half: every() > 1 })) return;
     const dt = Math.min(0.05, (time - last) / 1000 || 0.016);
-    if (!reducedMotion) keepPace((time - last) / share);
     last = time;
     onTick(dt);
     if (reducedMotion && !dirty) return;
@@ -621,7 +622,7 @@ export function createHarbour(canvas, { reducedMotion = false, every = () => 1, 
     draw();
   }
 
-  const keepPace = createPace(resize);
+  const isDue = createPace(resize, { even: phone });
 
   function advance(dt, snap) {
     if (!snap) uniforms.uTime.value += dt;

@@ -406,7 +406,7 @@ export function buildReef(uniforms, { groundAt, keelOf, shadows = true }) {
       turn: kind === "fan" ? (random() - 0.5) * 0.7 : random() * TAU,
       phase: random(),
       reach: 1 - THREE.MathUtils.smoothstep(away, 0.1, 2.7), // how much of a blow gets here
-      grown: 0, crush: 1, shake: 0, shut: 0, hurt: 0, glow: 0, seen: false,
+      grown: 0, crush: 1, shake: 0, shut: 0, hurt: 0, glow: 0, seen: false, look: Number.NaN,
     };
   });
   const beds = Object.entries(SHAPES).map(([kind, shape]) => {
@@ -573,6 +573,7 @@ export function buildReef(uniforms, { groundAt, keelOf, shadows = true }) {
     }
 
     for (const { own, mesh, life } of beds) {
+      let stirs = false;
       own.forEach((c, i) => {
         c.ground = groundAt(c.x, c.z) + c.lift * c.grown;
         const wanted = c.x < known - 0.05 ? room : 0;
@@ -595,6 +596,11 @@ export function buildReef(uniforms, { groundAt, keelOf, shadows = true }) {
           c.glow = Math.max(c.glow, p.power * Math.exp(-far * far * 9) * Math.exp(-p.r * 0.32));
         }
         const shut = Math.sin(Math.min(1, c.shut * 1.15) * Math.PI * 0.5) ** 2;
+        // The current moves them on the graphics chip. It only has to hear of those that have changed.
+        const look = 2000 * c.ground + 2300 * height + 510 * c.crush + 310 * shut + 190 * c.hurt + 170 * c.glow;
+        if (c.shake < 1e-3 && Math.abs(look - c.look) < 1) return;
+        c.look = look;
+        stirs = true;
         life.setXYZW(i, c.phase, shut, c.hurt, c.glow);
 
         quat.setFromAxisAngle(UP, c.turn);
@@ -603,6 +609,7 @@ export function buildReef(uniforms, { groundAt, keelOf, shadows = true }) {
         const wide = height * (1 + 0.45 * (1 - c.crush));
         mesh.setMatrixAt(i, matrix.compose(place.set(c.x, c.ground, c.z), quat, scale.set(wide, height * c.crush, wide)));
       });
+      if (!stirs) continue;
       mesh.instanceMatrix.needsUpdate = true;
       life.needsUpdate = true;
     }
