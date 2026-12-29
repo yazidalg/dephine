@@ -18,6 +18,7 @@ check(asset, amount) -> Ok | Reduce(cap) | Reject | Unevaluated, with reasons
 It is for people who open Blend pools or vaults and choose the oracle and the collateral themselves.
 
 - Live: https://dephine.vercel.app
+- Film, two minutes: https://youtu.be/6BgeRBvWrw0
 - Docs: https://dephine.gitbook.io/docs
 - Contract on testnet: [`CC4P2GUERSTKUSSCQXVVV3TXAYGABOZA6TX6M6JVD3FIGAKME7JOVTG7`](https://stellar.expert/explorer/testnet/contract/CC4P2GUERSTKUSSCQXVVV3TXAYGABOZA6TX6M6JVD3FIGAKME7JOVTG7)
 - Demo vault on testnet: [`CABJYDGRSPE2S5LU6PLV2DYQ42ZPSDYNOMHAJJLVBHDQLDG6NIBHOUY3`](https://stellar.expert/explorer/testnet/contract/CABJYDGRSPE2S5LU6PLV2DYQ42ZPSDYNOMHAJJLVBHDQLDG6NIBHOUY3)
