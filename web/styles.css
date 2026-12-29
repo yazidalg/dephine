@@ -149,7 +149,9 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: var(--bar); padding-inline: var(--edge); position: absolute; z-index: 4; inset: 0 0 auto; color: #fff; --ripple: var(--ripple-sky); }
 .brand { display: block; padding: 6px 0; }
 .brand svg { display: block; }
-.menu { display: flex; gap: clamp(16px, 2vw, 28px); font-size: 0.9875rem; white-space: nowrap; }
+/* Seven links and the logo share one line. Up to about 930 px the words are a little smaller for that. */
+.menu { display: flex; gap: clamp(16px, 2vw, 28px); font-size: clamp(0.95rem, 1.72vw, 0.9875rem); white-space: nowrap; }
+.menu .out { display: contents; }
 .menu a { text-decoration: none; padding: 6px 0; transition: color .2s; }
 .menu a:hover { background: none; animation: none; color: var(--sky); }
 .burger, .flood, .menu .extra { display: none; }
@@ -671,7 +673,9 @@ dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
     opacity: 0; transform: translateY(1.6em); transition: opacity .16s, transform 0s .3s;
   }
   .menu .extra { display: block; }
-  .menu .out { position: absolute; left: var(--gutter); bottom: calc(19px + env(safe-area-inset-bottom, 0px)); padding: .56em 0 .58em; font-size: 1.125rem; letter-spacing: -.01em; }
+  /* What leads off the page stands side by side on the sea bed, high enough for a thumb. */
+  .menu .out { display: flex; gap: 32px; position: absolute; left: var(--gutter); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .menu .out a { padding: .62em 0 .64em; font-size: 1.125rem; letter-spacing: -.01em; }
   .flood {
     display: block; position: fixed; z-index: -1; inset: 0; background: linear-gradient(#1c6f9f, #0f4b7c 30%, #08305a 62%, #06203f);
     transform: translateY(calc(100% + 14px)); transition: transform .8s cubic-bezier(.6, 0, .3, 1);
