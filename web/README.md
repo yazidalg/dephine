@@ -27,6 +27,7 @@ Contract ids are in `src/config.js`, copied from the deployment of record in [do
 | `index.html`, `styles.css` | The words, the layout, the loading screen and the panes of glass |
 | `src/app.js` | Starts everything and connects the page to the contract |
 | `src/guard.js`, `src/demo.js`, `src/config.js` | The contract calls, the three deposits and the contract ids |
+| `src/reader.js` | Runs those calls and the Stellar SDK on a thread of their own, so the sea does not wait for them |
 | `src/explain.js`, `src/format.js` | Put an answer into words, and turn fixed point amounts into text without a float |
 | `src/harbour.js`, `src/ship.js`, `src/wash.js`, `src/reef.js`, `src/lights.js`, `src/glsl.js` | The sea at the top of the page: water, ship, the stream behind its propeller, reef, lamps, and the shader code they share |
 | `sea.webp`, `tools/still.html` | A picture of that sea for browsers without WebGL, and the page that draws it |

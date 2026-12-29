@@ -2,9 +2,9 @@
 // testnet, read what the guard has on chain, then ask it about the deposit on screen.
 import { CONFIG, contractUrl, txUrl } from "./config.js";
 import { amountText, clock, dayAndTime, ONE, parseAmount, priceText, shortId, span, usdText, valueOf } from "./format.js";
-import { connect, spreadBps } from "./guard.js";
+import { spreadBps } from "./guard.js";
 import { explain, withAmount } from "./explain.js";
-import { createDemo, plan } from "./demo.js";
+import { plan } from "./demo.js";
 import { createDive } from "./dive.js";
 import { createFilm } from "./film.js";
 import { wireInfo } from "./info.js";
@@ -13,6 +13,7 @@ import { createMark, REST } from "./mark.js";
 import { allowed, dollars, drawMarket } from "./market.js";
 import { wireMenu } from "./menu.js";
 import { wireNet } from "./net.js";
+import { createReader } from "./reader.js";
 import { createScroll, landing, wireLinks } from "./scroll.js";
 import { createShore } from "./shore.js";
 import { sizesOf } from "./sizes.js";
@@ -21,10 +22,6 @@ import { createTide, intoBubbles } from "./tide.js";
 import { createTopbar } from "./topbar.js";
 import { createVoyage } from "./voyage.js";
 
-const SDK = {
-  src: "https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.4.0/dist/stellar-sdk.min.js",
-  integrity: "sha384-XFLlFedMV0w1RG+x1e/VrR49BGtuDQzvn5/guUY+sDYOP/+yiKIVgBn8OuTH/eye",
-};
 const DAY = 86_400;
 const { XLM, BTC } = CONFIG.assets;
 
@@ -50,7 +47,6 @@ const state = {
   readings: [],
   answered: null, // { name, amount, verdict }: the last real answer for what is on screen
   reader: null,
-  sdk: null,
 };
 let sea = null;
 let inFilm = false; // the ship carries the film's deposit instead of the visitor's
@@ -556,7 +552,6 @@ function wireDemo() {
     results[i].dataset.state = stateName;
     results[i].replaceChildren(...content);
   };
-  let demo = null;
   // The water in the button shows how far it has come.
   const fill = (share) => button.style.setProperty("--full", share);
   button.addEventListener("click", async () => {
@@ -569,16 +564,15 @@ function wireDemo() {
       note.textContent = "Connecting to testnet.";
       await ready;
       if (!state.reader) throw new Error("The page could not reach Stellar testnet.");
-      demo ??= createDemo(state.sdk, state.reader);
       note.textContent = "Creating and funding a throwaway account.";
-      const { address } = await demo.open();
+      const address = await state.reader.open();
       for (; step < 3; step++) {
         // The limit moves with every price, so each deposit is sized from what the guard says right now.
         const { asset, amount } = plan(CONFIG.assets, (await state.reader.check(XLM, ONE)).cap)[step];
         fill(0.25 + step * 0.25);
         note.textContent = `Depositing ${amountText(amount)} ${asset.name}.`;
         show(step, "idle", "Sending");
-        const done = await demo.deposit({ asset, amount });
+        const done = await state.reader.deposit({ asset, amount });
         if (done.accepted) show(step, "accepted", seal("fits"), `Accepted in ledger ${done.ledger.toLocaleString("en-US")}. `, link(txUrl(done.hash), "See the transaction"));
         else show(step, "refused", seal("refused"), `Refused by the vault with error ${done.error.code}, ${done.error.name}. No tokens moved.`);
       }
@@ -796,15 +790,6 @@ async function openDeep() {
 
 // ---------------------------------------------------------------- live data
 
-function loadSdk() {
-  return new Promise((resolve, reject) => {
-    const script = el("script", { src: SDK.src, integrity: SDK.integrity, crossorigin: "anonymous" });
-    script.addEventListener("load", () => resolve(window.StellarSdk));
-    script.addEventListener("error", () => reject(new Error("The Stellar SDK did not load.")));
-    document.head.append(script);
-  });
-}
-
 async function readAsset(asset) {
   const standing = await state.reader.standing(asset);
   const amount = (asset === state.asset ? state.amount : asset.start) + standing.total;
@@ -875,8 +860,7 @@ function wireBar() {
 }
 
 async function start() {
-  state.sdk = await loadSdk();
-  state.reader = await connect(state.sdk);
+  state.reader = await createReader();
   await refresh();
 }
 

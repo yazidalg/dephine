@@ -88,11 +88,11 @@ test("code from other servers is pinned to one version and checked against a has
     assert.match(tag, /\scrossorigin\b/);
     pinned(/\ssrc="([^"]+)"/.exec(tag)[1], /\sintegrity="([^"]+)"/.exec(tag)?.[1]);
   }
-  // The Stellar SDK is not a module, so app.js adds a tag for it.
+  // The Stellar SDK is not a module, so reader.js gets it by itself, and the browser compares the hash.
   const loaded = Object.values(scripts).flatMap((code) => [...code.matchAll(/"(https:[^"]+\.m?js)"(?:,\s*integrity: "([^"]+)")?/g)]);
   assert.equal(loaded.length, 1);
   for (const [, url, integrity] of loaded) pinned(url, integrity);
-  assert.match(scripts["app.js"], /el\("script", \{[^}]*integrity: SDK\.integrity, crossorigin: "anonymous" \}\)/);
+  assert.match(scripts["reader.js"], /fetch\(SDK\.src, \{ integrity: SDK\.integrity \}\)/);
   // Google serves every browser its own style sheet, so that one cannot have a hash.
   for (const url of all(html, /<link rel="stylesheet" href="(https?:[^"]+)"/g)) assert.equal(new URL(url).hostname, "fonts.googleapis.com");
 });
