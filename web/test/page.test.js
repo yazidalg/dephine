@@ -88,13 +88,22 @@ test("code from other servers is pinned to one version and checked against a has
     assert.match(tag, /\scrossorigin\b/);
     pinned(/\ssrc="([^"]+)"/.exec(tag)[1], /\sintegrity="([^"]+)"/.exec(tag)?.[1]);
   }
-  // The Stellar SDK is not a module, so app.js adds a tag for it.
+  // The Stellar SDK is not a module, so reader.js gets it by itself, and the browser compares the hash.
   const loaded = Object.values(scripts).flatMap((code) => [...code.matchAll(/"(https:[^"]+\.m?js)"(?:,\s*integrity: "([^"]+)")?/g)]);
   assert.equal(loaded.length, 1);
   for (const [, url, integrity] of loaded) pinned(url, integrity);
-  assert.match(scripts["app.js"], /el\("script", \{[^}]*integrity: SDK\.integrity, crossorigin: "anonymous" \}\)/);
+  assert.match(scripts["reader.js"], /fetch\(SDK\.src, \{ integrity: SDK\.integrity \}\)/);
   // Google serves every browser its own style sheet, so that one cannot have a hash.
   for (const url of all(html, /<link rel="stylesheet" href="(https?:[^"]+)"/g)) assert.equal(new URL(url).hostname, "fonts.googleapis.com");
+});
+
+test("the typeface is asked for with every character the page can show", () => {
+  const asked = new Set(new URL(all(html, /href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)"/g)[0]).searchParams.get("text"));
+  const written = Object.values(scripts).flatMap((code) => all(code, /("[^"\n]*"|`[^`]*`)/g));
+  const typed = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
+  const shown = new Set([html.slice(html.indexOf("<body")), ...written, ...typed].join("").replace(/[\n\r]/g, ""));
+  // The Greek letters only name the stars of the Milky Way in sky.js.
+  assert.deepEqual([...shown].filter((letter) => !asked.has(letter) && !/\p{Script=Greek}/u.test(letter)), []);
 });
 
 test("links into this repository lead to files it has", async () => {

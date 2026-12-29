@@ -27,6 +27,7 @@ Contract ids are in `src/config.js`, copied from the deployment of record in [do
 | `index.html`, `styles.css` | The words, the layout, the loading screen and the panes of glass |
 | `src/app.js` | Starts everything and connects the page to the contract |
 | `src/guard.js`, `src/demo.js`, `src/config.js` | The contract calls, the three deposits and the contract ids |
+| `src/reader.js` | Runs those calls and the Stellar SDK on a thread of their own, so the sea does not wait for them |
 | `src/explain.js`, `src/format.js` | Put an answer into words, and turn fixed point amounts into text without a float |
 | `src/harbour.js`, `src/ship.js`, `src/wash.js`, `src/reef.js`, `src/lights.js`, `src/glsl.js` | The sea at the top of the page: water, ship, the stream behind its propeller, reef, lamps, and the shader code they share |
 | `sea.webp`, `tools/still.html` | A picture of that sea for browsers without WebGL, and the page that draws it |
@@ -36,12 +37,12 @@ Contract ids are in `src/config.js`, copied from the deployment of record in [do
 | `src/abyss.js`, `src/chest.js`, `src/spill.js` | The sea floor: three animals that live that deep, and a treasure chest that spills coins of XLM and BTC when it is opened |
 | `src/market.js`, `data/market.json` | The chart of 85 assets. `node web/tools/build-market.mjs` copies its data from [fixtures/bands.json](../fixtures/bands.json) |
 | `src/scroll.js`, `src/tide.js` | Eased scrolling, and what comes in and goes out with it |
-| `src/weld.js`, `src/pace.js`, `src/sizes.js` | What keeps phones smooth: fewer parts to draw, fewer pixels on a weak graphics chip, fewer questions to the browser about sizes |
+| `src/weld.js`, `src/pace.js`, `src/sizes.js` | What keeps phones smooth: fewer parts to draw, fewer pixels and an even beat on a weak chip, fewer questions to the browser about sizes |
 | `src/topbar.js` | The bar at the top of a wide page, which leaves for the film and comes back when it is over |
 | `src/loading.js`, `src/menu.js`, `src/info.js`, `src/mark.js` | The loading screen, the menu on phones, the "i" circles and the logo that opens |
 | `src/net.js`, `net/`, `tools/net.html` | The mouse pointer |
 | `og.png`, `tools/poster.html` | The picture for shared links, and the page that draws it |
-| `robots.txt`, `sitemap.xml`, `site.webmanifest`, `favicon.*`, `icon-*.png` | What search engines, browser tabs and home screens ask for |
+| `robots.txt`, `sitemap.xml`, `google*.html`, `site.webmanifest`, `favicon.*`, `icon-*.png` | What search engines, browser tabs and home screens ask for |
 
 In the opening, depth stands for money. The sea bed lies at the limit the contract gives, the ship's draft is the value of the deposit, and both use one linear scale, so the keel touches the ground when the deposit reaches the limit.
 
