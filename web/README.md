@@ -42,7 +42,7 @@ Contract ids are in `src/config.js`, copied from the deployment of record in [do
 | `src/loading.js`, `src/menu.js`, `src/info.js`, `src/mark.js` | The loading screen, the menu on phones, the "i" circles and the logo that opens |
 | `src/net.js`, `net/`, `tools/net.html` | The mouse pointer |
 | `og.png`, `tools/poster.html` | The picture for shared links, and the page that draws it |
-| `robots.txt`, `sitemap.xml`, `site.webmanifest`, `favicon.*`, `icon-*.png` | What search engines, browser tabs and home screens ask for |
+| `robots.txt`, `sitemap.xml`, `google*.html`, `site.webmanifest`, `favicon.*`, `icon-*.png` | What search engines, browser tabs and home screens ask for |
 
 In the opening, depth stands for money. The sea bed lies at the limit the contract gives, the ship's draft is the value of the deposit, and both use one linear scale, so the keel touches the ground when the deposit reaches the limit.
 
