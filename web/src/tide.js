@@ -55,7 +55,7 @@ export function createTide({ scroll, timed = false }) {
     cue.show(come, gone);
   }
 
-  /** What draws itself step by step gets the same steps from the clock. */
+  /** What draws itself gets its steps from the clock. */
   const running = new Set();
   function step(dt) {
     for (const cue of running) {
@@ -79,7 +79,7 @@ export function createTide({ scroll, timed = false }) {
         const goal = { come: turnOf(cue.goal.come, come, COME), gone: turnOf(cue.goal.gone, gone, GO) };
         if (goal.come === cue.goal.come && goal.gone === cue.goal.gone) continue;
         cue.goal = goal;
-        if (cue.steps) running.add(cue);
+        if (cue.draws) running.add(cue);
         else cue.show(goal.come, goal.gone);
       }
     }
@@ -97,10 +97,10 @@ export function createTide({ scroll, timed = false }) {
   return {
     /**
      * `late` holds a cue back by some pixels of scrolling, `span` is the share of a screen it needs.
-     * `fit` runs whenever the page has been laid out anew. `steps` is for what has to be told every
-     * step of the way, because it draws itself or because its parts come one by one.
+     * `fit` runs whenever the page has been laid out anew. With `show` a cue draws itself, and hears
+     * of every step of the way.
      */
-    add(node, { late = 0, span = 0.3, show = null, fit = null, steps = Boolean(show) } = {}) {
+    add(node, { late = 0, span = 0.3, show = null, fit = null } = {}) {
       let done = 0;
       const drift = (come, gone) => {
         node.style.setProperty("--in", come.toFixed(3));
@@ -108,11 +108,11 @@ export function createTide({ scroll, timed = false }) {
         const away = come < 1 || gone > 0;
         clearTimeout(done);
         // It is on its way for a while yet, and only then is it like any other text again.
-        if (timed && !steps && !away) done = setTimeout(() => node.classList.remove("drifting"), SETTLED);
+        if (timed && !away) done = setTimeout(() => node.classList.remove("drifting"), SETTLED);
         else node.classList.toggle("drifting", away);
       };
-      cues.push({ node, late, span, show: show ?? drift, fit, steps, goal: { come: 1, gone: 0 }, at: { come: 1, gone: 0 } });
-      if (timed && !steps) node.classList.add("timed");
+      cues.push({ node, late, span, show: show ?? drift, fit, draws: Boolean(show), goal: { come: 1, gone: 0 }, at: { come: 1, gone: 0 } });
+      if (timed && !show) node.classList.add("timed");
       later();
     },
   };

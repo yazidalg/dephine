@@ -685,14 +685,15 @@ function wireTide() {
   // The deposits come down like cargo on a crane.
   each(".runs li", (n, i) => drift(n, { y: -24, lean: 1.6, late: i * 30 }));
   each(".pane", (n) => drift(n, { y: 70 }));
-  each(".compare th, .compare td", (n) => drift(n, { x: wide.matches ? n.cellIndex * 22 : 0, y: 22, late: n.cellIndex * 26 }));
+  if (wide.matches) each(".compare th, .compare td", (n) => drift(n, { x: n.cellIndex * 22, y: 22, late: n.cellIndex * 26 }));
+  else each(".compare tr", (n) => drift(n, { y: 22 }));
   each(".more, .book figcaption", (n) => drift(n));
   each(".columns p", (n, i) => drift(n, { y: 90, late: wide.matches ? i * 60 : 0, span: 0.36 }));
   each(".answers div, .ids div, .limits li, .meanings li", (n, i) => drift(n, { x: (i % 2 ? 1 : -1) * (wide.matches ? 54 : 14), y: 20 }));
   each(".foot .wrap > *", (n) => drift(n, { y: 40 }));
-  tide.add($("name-figure"), { span: 0.5, steps: true });
+  tide.add($("name-figure"), { span: 0.5 });
   // These three take their time, but stand still by the time all of them can be seen.
-  tide.add($("plot"), { span: 0.5, steps: true });
+  tide.add($("plot"), { span: 0.5 });
 
   // The price runs along the scale the way the oracle followed it. Its line shows once it has left
   // the first price behind, and its figure once there is room for both.
@@ -726,7 +727,6 @@ function wireTide() {
   const lines = [...code.querySelectorAll(".line")];
   tide.add(code, {
     span: 0.5,
-    steps: true,
     fit() {
       const [first, last] = [lines[0].offsetTop, lines.at(-1).offsetTop];
       for (const n of lines) n.style.setProperty("--late", ((n.offsetTop - first) / (last - first)).toFixed(3));

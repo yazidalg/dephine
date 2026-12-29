@@ -123,6 +123,9 @@ export function drawMarket(host, rows) {
     }
     next.append(svg("text", { x: 0, y: bottom + 20 }, "Under $1"));
 
+    // Side by side in a few shoals. A phone moves those, and not every dot on its own.
+    const shoals = Array.from({ length: 5 }, (_, k) => svg("g", { class: "shoal", style: `--late:${k / 4}` }));
+    next.append(...shoals);
     for (const { row, cx, cy } of placed) {
       const text = `${row.code}, ${dollars(row.maxSafeCollateral)}, rated ${row.band}`;
       const dot = svg("g", { class: "dot", role: "img", "aria-label": text, style: `--late:${(cx / width).toFixed(2)}` },
@@ -144,10 +147,12 @@ export function drawMarket(host, rows) {
       };
       dot.addEventListener("pointerenter", show);
       dot.addEventListener("pointerleave", hide);
-      next.append(dot);
+      shoals[Math.min(4, Math.floor((cx / width) * 5))].append(dot);
     }
+    const tags = svg("g", { class: "tags" });
+    next.append(tags);
     for (const { dot, x: at, y, lead, from, to } of names) {
-      next.append(
+      tags.append(
         svg("line", { class: "lead", x1: lead, y1: from, x2: dot.cx, y2: to }),
         svg("text", { class: "tag", x: at, y, "text-anchor": "middle" }, dot.row.code),
       );
