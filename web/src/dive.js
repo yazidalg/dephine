@@ -1,18 +1,24 @@
 // Ties the deep water to the page. It is built once the opening is on screen, sinks with the
 // scroll, and only draws while some of it can be seen.
-export function createDive({ canvas, root, foot, scroll, calm = false }) {
+export function createDive({ canvas, root, foot, scroll, calm = false, touch = false }) {
   const wide = matchMedia("(min-width: 960px)");
   const find = (selector) => root.querySelector(selector);
   let deep = null;
   let top = 0; // of the dive, in pixels from the top of the page
   let near = false;
+  let view = window.innerHeight; // asked for once, because on a phone the answer takes a layout
+  window.addEventListener("resize", () => (view = window.innerHeight));
+  const over = touch ? 160 : 0; // how far the canvas reaches past the screen where a finger moves the page
+  let size = [1, 1]; // of the screen, without that
+  if (over) canvas.style.setProperty("--over", `${over}px`);
+  canvas.classList.toggle("travels", touch);
 
   // The chest on the floor is drawn, so an unseen button lies over it, for the keyboard as well.
   const lid = foot.querySelector(".chest");
   let below = Infinity; // where the foot begins on the page
   let covered = "";
   function cover() {
-    if (!deep || scroll.y + window.innerHeight < below - 400) return;
+    if (!deep || scroll.y + view < below - 400) return;
     const { x, y, w, h } = deep.chest;
     const place = `width:${w.toFixed()}px;height:${h.toFixed()}px;transform:translate(${x.toFixed(1)}px,${(y - below + scroll.y).toFixed(1)}px)`;
     if (place !== covered) lid.style.cssText = covered = place;
@@ -28,7 +34,7 @@ export function createDive({ canvas, root, foot, scroll, calm = false }) {
   function measure() {
     top = root.getBoundingClientRect().top + scroll.y;
     if (!deep) return;
-    const [w, h] = [canvas.clientWidth, canvas.clientHeight];
+    const [w, h] = (size = [canvas.clientWidth, canvas.clientHeight - 2 * over]);
     const length = foot.getBoundingClientRect().bottom + scroll.y - top;
     const head = (id) => placeOf(find(`#${id} h2`));
     const button = foot.querySelector(".button");
@@ -65,7 +71,7 @@ export function createDive({ canvas, root, foot, scroll, calm = false }) {
   }
   scroll.each(() => {
     const y = scroll.y - top;
-    const now = y > -window.innerHeight;
+    const now = y > -view - over;
     if (now) {
       deep?.setScroll(y);
       cover();
@@ -77,7 +83,7 @@ export function createDive({ canvas, root, foot, scroll, calm = false }) {
   document.addEventListener("visibilitychange", run);
 
   /** Taps and the pointer reach the water wherever no text or control is in the way. */
-  const at = (e) => [e.clientX / canvas.clientWidth, e.clientY / canvas.clientHeight];
+  const at = (e) => [e.clientX / size[0], e.clientY / size[1]];
   for (const part of [root, foot]) {
     part.addEventListener("pointermove", (e) => e.pointerType === "mouse" && deep?.point(...at(e)), { passive: true });
     part.addEventListener("pointerleave", () => deep?.point());
@@ -93,7 +99,7 @@ export function createDive({ canvas, root, foot, scroll, calm = false }) {
   return {
     async open() {
       const { createDeep } = await import("./deep.js");
-      const made = createDeep(canvas, { calm });
+      const made = createDeep(canvas, { calm, over, move: (y) => (canvas.style.transform = `translate3d(0, ${(top + y).toFixed(2)}px, 0)`) });
       deep = made;
       measure();
       await made.prepare();

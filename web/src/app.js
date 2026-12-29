@@ -15,8 +15,10 @@ import { wireMenu } from "./menu.js";
 import { wireNet } from "./net.js";
 import { createScroll, landing, wireLinks } from "./scroll.js";
 import { createShore } from "./shore.js";
+import { sizesOf } from "./sizes.js";
 import { createSky } from "./sky.js";
 import { createTide, intoBubbles } from "./tide.js";
+import { createTopbar } from "./topbar.js";
 import { createVoyage } from "./voyage.js";
 
 const SDK = {
@@ -36,7 +38,9 @@ const el = (tag, attrs = {}, ...kids) => {
 const link = (href, text) => el("a", { href }, text);
 const nowSecs = () => Math.floor(Date.now() / 1000);
 const wide = matchMedia("(min-width: 960px)");
+const narrow = matchMedia("(max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px)"); // the links are behind a button
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const touch = matchMedia("(pointer: coarse)"); // a phone or a tablet
 
 const state = {
   asset: XLM,
@@ -50,7 +54,7 @@ const state = {
 };
 let sea = null;
 let inFilm = false; // the ship carries the film's deposit instead of the visitor's
-const scroll = createScroll({ calm: calm.matches });
+const scroll = createScroll({ calm: calm.matches, touch: touch.matches });
 scroll.lock(true);
 const loading = createLoading($("loading"), { calm: calm.matches, onOpen: () => scroll.lock(false) });
 let voyage = null;
@@ -232,6 +236,7 @@ function wireForm() {
 
 /** A sheet lies over the page, and the page behind it stands still. */
 function openSheet(id) {
+  if (id === "readings") renderLog(true);
   $(id).showModal();
   scroll.lock(true);
 }
@@ -290,7 +295,8 @@ function briefFilm() {
   });
 }
 
-const captions = { past: "", low: null, now: "" };
+const captions = { past: "", low: null, now: "", gutter: 0 };
+const captionSize = sizesOf(["cap-past", "cap-low", "cap-now"].map($));
 function writeCaptions() {
   const past = history(state.asset);
   const { band } = live();
@@ -315,7 +321,8 @@ function placeCaptions({ toScreen, view, floor, berthLeft, berthRight }) {
     node.style.visibility = show && node.textContent ? "visible" : "hidden";
     node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   };
-  const gutter = $("title").getBoundingClientRect().left;
+  const { gutter } = captions;
+  const wideOf = (node) => captionSize(node)[0];
   const bedY = toScreen(0, -floor).y + 14;
   const nowNode = $("cap-now");
   if (!wide.matches) {
@@ -328,19 +335,20 @@ function placeCaptions({ toScreen, view, floor, berthLeft, berthRight }) {
   const y = Math.max(bedY, $("harbour").dataset.ground === "sand" ? view.h - 44 : 0);
   const pastNode = $("cap-past");
   const lowNode = $("cap-low");
-  const nowX = Math.min(toScreen(berthLeft, 0).x + 26, view.w - nowNode.offsetWidth - gutter);
+  const nowX = Math.min(toScreen(berthLeft, 0).x + 26, view.w - wideOf(nowNode) - gutter);
   put(pastNode, gutter, y);
   put(nowNode, nowX, y);
   if (captions.low === null) return put(lowNode, 0, 0, false);
   const lowX = toScreen(view.left + (berthLeft - view.left) * captions.low, 0).x;
-  const left = Math.max(gutter + pastNode.offsetWidth + 28, Math.min(lowX - 20, nowX - lowNode.offsetWidth - 28));
-  put(lowNode, left, y, left + lowNode.offsetWidth + 20 < nowX && lowX > left - 60);
+  const left = Math.max(gutter + wideOf(pastNode) + 28, Math.min(lowX - 20, nowX - wideOf(lowNode) - 28));
+  put(lowNode, left, y, left + wideOf(lowNode) + 20 < nowX && lowX > left - 60);
 }
 
 const STILL_HORIZON = 0.93; // units above the waterline in sea.webp, see tools/still.html
 /** Puts the ship in the room the opening's text leaves for it. */
 function layoutSea() {
   const [w, h] = [$("stage").clientWidth, $("harbour").offsetHeight];
+  captions.gutter = $("title").getBoundingClientRect().left;
   let water;
   let unit;
   if (wide.matches) {
@@ -380,6 +388,8 @@ async function openSea() {
     const [{ createHarbour }] = await Promise.all([import("./harbour.js"), document.fonts.load('800 40px "Murecho"', "Dephine XLM").catch(() => {})]);
     sea = createHarbour($("sea"), {
       reducedMotion: calm.matches,
+      // On its way out it leaves every other frame of a phone to the water that is coming in.
+      every: () => (touch.matches && voyage?.leaving ? 2 : 1),
       onTick: film.tick,
       onFrame: (frame) => {
         placeCaptions(frame);
@@ -403,6 +413,7 @@ async function openSea() {
   $("sea").addEventListener("webglcontextrestored", () => $("stage").classList.remove("lost"));
   let seen = true;
   const run = () => (seen && !document.hidden ? sea.play() : sea.pause());
+  const rising = document.querySelectorAll(".ask, .answer, .answer-title, .answer-detail, .answer-source, .captions, .film-head > *, .frame");
   voyage = createVoyage({
     root: $("voyage"),
     stage: $("stage"),
@@ -412,7 +423,7 @@ async function openSea() {
     film,
     calm: calm.matches,
     onRise: (k) => {
-      $("voyage").style.setProperty("--rise", k.toFixed(4));
+      for (const node of rising) node.style.setProperty("--rise", k.toFixed(4));
       film.setRise(k);
     },
     onSight: (on) => {
@@ -520,8 +531,10 @@ function renderPrices(i, { sources, maxAge, maxDevBps }) {
   );
 }
 
-function renderLog() {
+/** The table is long, so it is only written for somebody who looks at it. */
+function renderLog(open = $("readings").open) {
   $("log-count").textContent = state.readings.length ? `(${state.readings.length})` : "";
+  if (!open) return;
   const rows = state.readings.map((r) =>
     el("tr", {},
       el("td", {}, dayAndTime(r.at)),
@@ -656,7 +669,7 @@ function wireName() {
 
 /** What comes in and goes out with the scroll, and how. */
 function wireTide() {
-  const tide = createTide({ scroll });
+  const tide = createTide({ scroll, timed: touch.matches });
   const each = (selector, fn) => document.querySelectorAll(selector).forEach(fn);
   /** Lets something drift in from a side, in pixels. */
   const drift = (node, { x = 0, y = 46, lean = 0, ...when } = {}) => {
@@ -666,13 +679,14 @@ function wireTide() {
     tide.add(node, when);
   };
   each(".demo h2, .dive h2", (h) => {
-    tide.add(h, { span: 0.36, fit: intoBubbles(h) });
+    tide.add(h, { span: 0.36, fit: intoBubbles(h, touch.matches ? 4 : 0) });
   });
   each(".demo h2 ~ *, .intro, .name h2 ~ p", (n) => drift(n, { y: 34 }));
   // The deposits come down like cargo on a crane.
   each(".runs li", (n, i) => drift(n, { y: -24, lean: 1.6, late: i * 30 }));
   each(".pane", (n) => drift(n, { y: 70 }));
-  each(".compare th, .compare td", (n) => drift(n, { x: wide.matches ? n.cellIndex * 22 : 0, y: 22, late: n.cellIndex * 26 }));
+  if (wide.matches) each(".compare th, .compare td", (n) => drift(n, { x: n.cellIndex * 22, y: 22, late: n.cellIndex * 26 }));
+  else each(".compare tr", (n) => drift(n, { y: 22 }));
   each(".more, .book figcaption", (n) => drift(n));
   each(".columns p", (n, i) => drift(n, { y: 90, late: wide.matches ? i * 60 : 0, span: 0.36 }));
   each(".answers div, .ids div, .limits li, .meanings li", (n, i) => drift(n, { x: (i % 2 ? 1 : -1) * (wide.matches ? 54 : 14), y: 20 }));
@@ -734,15 +748,45 @@ function splitCode() {
   );
 }
 
+/** Water and stars that nobody sees stand still, on a phone also while a finger moves the page. */
+function restUnseen() {
+  const seen = new Set();
+  let moving = false;
+  const watch = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        seen[isIntersecting ? "add" : "delete"](target);
+        target.classList.toggle("still", moving || !isIntersecting);
+      }
+    },
+    { rootMargin: "60px" },
+  );
+  for (const node of document.querySelectorAll(".sky, .button, .film-button, .ids button, .more, .burger")) watch.observe(node);
+  if (!touch.matches || calm.matches) return;
+  let [last, step, until] = [scroll.y, 0, 0];
+  scroll.each((dt, now) => {
+    const { y } = scroll;
+    if (Math.abs(y - last) > 0.4) {
+      if (now - step < 100) until = now + 180; // the film moves the page as well, but only now and then
+      step = now;
+    }
+    last = y;
+    if (now < until === moving) return;
+    moving = !moving;
+    for (const node of seen) node.classList.toggle("still", moving);
+  });
+}
+
 function wireDepths() {
   splitCode();
-  createShore($("shore"), { calm: calm.matches });
+  restUnseen();
+  createShore($("shore"), { calm: calm.matches, slow: touch.matches });
   if (!calm.matches) wireTide();
 }
 
 /** The water below the sand, built while the visitor is still looking at the ship. */
 async function openDeep() {
-  const dive = createDive({ canvas: $("deep"), root: $("dive"), foot: $("foot"), scroll, calm: calm.matches });
+  const dive = createDive({ canvas: $("deep"), root: $("dive"), foot: $("foot"), scroll, calm: calm.matches, touch: touch.matches });
   try {
     await dive.open();
   } catch (error) {
@@ -810,6 +854,26 @@ function land() {
   setTimeout(() => sizes.disconnect(), 8000);
 }
 
+function wireBar() {
+  const film = $("how");
+  const floor = film.querySelector(".film-foot");
+  let sand = [0, 0, 0]; // where it starts, how much of it the film has by day, and where the water is
+  const top = (node) => node.getBoundingClientRect().top + scroll.y;
+  new ResizeObserver(() => {
+    const flat = document.documentElement.matches(".flat"); // then the film stands on sand from its heading on
+    sand = [top(flat ? film : $("demo")), flat ? 0 : floor.offsetHeight + 50, top($("shore")) + 125];
+  }).observe($("main"));
+  createTopbar({
+    bar: document.querySelector(".bar"),
+    room: document.querySelectorAll(".film-head, .film-verdict"),
+    narrow,
+    scroll,
+    voyage: () => voyage,
+    beach: () => [sand[0] - (film.matches(".sunlit") ? sand[1] : 0), sand[2]],
+    calm: calm.matches,
+  });
+}
+
 async function start() {
   state.sdk = await loadSdk();
   state.reader = await connect(state.sdk);
@@ -819,7 +883,8 @@ async function start() {
 wireForm();
 wireSheets();
 wireInfo(scroll);
-wireMenu({ button: $("burger"), menu: $("menu"), scroll, behind: [$("main"), $("foot")], narrow: matchMedia("(max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px)") });
+wireMenu({ button: $("burger"), menu: $("menu"), scroll, behind: [$("main"), $("foot")], narrow });
+wireBar();
 wireDemo();
 wireBrand();
 wireName();

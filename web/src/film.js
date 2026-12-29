@@ -2,6 +2,7 @@
 // opening's sea with another camera. Every frame is worked out from the time alone, so
 // scrolling through the film shows the same pictures as playing it.
 import { amountText, priceText, usdText } from "./format.js";
+import { sizesOf } from "./sizes.js";
 
 export const END = 19.4;
 /** When each chapter starts, and the moment that shows it best as a still. */
@@ -93,13 +94,15 @@ const chapterAt = (t) => CHAPTERS.reduce((found, c, i) => (t >= c.from ? i : fou
 export function createFilm({ root, stage, stars, calm = false, onShow = () => {}, onBoard = () => {} }) {
   const frame = root.querySelector(".frame"); // the part of the screen the film is composed for
   const items = [...root.querySelectorAll(".chapters li")];
+  const bars = items.map((li) => li.querySelector("button"));
   const button = root.querySelector(".film-button");
   const verdict = root.querySelector(".film-verdict");
   const $ = (selector) => stage.querySelector(selector);
-  const [sky, night, dawn, sun, heavens] = [$(".sky"), $(".night"), $(".dawn"), $(".sun"), $(".heavens")];
+  const [day, night, dawn, sun, heavens] = [$(".day"), $(".night"), $(".dawn"), $(".sun"), $(".heavens")];
   const notes = { tag: $(".note-tag"), deep: $(".note-deep"), rule: $(".rule-deep"), limit: $(".note-limit"), line: $(".rule-limit") };
   const lamps = [...stage.querySelectorAll(".note-lamp")];
   const offer = root.querySelector("#film-amount");
+  const sizeOf = sizesOf([...lamps, notes.tag, notes.deep, notes.limit, verdict]);
 
   let t = calm ? CHAPTERS[0].still : 0;
   let drawn = t; // the moment on screen; it runs after `t` and smooths out a scroll wheel
@@ -113,6 +116,7 @@ export function createFilm({ root, stage, stars, calm = false, onShow = () => {}
   let aboard = false; // the ship carries the film's deposit, not the visitor's
   let loaded = null; // which of the film's two loads that is
   let box = { top: 0, w: 1, h: 1, of: 1 }; // the frame, measured in the 3D view
+  let seat = 0; // where the verdict starts, from the left
   let unit = 90;
   let tall = false;
   let shown = {};
@@ -123,6 +127,12 @@ export function createFilm({ root, stage, stars, calm = false, onShow = () => {}
     apply(value);
   };
   const pin = (node, x, y) => (node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`);
+  const lately = {}; // when each note was last on: it fades out where it stands
+  const inSight = (key) => {
+    const now = performance.now();
+    if (shown[key]) lately[key] = now;
+    return now - lately[key] < 400;
+  };
 
   function showButton() {
     const text = playing ? "Pause" : t >= END ? "Play again" : "Play";
@@ -152,7 +162,7 @@ export function createFilm({ root, stage, stars, calm = false, onShow = () => {}
       });
     });
     const to = CHAPTERS[at + 1]?.from ?? END;
-    items[at].style.setProperty("--p", calm ? 1 : ((drawn - CHAPTERS[at].from) / (to - CHAPTERS[at].from)).toFixed(3));
+    bars[at].style.setProperty("--p", calm ? 1 : ((drawn - CHAPTERS[at].from) / (to - CHAPTERS[at].from)).toFixed(3));
 
     const see = notesAt(rise > 0.98 ? drawn : 0);
     const known = Boolean(facts);
@@ -234,6 +244,7 @@ export function createFilm({ root, stage, stars, calm = false, onShow = () => {}
       const [view, block] = [stage.clientHeight, root.offsetHeight];
       box = { top: view - block + frame.offsetTop, w: frame.offsetWidth, h: frame.offsetHeight, of: view, above: view - block };
       tall = box.w / box.h < 1.25;
+      seat = verdict.offsetLeft;
       unit = tall ? Math.min(box.w / 7.4, box.h / 6.4) : Math.min(box.w / 13.5, box.h / 5.9);
       sea?.spreadLights(tall ? 0.56 : Math.min(1, box.w / box.h / 2.1));
       apply();
@@ -275,51 +286,61 @@ export function createFilm({ root, stage, stars, calm = false, onShow = () => {}
       for (const { still } of CHAPTERS) sea.prime({ ...shotAt(still - 1, tall), unit });
     },
     place({ toScreen, onHull, view, floor, horizon, dusk, lamps: at }) {
-      sky.style.setProperty("--horizon", (Math.max(horizon, 1) / view.h).toFixed(4));
+      set("horizon", (Math.max(horizon, 1) / view.h).toFixed(4), (v) => [day, night, dawn].forEach((band) => band.style.setProperty("--horizon", v)));
       night.style.opacity = heavens.style.opacity = dusk.toFixed(3);
       // The chapters stand on sand that gets light together with the sea bed. Their text changes
       // over at the moment both of its colours can be read on it.
       set("dusk", dusk.toFixed(3), (v) => root.style.setProperty("--dusk", v));
       set("sunlit", dusk < 0.74, (on) => root.classList.toggle("sunlit", on));
+      set("day", dusk < 0.001, (on) => heavens.classList.toggle("by-day", on));
       dawn.style.opacity = (4 * dusk * (1 - dusk)).toFixed(3);
       // The stars are too far away to move with the ship. They only turn, as time passes.
       const look = stars.spot;
       stars.sky.place(look.x, look.y + (box.above + look.high - look.y) * risen, look.unit, (drawn + 9 * risen) * 0.55);
       const up = sunrise(drawn);
-      sun.style.visibility = up > -0.19 && risen > 0.5 ? "visible" : "hidden";
-      const size = Math.min(box.h * 0.17, 116);
-      set("low", Math.min(1, Math.max(0, 1 - up / 0.17)).toFixed(2), (v) => sun.style.setProperty("--low", v)); // redder near the horizon
-      sun.style.transform = `translate(${(SUN_X * view.w - 50).toFixed(1)}px, ${(horizon - up * box.h - 50).toFixed(1)}px) scale(${size / 100})`;
+      const sunny = up > -0.19 && risen > 0.5;
+      sun.style.visibility = sunny ? "visible" : "hidden";
+      if (sunny) {
+        const size = Math.min(box.h * 0.17, 116);
+        set("low", Math.min(1, Math.max(0, 1 - up / 0.17)).toFixed(2), (v) => sun.style.setProperty("--low", v)); // redder near the horizon
+        sun.style.transform = `translate(${(SUN_X * view.w - 50).toFixed(1)}px, ${(horizon - up * box.h - 50).toFixed(1)}px) scale(${size / 100})`;
+      }
       if (!facts || rise < 0.98) return;
       const keep = (node, x, y, ax = 0.5, ay = 1) => {
-        const [w, h] = [node.offsetWidth, node.offsetHeight];
+        const [w, h] = sizeOf(node);
         const inside = (v, low, high) => Math.max(low, Math.min(high, v));
         const edge = tall ? 20 : 14;
         pin(node, inside(x - w * ax, edge, view.w - w - edge), inside(y - h * ay, box.top + 10, box.top + box.h - h - 10));
       };
       at.forEach((p, i) => {
+        if (!inSight(`lamp${i}`)) return;
         const s = toScreen(p.x, p.y, p.z);
         keep(lamps[i], s.x, s.y - 24);
       });
       // The verdict stands clear of the lighthouse on the left.
       const tower = toScreen(at[0].x, at[0].y, at[0].z).x;
       const thick = 0.16 * box.h * 0.5;
-      const left = verdict.offsetLeft;
-      const crosses = !tall && tower + thick > left && tower - thick < left + verdict.offsetWidth;
-      set("aside", crosses ? Math.round(tower + thick - left) : 0, (x) => (verdict.style.transform = x ? `translateX(${x}px)` : ""));
-      const top = onHull(-0.1, 2.06 + (drawn >= OVERLOAD ? 1.18 : 0.72));
-      keep(notes.tag, top.x, top.y - 12);
+      const crosses = !tall && tower + thick > seat && tower - thick < seat + sizeOf(verdict)[0];
+      set("aside", crosses ? Math.round(tower + thick - seat) : 0, (x) => (verdict.style.transform = x ? `translateX(${x}px)` : ""));
+      if (inSight("tag")) {
+        const top = onHull(-0.1, 2.06 + (drawn >= OVERLOAD ? 1.18 : 0.72));
+        keep(notes.tag, top.x, top.y - 12);
+      }
       // The sounding line, from the surface to the bed.
-      const [a, b] = [toScreen(-4.5, 0), toScreen(-4.5, -floor)];
-      pin(notes.rule, a.x, a.y);
-      notes.rule.style.height = `${Math.max(0, b.y - a.y)}px`;
-      keep(notes.deep, a.x - 20, b.y + 14, 0, 0);
+      if (inSight("deep")) {
+        const [a, b] = [toScreen(-4.5, 0), toScreen(-4.5, -floor)];
+        pin(notes.rule, a.x, a.y);
+        notes.rule.style.height = `${Math.max(0, b.y - a.y)}px`;
+        keep(notes.deep, a.x - 20, b.y + 14, 0, 0);
+      }
       // The painted load line, carried on past the bow.
-      const stem = onHull(3.2, 1.7);
-      const reach = tall ? stem.x : Math.min(stem.x - 12, notes.limit.offsetWidth + 26);
-      pin(notes.line, stem.x - reach, stem.y - 1);
-      notes.line.style.width = `${reach}px`;
-      keep(notes.limit, stem.x - reach, stem.y - 8, 0, 1);
+      if (inSight("limit")) {
+        const stem = onHull(3.2, 1.7);
+        const reach = tall ? stem.x : Math.min(stem.x - 12, sizeOf(notes.limit)[0] + 26);
+        pin(notes.line, stem.x - reach, stem.y - 1);
+        notes.line.style.width = `${reach}px`;
+        keep(notes.limit, stem.x - reach, stem.y - 8, 0, 1);
+      }
     },
   };
 }

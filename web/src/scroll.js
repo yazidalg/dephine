@@ -1,22 +1,28 @@
 // Heavy, eased scrolling with Lenis, and the page's only animation loop outside the 3D view.
-// With reduced motion, or when Lenis does not load, the browser scrolls as it always does.
+// With reduced motion, or when Lenis does not load, the browser scrolls as it always does. So it does on
+// a touch screen: Lenis would only look on there, but the finger would have to wait for it every time.
 
 const EASED = { duration: 1.15, easing: (t) => 1 - (1 - t) ** 4 };
 const SCROLL_KEYS = new Set([" ", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", "Tab"]);
 
-export function createScroll({ calm = false } = {}) {
+const TRIP = 1.5; // seconds a link takes, however far it leads
+
+export function createScroll({ calm = false, touch = false } = {}) {
   let lenis = null;
   let input = Number.NEGATIVE_INFINITY; // when the visitor last used wheel, screen or keys
   let push = 0; // which way that was: 1 down, -1 up, 0 for a finger
   let touching = false;
   let going = false; // a link is taking the page somewhere
+  let trip = null; // the way there, when Lenis is not the one who does it
   let locked = false;
   const everyFrame = new Set();
+  const gliding = () => lenis?.isScrolling === "smooth";
 
   const hand = (way = 0) => {
     input = performance.now();
     push = way;
     going = false;
+    trip = null;
   };
   const passive = { passive: true };
   window.addEventListener("wheel", (e) => e.ctrlKey || hand(Math.sign(e.deltaY)), passive);
@@ -25,7 +31,7 @@ export function createScroll({ calm = false } = {}) {
   for (const type of ["touchend", "touchcancel"]) window.addEventListener(type, (e) => (hand(), (touching = e.touches.length > 0)), passive);
   window.addEventListener("keydown", (e) => SCROLL_KEYS.has(e.key) && hand());
 
-  if (!calm) {
+  if (!calm && !touch) {
     import("lenis").then(
       ({ default: Lenis }) => {
         lenis = new Lenis({ ...EASED, smoothWheel: true });
@@ -35,19 +41,38 @@ export function createScroll({ calm = false } = {}) {
     );
   }
 
+  // Where the page is, asked once when it moves. Whoever asks the browser after something has been written
+  // makes it lay the page out on the spot, and on a phone that alone used to take half the frame.
+  let place = null; // as long as a frame lasts
+  let told = window.scrollY;
+  window.addEventListener("scroll", () => (told = window.scrollY), passive);
   let last = 0;
   requestAnimationFrame(function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     lenis?.raf(now);
+    if (trip) travel(dt);
+    place = gliding() ? window.scrollY : told;
     for (const fn of everyFrame) fn(dt, now);
+    place = null;
   });
 
-  const gliding = () => lenis?.isScrolling === "smooth";
-  /** While on, the wheel does not move the page. Turning it on ends whatever Lenis was easing towards. */
+  function travel(dt) {
+    const { from, to, done } = trip;
+    trip.t = Math.min(1, trip.t + dt / TRIP);
+    window.scrollTo({ top: from + (to - from) * EASED.easing(trip.t), behavior: "instant" });
+    told = window.scrollY;
+    if (trip.t < 1) return;
+    trip = null;
+    done();
+  }
+
+  const still = (e) => e.cancelable && !e.target.closest("[data-lenis-prevent]") && e.preventDefault();
+  /** While on, wheel and finger do not move the page. Turning it on ends whatever Lenis was easing towards. */
   function lock(on) {
     locked = on;
+    if (touch) window[on ? "addEventListener" : "removeEventListener"]("touchmove", still, { passive: false });
     if (on) lenis?.stop();
     else lenis?.start();
   }
@@ -58,11 +83,11 @@ export function createScroll({ calm = false } = {}) {
 
   return {
     get y() {
-      return window.scrollY;
+      return place ?? window.scrollY;
     },
     /** Where the page is heading: past the present position while a wheel turn is easing out. */
     get goal() {
-      return gliding() ? lenis.targetScroll : window.scrollY;
+      return gliding() ? lenis.targetScroll : (place ?? window.scrollY);
     },
     get gliding() {
       return gliding();
@@ -84,6 +109,8 @@ export function createScroll({ calm = false } = {}) {
     jump(y) {
       if (gliding()) halt();
       window.scrollTo({ top: y, behavior: "instant" });
+      told = window.scrollY;
+      if (place !== null) place = told;
     },
     /** Travels there the way a click on a link does. */
     go(y, done = () => {}) {
@@ -94,6 +121,7 @@ export function createScroll({ calm = false } = {}) {
         done();
       };
       if (lenis) return lenis.scrollTo(y, { duration: 1.5, onComplete: arrived });
+      if (touch && !calm) return void (trip = { from: window.scrollY, to: y, t: 0, done: arrived });
       window.scrollTo({ top: y, behavior: calm ? "instant" : "smooth" });
       setTimeout(arrived, calm ? 0 : 900);
     },

@@ -136,10 +136,15 @@ export function createSky(root) {
   };
   const where = Object.fromEntries(STARS.map(([name, ra, dec]) => [name, project(ra, dec).map((v) => v.toFixed(4))]));
   for (const line of LINES) make("path", { d: `M${line.split(" ").map((name) => where[name].join(" ")).join("L")}`, pathLength: 1 });
-  // The brightest ones twinkle a little, each in its own time.
+  // The brightest ones twinkle a little, each in its own time. They are not part of the drawing, or
+  // the browser would have to paint all of it again on every frame.
+  const share = (units) => `${((units / (2 * HALF)) * 100).toFixed(3)}%`;
   STARS.slice(0, 14).forEach(([name, , , mag, tint], i) => {
-    const [cx, cy] = where[name];
-    make("circle", { cx, cy, r: (0.0024 * (4.4 - mag) ** 0.8).toFixed(4), fill: TINT[tint], style: `--wait:${((i * 1.7) % 5).toFixed(1)}s` });
+    const [x, y] = where[name];
+    const r = 0.0024 * (4.4 - mag) ** 0.8;
+    const star = document.createElement("i");
+    star.style.cssText = `left:${share(x - r + HALF)};top:${share(y - r + HALF)};width:${share(2 * r)};background:${TINT[tint]};--wait:${((i * 1.7) % 5).toFixed(1)}s`;
+    heavens.append(star);
   });
 
   let drawn = 0;

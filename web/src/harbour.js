@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { WATER, submerge } from "./glsl.js";
 import { buildLighthouses } from "./lights.js";
+import { createPace, sharpness } from "./pace.js";
 import { buildReef } from "./reef.js";
 import { buildShip } from "./ship.js";
 import { buildWash } from "./wash.js";
@@ -43,11 +44,18 @@ const hills = (x, z) =>
   0.62 * (rough(0.62 * x - 0.4 * z + 1.9, 0.7 * z + 0.36 * x + 2.2) - 0.5) +
   0.2 * (rough(1.7 * x + 0.8 * z, 1.9 * z - 0.7 * x + 5.1) - 0.5);
 
-export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}, onFrame = () => {} } = {}) {
+/** `every` says how many frames of the screen one picture is for, at the moment. */
+export function createHarbour(canvas, { reducedMotion = false, every = () => 1, onTick = () => {}, onFrame = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0xffffff, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // The shadow is that of a ship which hardly moves. A phone draws it anew on every fourth frame only,
+  // and leaves out the small ones of the corals.
+  const phone = matchMedia("(pointer: coarse)").matches;
+  const shadowEvery = phone && !reducedMotion ? 4 : 1;
+  renderer.shadowMap.autoUpdate = false;
+  let frames = 0;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 120);
@@ -104,18 +112,44 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
         back * berth * (hills(x, z) - 0.04 * Math.max(0, FRONT - z - 4));
     }
   }
+  // Only the cut is data. Behind it the same profile is smoothed into open ground.
+  const open = Float32Array.from(zs, (z) => clamp((FRONT - z) / 1.4));
+  const smoothed = new Float32Array(SAMPLES);
+  /** The height at a point of the grid. A bed near the surface has no room for dunes: they shrink with the depth. */
+  function heightAt(i, j) {
+    const y = bedY[i] + (smoothed[i] - bedY[i]) * open[j];
+    return Math.min(y + dunes[j * SAMPLES + i] * clamp(-y / LIMIT_DEPTH, 0.06, 1), -0.002);
+  }
+  // The graphics chip does the same sum for all 20,000 points, from what does not change and the two
+  // profiles: they fit into a tiny texture, and that is all it has to be sent while the bed moves.
+  const profiles = new Float32Array(SAMPLES * 2);
+  const profileMap = new THREE.DataTexture(profiles, SAMPLES, 1, THREE.RGFormat, THREE.FloatType);
   const bedGeometry = new THREE.BufferGeometry();
-  const bedPos = new Float32Array(SAMPLES * ROWS * 3);
-  const bedNormal = new Float32Array(SAMPLES * ROWS * 3);
   const bedIndex = [];
+  {
+    const [pos, up, own, around, opens, gaps] = [3, 3, 1, 4, 3, 2].map((size) => new Float32Array(SAMPLES * ROWS * size));
+    for (let j = 0; j < ROWS; j++) {
+      const [near, far] = [Math.max(0, j - 1), Math.min(ROWS - 1, j + 1)];
+      for (let i = 0; i < SAMPLES; i++) {
+        const [left, right] = [Math.max(0, i - 1), Math.min(SAMPLES - 1, i + 1)];
+        const k = j * SAMPLES + i;
+        pos.set([xs[i], 0, zs[j]], 3 * k);
+        up.set([0, 1, 0], 3 * k);
+        own[k] = dunes[k];
+        around.set([dunes[j * SAMPLES + left], dunes[j * SAMPLES + right], dunes[near * SAMPLES + i], dunes[far * SAMPLES + i]], 4 * k);
+        opens.set([open[j], open[near], open[far]], 3 * k);
+        gaps.set([xs[right] - xs[left], zs[far] - zs[near]], 2 * k);
+      }
+    }
+    const parts = { position: [pos, 3], normal: [up, 3], aDune: [own, 1], aAround: [around, 4], aOpen: [opens, 3], aGap: [gaps, 2] };
+    for (const [name, [data, size]] of Object.entries(parts)) bedGeometry.setAttribute(name, new THREE.BufferAttribute(data, size));
+  }
   for (let j = 0; j < ROWS - 1; j++) {
     for (let i = 0; i < SAMPLES - 1; i++) {
       const a = j * SAMPLES + i;
       bedIndex.push(a, a + 1, a + SAMPLES, a + 1, a + SAMPLES + 1, a + SAMPLES);
     }
   }
-  bedGeometry.setAttribute("position", new THREE.BufferAttribute(bedPos, 3));
-  bedGeometry.setAttribute("normal", new THREE.BufferAttribute(bedNormal, 3));
   bedGeometry.setIndex(bedIndex);
   const known = /* glsl */ `
     uniform float uKnownFrom; uniform float uKnownTo; uniform float uUnitsPer10k; uniform vec3 uInk;
@@ -133,7 +167,22 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     }`;
   const bed = new THREE.Mesh(
     bedGeometry,
-    submerge(new THREE.MeshStandardMaterial({ color: COLORS.sand, roughness: 0.95 }), bedUniforms, {
+    submerge(new THREE.MeshStandardMaterial({ color: COLORS.sand, roughness: 0.95 }), { ...bedUniforms, uProfiles: { value: profileMap } }, {
+      vertexHead: `
+        uniform sampler2D uProfiles; attribute float aDune; attribute vec4 aAround; attribute vec3 aOpen; attribute vec2 aGap;
+        float heightAt(int i, float open, float dune) {
+          vec2 both = texelFetch(uProfiles, ivec2(clamp(i, 0, ${SAMPLES - 1}), 0), 0).rg;
+          float y = mix(both.r, both.g, open);
+          return min(y + dune * clamp(-y / ${LIMIT_DEPTH.toFixed(3)}, 0.06, 1.0), -0.002);
+        }`,
+      // The slope both ways gives the normal.
+      vertexBody: `
+        int column = gl_VertexID % ${SAMPLES};
+        transformed.y = heightAt(column, aOpen.x, aDune);
+        float slopeX = (heightAt(column - 1, aOpen.x, aAround.x) - heightAt(column + 1, aOpen.x, aAround.y)) / aGap.x;
+        float slopeZ = (heightAt(column, aOpen.y, aAround.z) - heightAt(column, aOpen.z, aAround.w)) / aGap.y;
+        transformedNormal = normalMatrix * normalize(vec3(slopeX, 1.0, slopeZ));
+        vNormal = normalize(transformedNormal);`,
       fragmentHead: `${known} uniform vec3 uSand;`,
       fragmentBody: `
         float lost = unseen(vWorld, vWorld.xz, 0.0);
@@ -160,6 +209,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   const cutTop = new Float32Array(SAMPLES * 2);
   const cutIndex = [];
   for (let i = 0; i < SAMPLES - 1; i++) cutIndex.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+  for (let i = 0; i < SAMPLES; i++) cutPos.set([xs[i], 0, FRONT, xs[i], -7, FRONT], 6 * i);
   cutGeometry.setAttribute("position", new THREE.BufferAttribute(cutPos, 3));
   cutGeometry.setAttribute("top", new THREE.BufferAttribute(cutTop, 1));
   cutGeometry.setIndex(cutIndex);
@@ -197,46 +247,16 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   cut.frustumCulled = false;
   scene.add(cut);
 
-  const smoothed = new Float32Array(SAMPLES);
   function layBed() {
-    // Only the cut is data. Behind it the same profile is smoothed into open ground.
     for (let i = 0; i < SAMPLES; i++) {
       let sum = 0;
       for (let d = -9; d <= 9; d++) sum += bedY[clamp(i + d, 0, SAMPLES - 1)];
       smoothed[i] = sum / 19;
+      profiles[2 * i] = bedY[i];
+      profiles[2 * i + 1] = smoothed[i];
+      cutPos[6 * i + 1] = cutTop[2 * i] = cutTop[2 * i + 1] = bedY[i];
     }
-    for (let j = 0; j < ROWS; j++) {
-      const open = clamp((FRONT - zs[j]) / 1.4);
-      for (let i = 0; i < SAMPLES; i++) {
-        const k = j * SAMPLES + i;
-        const y = bedY[i] + (smoothed[i] - bedY[i]) * open;
-        bedPos[3 * k] = xs[i];
-        // A bed near the surface has no room for dunes: they shrink with the depth.
-        bedPos[3 * k + 1] = Math.min(y + dunes[k] * clamp(-y / LIMIT_DEPTH, 0.06, 1), -0.002);
-        bedPos[3 * k + 2] = zs[j];
-      }
-    }
-    // The slope both ways gives the normal. This runs on every frame while the bed moves.
-    for (let j = 0; j < ROWS; j++) {
-      const [near, far] = [Math.max(0, j - 1), Math.min(ROWS - 1, j + 1)];
-      for (let i = 0; i < SAMPLES; i++) {
-        const [left, right] = [Math.max(0, i - 1), Math.min(SAMPLES - 1, i + 1)];
-        const height = (ii, jj) => bedPos[3 * (jj * SAMPLES + ii) + 1];
-        const nx = -(height(right, j) - height(left, j)) / (xs[right] - xs[left]);
-        const nz = -(height(i, far) - height(i, near)) / (zs[far] - zs[near]);
-        const long = Math.hypot(nx, 1, nz);
-        const k = 3 * (j * SAMPLES + i);
-        bedNormal[k] = nx / long;
-        bedNormal[k + 1] = 1 / long;
-        bedNormal[k + 2] = nz / long;
-      }
-    }
-    bedGeometry.attributes.position.needsUpdate = true;
-    bedGeometry.attributes.normal.needsUpdate = true;
-    for (let i = 0; i < SAMPLES; i++) {
-      cutPos.set([xs[i], bedY[i], FRONT, xs[i], -7, FRONT], 6 * i);
-      cutTop[2 * i] = cutTop[2 * i + 1] = bedY[i];
-    }
+    profileMap.needsUpdate = true;
     cutGeometry.attributes.position.needsUpdate = true;
     cutGeometry.attributes.top.needsUpdate = true;
   }
@@ -393,12 +413,13 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     const f = clamp((x - X0) / (X1 - X0)) * (SAMPLES - 1.001);
     const g = clamp((FRONT - z) / BACK) ** (1 / CLOSER) * (ROWS - 1.001);
     const [i, j] = [Math.floor(f), Math.floor(g)];
-    const at = (di, dj) => bedPos[3 * ((j + dj) * SAMPLES + i + di) + 1];
+    const at = (di, dj) => heightAt(i + di, j + dj);
     const row = (dj) => at(0, dj) + (at(1, dj) - at(0, dj)) * (f - i);
     return row(0) + (row(1) - row(0)) * (g - j);
   }
   const [cosYaw, sinYaw] = [Math.cos(YAW), Math.sin(YAW)];
   const reef = buildReef(uniforms, {
+    shadows: !phone,
     groundAt,
     // The keel is flat over most of its length and as wide as the bottom between the bilges.
     keelOf: (x, z) => Math.hypot(Math.max(0, Math.abs(-x * cosYaw + z * sinYaw) - 2.9), Math.max(0, Math.abs(x * sinYaw + z * cosYaw) - 0.72)),
@@ -496,7 +517,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const sharp = Math.min(window.devicePixelRatio || 1, quality);
+    const sharp = sharpness();
     const [before, size] = [sized, `${w} ${h} ${sharp}`];
     if (size !== before) {
       // This empties the canvas, so only when it must.
@@ -586,10 +607,13 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   let raf = 0;
   let settle = 0;
 
+  let turn = 0;
   function step(time) {
     raf = running ? requestAnimationFrame(step) : 0;
+    const share = every();
+    if (turn++ % share) return;
     const dt = Math.min(0.05, (time - last) / 1000 || 0.016);
-    keepPace(time - last);
+    if (!reducedMotion) keepPace((time - last) / share);
     last = time;
     onTick(dt);
     if (reducedMotion && !dirty) return;
@@ -597,17 +621,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     draw();
   }
 
-  // Weak graphics chips get fewer pixels before they get a jerky picture.
-  let quality = 1.75;
-  let slow = 0;
-  function keepPace(ms) {
-    if (ms > 200 || reducedMotion) return; // a tab that was asleep, not a slow frame
-    slow = Math.max(0, slow + (ms > 27 ? 1 : -0.5));
-    if (slow < 45 || quality <= 1) return;
-    quality = quality > 1.25 ? 1.25 : 1;
-    slow = 0;
-    resize();
-  }
+  const keepPace = createPace(resize);
 
   function advance(dt, snap) {
     if (!snap) uniforms.uTime.value += dt;
@@ -646,7 +660,8 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     ship.group.rotation.x = 0.009 * Math.sin(t * 0.8 + 1) * swell - 0.085 * now.aground;
     ship.group.rotation.z = 0.005 * Math.sin(t * 0.62) * swell + 0.022 * now.aground + 0.012 * cruise;
 
-    if (grains.life > 0) {
+    dust.visible = grains.life > 0;
+    if (dust.visible) {
       grains.life = Math.max(0, grains.life - dt / 2.4);
       for (let i = 0; i < GRAINS * 3; i++) {
         grains.vel[i] *= 1 - dt * 1.4;
@@ -695,6 +710,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     const { uRise } = surface.material.uniforms;
     probe.set(2 * s.sun.x - 1, 1 - (2 * horizon) / view.h, 0.5).unproject(camera).sub(camera.position);
     uRise.value.set(probe.x, probe.z, 0).normalize().setZ(s.sun.light);
+    renderer.shadowMap.needsUpdate = frames++ % shadowEvery === 0;
     renderer.render(scene, camera);
     onFrame({ ...floats, toScreen, onHull, view, berthLeft, berthRight, horizon, dusk: s.dusk, lamps: lights.lamps });
     dirty = false;

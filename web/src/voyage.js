@@ -61,10 +61,13 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
     scroll.jump(y);
     last = scroll.y;
   }
-  /** Puts the page where the film is. The picture does not move, only the scroll bar does. */
+  /**
+   * Puts the page where the film is. The picture does not move, only the scroll bar does, so while the
+   * film plays it is enough to do that now and then: every time costs a layout.
+   */
   function follow() {
     const y = rest.start + (film.time / END) * length();
-    if (Math.abs(y - scroll.y) >= 0.75) move(y);
+    if (Math.abs(y - scroll.y) >= (film.playing ? 24 : 0.75)) move(y);
   }
 
   /**
@@ -188,6 +191,18 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
   scroll.each(frame);
 
   return {
+    /** The film is playing in front of the visitor, or the page is on its way to it. */
+    get playing() {
+      return film.playing && Boolean(held || pull);
+    },
+    /** The film has come to its end, and the page still stands there. */
+    get over() {
+      return Boolean(held) && film.time >= END;
+    },
+    /** The picture is on its way out at the top. */
+    get leaving() {
+      return last > rest.end + rest.view * 0.3;
+    },
     /** Where a link to one of the sections should take the page. */
     placeOf(section) {
       if (section === how) return rest.start;

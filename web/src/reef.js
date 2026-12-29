@@ -370,7 +370,7 @@ function buildTurtle(uniforms) {
 // ---------------------------------------------------------------- the living part
 
 /** `keelOf(x, z)` says how far a point is from the ship's footprint, 0 underneath it. */
-export function buildReef(uniforms, { groundAt, keelOf }) {
+export function buildReef(uniforms, { groundAt, keelOf, shadows = true }) {
   const group = new THREE.Group();
   const random = seeded(20261229);
 
@@ -416,7 +416,7 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
     geometry.setAttribute("aLife", life);
     const mesh = new THREE.InstancedMesh(geometry, material, own.length);
     own.forEach((c, i) => mesh.setColorAt(i, new THREE.Color(c.ink)));
-    mesh.castShadow = kind !== "weed";
+    mesh.castShadow = shadows && kind !== "weed";
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     group.add(mesh);
@@ -705,6 +705,8 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
       rubble.setMatrixAt(i, matrix.compose(p.pos, quat.setFromAxisAngle(p.spin, p.angle), scale.setScalar(p.size)));
     });
     rubble.instanceMatrix.needsUpdate = true;
+    rubble.visible = pieces.some((p) => p.size > 1e-4);
+    bubbleMesh.visible = bubbles.some((b) => b.size > 0);
   }
 
   const middle = new THREE.Vector3();
