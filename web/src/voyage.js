@@ -188,6 +188,14 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
   scroll.each(frame);
 
   return {
+    /** The film is playing in front of the visitor, or the page is on its way to it. */
+    get playing() {
+      return film.playing && Boolean(held || pull);
+    },
+    /** The film has come to its end, and the page still stands there. */
+    get over() {
+      return Boolean(held) && film.time >= END;
+    },
     /** Where a link to one of the sections should take the page. */
     placeOf(section) {
       if (section === how) return rest.start;

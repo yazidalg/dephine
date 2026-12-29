@@ -17,6 +17,7 @@ import { createScroll, landing, wireLinks } from "./scroll.js";
 import { createShore } from "./shore.js";
 import { createSky } from "./sky.js";
 import { createTide, intoBubbles } from "./tide.js";
+import { createTopbar } from "./topbar.js";
 import { createVoyage } from "./voyage.js";
 
 const SDK = {
@@ -36,6 +37,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const link = (href, text) => el("a", { href }, text);
 const nowSecs = () => Math.floor(Date.now() / 1000);
 const wide = matchMedia("(min-width: 960px)");
+const narrow = matchMedia("(max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px)"); // the links are behind a button
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const state = {
@@ -810,6 +812,26 @@ function land() {
   setTimeout(() => sizes.disconnect(), 8000);
 }
 
+function wireBar() {
+  const film = $("how");
+  const floor = film.querySelector(".film-foot");
+  let sand = [0, 0, 0]; // where it starts, how much of it the film has by day, and where the water is
+  const top = (node) => node.getBoundingClientRect().top + scroll.y;
+  new ResizeObserver(() => {
+    const flat = document.documentElement.matches(".flat"); // then the film stands on sand from its heading on
+    sand = [top(flat ? film : $("demo")), flat ? 0 : floor.offsetHeight + 50, top($("shore")) + 125];
+  }).observe($("main"));
+  createTopbar({
+    bar: document.querySelector(".bar"),
+    room: document.querySelectorAll(".film-head, .film-verdict"),
+    narrow,
+    scroll,
+    voyage: () => voyage,
+    beach: () => [sand[0] - (film.matches(".sunlit") ? sand[1] : 0), sand[2]],
+    calm: calm.matches,
+  });
+}
+
 async function start() {
   state.sdk = await loadSdk();
   state.reader = await connect(state.sdk);
@@ -819,7 +841,8 @@ async function start() {
 wireForm();
 wireSheets();
 wireInfo(scroll);
-wireMenu({ button: $("burger"), menu: $("menu"), scroll, behind: [$("main"), $("foot")], narrow: matchMedia("(max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px)") });
+wireMenu({ button: $("burger"), menu: $("menu"), scroll, behind: [$("main"), $("foot")], narrow });
+wireBar();
 wireDemo();
 wireBrand();
 wireName();

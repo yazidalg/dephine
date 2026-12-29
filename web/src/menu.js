@@ -2,7 +2,7 @@
 // button gets out of the way while the page goes down and comes back as soon as it goes up.
 
 /** Whether the button is away, from how far the page has moved one way since it last turned. */
-export function awayAfter(away, run, y) {
+export function awayAfter(away, run, y = Number.POSITIVE_INFINITY) {
   if (y < 80) return false;
   if (run > 40) return true;
   return run < -14 ? false : away;
