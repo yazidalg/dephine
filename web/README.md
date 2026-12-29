@@ -36,7 +36,7 @@ Contract ids are in `src/config.js`, copied from the deployment of record in [do
 | `src/abyss.js`, `src/chest.js`, `src/spill.js` | The sea floor: three animals that live that deep, and a treasure chest that spills coins of XLM and BTC when it is opened |
 | `src/market.js`, `data/market.json` | The chart of 85 assets. `node web/tools/build-market.mjs` copies its data from [fixtures/bands.json](../fixtures/bands.json) |
 | `src/scroll.js`, `src/tide.js` | Eased scrolling, and what comes in and goes out with it |
-| `src/weld.js`, `src/sizes.js` | What keeps phones smooth: fewer parts to draw, and fewer questions to the browser about sizes |
+| `src/weld.js`, `src/pace.js`, `src/sizes.js` | What keeps phones smooth: fewer parts to draw, fewer pixels on a weak graphics chip, fewer questions to the browser about sizes |
 | `src/topbar.js` | The bar at the top of a wide page, which leaves for the film and comes back when it is over |
 | `src/loading.js`, `src/menu.js`, `src/info.js`, `src/mark.js` | The loading screen, the menu on phones, the "i" circles and the logo that opens |
 | `src/net.js`, `net/`, `tools/net.html` | The mouse pointer |

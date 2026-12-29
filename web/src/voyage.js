@@ -199,6 +199,10 @@ export function createVoyage({ root, stage, opening, how, scroll, film, calm = f
     get over() {
       return Boolean(held) && film.time >= END;
     },
+    /** The picture is on its way out at the top. */
+    get leaving() {
+      return last > rest.end + rest.view * 0.3;
+    },
     /** Where a link to one of the sections should take the page. */
     placeOf(section) {
       if (section === how) return rest.start;

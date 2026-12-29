@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { WATER, submerge } from "./glsl.js";
 import { buildLighthouses } from "./lights.js";
+import { createPace, sharpness } from "./pace.js";
 import { buildReef } from "./reef.js";
 import { buildShip } from "./ship.js";
 import { buildWash } from "./wash.js";
@@ -43,14 +44,17 @@ const hills = (x, z) =>
   0.62 * (rough(0.62 * x - 0.4 * z + 1.9, 0.7 * z + 0.36 * x + 2.2) - 0.5) +
   0.2 * (rough(1.7 * x + 0.8 * z, 1.9 * z - 0.7 * x + 5.1) - 0.5);
 
-export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}, onFrame = () => {} } = {}) {
+/** `every` says how many frames of the screen one picture is for, at the moment. */
+export function createHarbour(canvas, { reducedMotion = false, every = () => 1, onTick = () => {}, onFrame = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0xffffff, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  // The shadow is that of a ship which hardly moves. A phone draws it anew on every third frame only.
+  // The shadow is that of a ship which hardly moves. A phone draws it anew on every fourth frame only,
+  // and leaves out the small ones of the corals.
+  const phone = matchMedia("(pointer: coarse)").matches;
+  const shadowEvery = phone && !reducedMotion ? 4 : 1;
   renderer.shadowMap.autoUpdate = false;
-  const shadowEvery = !reducedMotion && matchMedia("(pointer: coarse)").matches ? 3 : 1;
   let frames = 0;
 
   const scene = new THREE.Scene();
@@ -405,6 +409,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   }
   const [cosYaw, sinYaw] = [Math.cos(YAW), Math.sin(YAW)];
   const reef = buildReef(uniforms, {
+    shadows: !phone,
     groundAt,
     // The keel is flat over most of its length and as wide as the bottom between the bilges.
     keelOf: (x, z) => Math.hypot(Math.max(0, Math.abs(-x * cosYaw + z * sinYaw) - 2.9), Math.max(0, Math.abs(x * sinYaw + z * cosYaw) - 0.72)),
@@ -502,7 +507,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const sharp = Math.min(window.devicePixelRatio || 1, quality);
+    const sharp = sharpness();
     const [before, size] = [sized, `${w} ${h} ${sharp}`];
     if (size !== before) {
       // This empties the canvas, so only when it must.
@@ -592,10 +597,13 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   let raf = 0;
   let settle = 0;
 
+  let turn = 0;
   function step(time) {
     raf = running ? requestAnimationFrame(step) : 0;
+    const share = every();
+    if (turn++ % share) return;
     const dt = Math.min(0.05, (time - last) / 1000 || 0.016);
-    keepPace(time - last);
+    if (!reducedMotion) keepPace((time - last) / share);
     last = time;
     onTick(dt);
     if (reducedMotion && !dirty) return;
@@ -603,17 +611,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     draw();
   }
 
-  // Weak graphics chips get fewer pixels before they get a jerky picture.
-  let quality = 1.75;
-  let slow = 0;
-  function keepPace(ms) {
-    if (ms > 200 || reducedMotion) return; // a tab that was asleep, not a slow frame
-    slow = Math.max(0, slow + (ms > 27 ? 1 : -0.5));
-    if (slow < 45 || quality <= 1) return;
-    quality = quality > 1.25 ? 1.25 : 1;
-    slow = 0;
-    resize();
-  }
+  const keepPace = createPace(resize);
 
   function advance(dt, snap) {
     if (!snap) uniforms.uTime.value += dt;

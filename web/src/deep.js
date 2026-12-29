@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { AWAY, createAbyss } from "./abyss.js";
 import { ANGLER_HINGE, LURE, SHARK_HINGE, angler, fish, manta, mould, seeded, shark, whale, wreck } from "./creatures.js";
 import { apart, flight, set, startle, steer, turned } from "./flight.js";
+import { createPace, sharpness } from "./pace.js";
 
 const VIEW = 12; // world units from the top of the screen to the bottom, where the text is
 const ANGLE = 32;
@@ -253,7 +254,12 @@ const DOTS = (ring) => `varying float vA; varying vec3 vC; void main() { float r
   #include <colorspace_fragment>
 }`;
 
-export function createDeep(canvas, { calm = false } = {}) {
+/**
+ * With `over`, the canvas is a part of the page and that many pixels longer than the screen at both ends.
+ * A finger moves the page before we hear of it, and the water then moves along with the words. Every
+ * picture puts it back in the middle: `move` gets the place of its upper edge, from the top of the dive.
+ */
+export function createDeep(canvas, { calm = false, over = 0, move = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(ANGLE, 1, 0.5, 90);
@@ -269,8 +275,8 @@ export function createDeep(canvas, { calm = false } = {}) {
   const open = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
-      uniforms: { ...uniforms, uWide: { value: 1 }, uAt: { value: 0 } }, depthWrite: false, depthTest: false,
-      vertexShader: "varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }",
+      uniforms: { ...uniforms, uWide: { value: 1 }, uAt: { value: 0 }, uPart: { value: new THREE.Vector2(1, 0) } }, depthWrite: false, depthTest: false,
+      vertexShader: "uniform vec2 uPart; varying vec2 vAt; void main() { vAt = vec2(position.x, position.y * uPart.x + uPart.y); gl_Position = vec4(position.xy, 1.0, 1.0); }",
       fragmentShader: `${COMMON} uniform float uWide; uniform float uAt; varying vec2 vAt;
         void main() {
           float k = ${(VIEW / 2 / NEAR).toFixed(5)};
@@ -909,8 +915,25 @@ export function createDeep(canvas, { calm = false } = {}) {
   let frame = 0;
   let last = 0;
 
+  let shift = null; // from the top of the screen to that of the canvas
+  let before = 0; // the scroll of the last picture
+  /** Points the camera at the part of the view the canvas covers. At the end of the page that is not its middle. */
+  function center() {
+    const tall = height + 2 * over;
+    // By the time this picture is seen a fast finger is a few frames further, so more of it lies ahead.
+    const ahead = clamp((scroll - before) * 2.5, -0.9 * over, 0.9 * over);
+    before = scroll;
+    const to = Math.min(ahead - over, long - tall - scroll);
+    move(scroll + to);
+    if (to === shift) return;
+    shift = to;
+    camera.setViewOffset(width, height, 0, shift, width, tall);
+    open.material.uniforms.uPart.value.set(tall / height, 1 - (2 * shift + tall) / height);
+  }
+
   function draw(dt) {
     if (!ready) return;
+    if (over) center();
     const down = clamp(scroll / Math.max(1, long - height));
     camera.position.set(0, -(scroll + height / 2) / unit, NEAR);
     uniforms.uTime.value = now;
@@ -928,7 +951,7 @@ export function createDeep(canvas, { calm = false } = {}) {
       tap.w += dt * 0.12;
     }
     for (const l of lives) {
-      const near = Math.abs(l.y - camera.position.y) < VIEW * 0.95 + l.reach + (l.long ?? 0) / 2;
+      const near = Math.abs(l.y - camera.position.y) < VIEW * 0.95 + over / unit + l.reach + (l.long ?? 0) / 2;
       l.node.visible = near;
       if (!near) continue;
       l.since ??= now; // an animal starts its round when you first see it
@@ -950,11 +973,25 @@ export function createDeep(canvas, { calm = false } = {}) {
 
   function tick(time) {
     frame = running ? requestAnimationFrame(tick) : 0;
+    keepPace(time - last);
     const dt = clamp((time - last) / 1000, 0, 0.05); // the first frame can be older than `last`
     last = time;
     now += dt;
     draw(dt);
   }
+
+  let most = 1.5; // pixels to one of the layout, if the chip can take it
+  function resize() {
+    const sharp = sharpness(most);
+    const size = `${width} ${height} ${sharp}`;
+    if (size === sized) return;
+    // This empties the canvas, so only when it must.
+    renderer.setPixelRatio(sharp);
+    renderer.setSize(width, height + 2 * over, false);
+    for (const p of [snow, bubbles, sparks]) p.material.uniforms.uSize.value = (height * sharp) / VIEW / 1.6;
+    sized = size;
+  }
+  const keepPace = createPace(resize); // before the picture is drawn, so nobody sees an empty one
 
   return {
     /** All in pixels from the top of the dive. `spots` says where each animal belongs. */
@@ -963,19 +1000,13 @@ export function createDeep(canvas, { calm = false } = {}) {
       unit = height / VIEW;
       half = width / unit / 2;
       bottom = -length / unit;
-      const sharp = Math.min(window.devicePixelRatio || 1, wide ? 1.5 : 1.75);
-      const size = `${width} ${height} ${sharp}`;
-      if (size !== sized) {
-        // This empties the canvas, so only when it must.
-        renderer.setPixelRatio(sharp);
-        renderer.setSize(width, height, false);
-        sized = size;
-      }
+      most = wide || over ? 1.5 : 1.75; // a longer canvas has enough to draw as it is
+      resize();
+      shift = null;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       open.material.uniforms.uWide.value = camera.aspect;
       uniforms.uSpan.value = height / Math.max(1, length - height);
-      for (const p of [snow, bubbles, sparks]) p.material.uniforms.uSize.value = (height * sharp) / VIEW / 1.6;
       const y = (px) => -px / unit;
       spots.manta.y = y(at.manta);
       spots.whale.y = y(at.whale);
@@ -1086,7 +1117,7 @@ export function createDeep(canvas, { calm = false } = {}) {
         renderer.render(scene, camera);
         await new Promise((next) => setTimeout(next));
       }
-      renderer.setViewport(0, 0, width, height);
+      renderer.setViewport(0, 0, width, height + 2 * over);
       ready = true;
       draw(0);
     },

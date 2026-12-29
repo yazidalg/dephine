@@ -54,7 +54,7 @@ const state = {
 };
 let sea = null;
 let inFilm = false; // the ship carries the film's deposit instead of the visitor's
-const scroll = createScroll({ calm: calm.matches });
+const scroll = createScroll({ calm: calm.matches, touch: touch.matches });
 scroll.lock(true);
 const loading = createLoading($("loading"), { calm: calm.matches, onOpen: () => scroll.lock(false) });
 let voyage = null;
@@ -236,6 +236,7 @@ function wireForm() {
 
 /** A sheet lies over the page, and the page behind it stands still. */
 function openSheet(id) {
+  if (id === "readings") renderLog(true);
   $(id).showModal();
   scroll.lock(true);
 }
@@ -387,6 +388,8 @@ async function openSea() {
     const [{ createHarbour }] = await Promise.all([import("./harbour.js"), document.fonts.load('800 40px "Murecho"', "Dephine XLM").catch(() => {})]);
     sea = createHarbour($("sea"), {
       reducedMotion: calm.matches,
+      // On its way out it leaves every other frame of a phone to the water that is coming in.
+      every: () => (touch.matches && voyage?.leaving ? 2 : 1),
       onTick: film.tick,
       onFrame: (frame) => {
         placeCaptions(frame);
@@ -528,8 +531,10 @@ function renderPrices(i, { sources, maxAge, maxDevBps }) {
   );
 }
 
-function renderLog() {
+/** The table is long, so it is only written for somebody who looks at it. */
+function renderLog(open = $("readings").open) {
   $("log-count").textContent = state.readings.length ? `(${state.readings.length})` : "";
+  if (!open) return;
   const rows = state.readings.map((r) =>
     el("tr", {},
       el("td", {}, dayAndTime(r.at)),
@@ -761,7 +766,7 @@ function wireDepths() {
 
 /** The water below the sand, built while the visitor is still looking at the ship. */
 async function openDeep() {
-  const dive = createDive({ canvas: $("deep"), root: $("dive"), foot: $("foot"), scroll, calm: calm.matches });
+  const dive = createDive({ canvas: $("deep"), root: $("dive"), foot: $("foot"), scroll, calm: calm.matches, touch: touch.matches });
   try {
     await dive.open();
   } catch (error) {
