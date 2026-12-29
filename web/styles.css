@@ -204,8 +204,11 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 .sky, .sky > i, .notes { inset: 0; }
 .sky { overflow: hidden; }
 .day, .night, .dawn { transform: scaleY(calc(var(--horizon, .56) * 1.04)); transform-origin: top; will-change: opacity; }
-/* The day's sky is darkest straight overhead, where the film's heading is. */
-.day { background: linear-gradient(#0c3668, #114072 9%, #174b7e 17%, #1f5c90 25%, #3374a5 33%, #5495bf 42%, #86bcd8 60%, #d3e7f0 85%, #eaf4f8 96%); }
+/* The day's sky is darkest at the top of the screen, where the film's heading is. On a phone the
+   picture is taller than the screen, and what is cut off above keeps that colour. */
+.day {
+  background: #0c3668 linear-gradient(#0c3668, #114072 9%, #174b7e 17%, #1f5c90 25%, #3374a5 33%, #5495bf 42%, #86bcd8 60%, #d3e7f0 85%, #eaf4f8 96%) 0 100% / 100% calc(100% - max(0px, var(--stage-h, 100svh) - 100svh) / .58) no-repeat;
+}
 .night { background: linear-gradient(#08070f, #0c0e29 26%, #131f50 52%, #214276 76%, #3a6ea0 96%); }
 .dawn { background: linear-gradient(rgb(90 60 130 / 0) 34%, rgb(236 122 96 / .5) 72%, rgb(255 196 128 / .92) 96%); opacity: 0; }
 .heavens { left: 0; top: 0; will-change: transform; }
@@ -324,7 +327,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
   --dusk: 1; --floor: color-mix(in srgb-linear, var(--night-sand) calc(var(--dusk) * 100%), var(--sand));
 }
 .film button { pointer-events: auto; }
-.film-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 48px; padding-block: clamp(24px, 2.2vw, 34px) clamp(14px, 1.2vw, 20px); color: #fff; text-shadow: 0 0 22px rgb(0 26 48 / .6); }
+.film-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 48px; padding-block: clamp(24px, 2.2vw, 34px) clamp(14px, 1.2vw, 20px); color: #fff; text-shadow: 0 0 3px rgb(0 26 48 / .35), 0 0 12px rgb(0 26 48 / .55), 0 0 26px rgb(0 26 48 / .55); }
 .film-head h2 { opacity: calc(var(--rise) * 3 - 1.5); }
 .film-head p { max-width: 80ch; opacity: calc(var(--rise) * 7 - 6); }
 .frame { position: relative; z-index: 1; flex: 1; min-height: 0; opacity: calc(var(--rise) * 6 - 5); }
@@ -411,7 +414,8 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
   position: relative; color: var(--ink); text-shadow: 0 0 16px rgb(3 16 38 / .5), 0 1px 3px rgb(3 16 38 / .35);
 }
 /* Just below the surface the water is still bright. */
-.checks { --ink-soft: #fff; text-shadow: 0 0 18px rgb(3 16 38 / .72), 0 1px 4px rgb(3 16 38 / .5); }
+.checks { --ink-soft: #fff; text-shadow: 0 0 3px rgb(3 16 38 / .6), 0 0 11px rgb(3 16 38 / .95), 0 0 26px rgb(3 16 38 / .9); }
+.checks .info { text-shadow: inherit; }
 .under::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--abyss); transition: opacity .9s; }
 .dive::before { background: linear-gradient(#1b74a3, #12608f 16%, #0c4775 33%, #08305a 50%, #061f41 67%, #050f28 84%, var(--abyss)); }
 .deep .under::before { opacity: 0; }
