@@ -1,0 +1,18 @@
+# Table of contents
+
+* [Introduction](README.md)
+* [White paper](white-paper/README.md)
+  * [The problem](white-paper/the-problem.md)
+  * [The solution](white-paper/the-solution.md)
+  * [How Dephine decides](white-paper/how-dephine-decides.md)
+  * [Trust model and limits](white-paper/trust-model-and-limits.md)
+  * [Roadmap](white-paper/roadmap.md)
+* [Using Dephine](using-dephine/README.md)
+  * [Try the demo](using-dephine/try-the-demo.md)
+  * [Evidence on testnet](using-dephine/evidence-on-testnet.md)
+* [For developers](for-developers/README.md)
+  * [Architecture](for-developers/architecture.md)
+  * [Integrate check()](for-developers/integrate-check.md)
+  * [Contract reference](for-developers/contract-reference.md)
+  * [Build and run yourself](for-developers/build-and-run-yourself.md)
+* [FAQ](faq.md)
