@@ -1,0 +1,13 @@
+{
+  "name": "Dephine",
+  "short_name": "Dephine",
+  "description": "A Soroban contract that tells lending pools on Stellar how much collateral is too much.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#08070f",
+  "theme_color": "#0b0a0f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

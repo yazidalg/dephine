@@ -1,0 +1,791 @@
+/* The flat parts of the page take their colours from the logo: near black, off white, and
+   a gradient from indigo to sky. The gradient is the water in the logo, so it only ever
+   shows how full something is. Sand continues the sea bed of the 3D picture. Vermilion
+   is the ink of a signature seal and marks limits and refusals. */
+:root {
+  --ink: #1d1d1f;
+  --ink-soft: #5a5a66;
+  --line: #d8d8e0;
+  --night: #0b0a0f;
+  --night-sand: #27314a; /* the sea bed before sunrise */
+  --abyss: #04071a; /* the end of the dive */
+  --indigo: #5e5ce6;
+  --sky: #64d2ff;
+  --sand: #ead9a4;
+  --sand-ink: #57491f;
+  --seal: #d63c22;
+  --seal-ink: #b52d15; /* the same ink, dark enough for small text */
+  --seal-light: #ff8369; /* and light enough at night */
+  --gutter: clamp(20px, 4.6vw, 72px);
+  --edge: max(var(--gutter), calc(50vw - 654px)); /* where every section starts */
+  --bar: 60px;
+  /* The top of the water in a button, and the top of the sand the chapters stand on. */
+  --swell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='400'%3E%3Cpath d='M0 5Q24-2 48 5T96 5V396H0Z'/%3E%3C/svg%3E");
+  --dune: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 36C170 40 300 27 470 29S720 21 880 12S1090 2 1200 6V40H0Z'/%3E%3C/svg%3E");
+  --ripple: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6'%3E%3Cpath d='M-4 3Q0 6 4 3T12 3T20 3' fill='none' stroke='%235e5ce6' stroke-width='2'/%3E%3C/svg%3E");
+  --ripple-sky: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6'%3E%3Cpath d='M-4 3Q0 6 4 3T12 3T20 3' fill='none' stroke='%2364d2ff' stroke-width='2'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='.13'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--abyss); }
+body {
+  margin: 0; color: var(--ink);
+  font: 400 1.0625rem/1.55 "Murecho", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+h1, h2, h3, p, dl, dd, ol, ul, figure, fieldset { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+ol, ul { list-style: none; }
+i { font-style: normal; } /* Murecho has no italics, as Japanese type does not */
+h1, h2, h3 { font-weight: 800; letter-spacing: -0.028em; text-wrap: balance; }
+h2 { font-size: clamp(1.9rem, 1.2rem + 2.5vw, 3.1rem); line-height: 1.06; max-width: 21ch; }
+p, li, dd, td, figcaption { text-wrap: pretty; }
+/* Whole pixels: a line of 1.5 costs Chrome a third of a second the first time it draws one. */
+a { color: inherit; text-decoration-color: var(--indigo); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* Pointed at, the line turns into a small swell that runs along. */
+a:where(:not(.button, .brand, .skip)):hover { text-decoration-color: transparent; background: var(--ripple) 0 100% / 16px 6px repeat-x; animation: flow .9s linear infinite; }
+@keyframes flow { to { background-position-x: 16px; } }
+code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+button, input { font: inherit; color: inherit; }
+a, button, label { cursor: var(--catch, pointer); }
+:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; border-radius: 3px; }
+section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: var(--edge); top: -60px; z-index: 5; background: var(--ink); color: #fff; padding: 10px 16px; }
+.skip:focus { top: 10px; color: #fff; }
+.wrap { padding-inline: var(--edge); }
+.intro { max-width: 62ch; margin-top: 20px; font-size: 1.125rem; color: var(--ink-soft); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px clamp(40px, 7vw, 112px); }
+
+/* Buttons are the D of the logo, straight on the left and round on the right, with water inside.
+   It stands at --full, from 0 to 1, and rises and sloshes when the button is pointed at. */
+.button, .film-button, .ids button, .more, .burger {
+  position: relative; isolation: isolate; overflow: hidden; border: 0; border-radius: 7px var(--round, 26px) var(--round, 26px) 7px;
+  background: var(--night); color: #fff; cursor: var(--catch, pointer); padding: 15px 34px 16px 23px; font-weight: 700; line-height: 1.2;
+  text-decoration: none; transition: transform .45s cubic-bezier(.3, 1.9, .5, 1);
+}
+:is(.button, .film-button, .ids button, .more, .burger)::before {
+  /* It is taller than the button, so its lower edge never shows, however high it stands. */
+  content: ""; position: absolute; z-index: -1; left: -110px; right: -14px; top: 100%; height: calc(100% + 44px);
+  background: linear-gradient(90deg, #5e5ce6, #5350e0 30%, #1f78b8);
+  -webkit-mask: var(--swell) 0 0 / 96px 400px repeat-x; mask: var(--swell) 0 0 / 96px 400px repeat-x;
+  transform: translateY(calc(var(--full, .3) * (44px - 100%))); transition: transform .9s cubic-bezier(.2, .8, .2, 1);
+  animation: swell 3.4s linear infinite;
+}
+:is(.button, .film-button, .ids button, .more, .burger):is(:hover, :focus-visible)::before { --full: .8; animation: swell 1.7s linear infinite, slosh 1.2s ease-out; }
+:is(.button, .film-button, .ids button, .more, .burger):active { transform: translateY(3px) scale(.97); transition-duration: .08s; }
+@keyframes swell { to { translate: 96px 0; } }
+@keyframes slosh { 25% { rotate: -2.6deg; } 50% { rotate: 1.8deg; } 75% { rotate: -.8deg; } }
+.button[disabled] { cursor: var(--wait, progress); }
+.button[disabled]::before { --full: inherit; }
+.textlink {
+  position: relative; border: 0; background: none; padding: 0; cursor: var(--catch, pointer); text-decoration: underline;
+  text-decoration-thickness: 2px; text-underline-offset: 3px;
+}
+
+/* Matte glass, for whatever needs a ground of its own. The water behind it shows through out of
+   focus, the rim is lighter where the pane is thick, and a fine grain keeps it from shining. */
+.glass {
+  border: 0; border-radius: 12px 38px 38px 12px; color: #fff; text-shadow: none; --line: rgb(255 255 255 / .2);
+  background: var(--grain), linear-gradient(155deg, rgb(200 234 255 / .17), rgb(200 234 255 / .05) 46%, rgb(200 234 255 / .11)), rgb(6 30 68 / var(--tint, .44));
+  -webkit-backdrop-filter: blur(var(--blur, 14px)) saturate(1.2); backdrop-filter: blur(var(--blur, 14px)) saturate(1.2);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .13), inset 1px 1.5px 0 rgb(255 255 255 / .2), inset 0 0 26px rgb(176 224 255 / .11), 0 22px 56px rgb(2 10 30 / .22);
+}
+.pane { --tint: .6; margin-top: 44px; padding: clamp(20px, 2.4vw, 34px) clamp(16px, 2.6vw, 38px); }
+/* Small labels are the same glass in white, with dark words. */
+.note, .tip, .film-button {
+  background: var(--grain), rgb(250 252 255 / .8); -webkit-backdrop-filter: blur(9px) saturate(1.3); backdrop-filter: blur(9px) saturate(1.3);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), 0 3px 14px rgb(3 16 38 / .18); color: #1d1d1f; text-shadow: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: #0b2650; }
+  .note, .tip, .film-button { background: #fff; }
+}
+
+/* A small porthole. What takes more than a line to say stands behind it, and it fills with water
+   when it is pointed at or its explanation is open. */
+.keep { white-space: nowrap; }
+.info {
+  position: relative; z-index: 1; display: inline-grid; place-items: center; width: 1.62em; height: 1.62em; padding: 0; border: 2px solid; border-radius: 50%;
+  background: linear-gradient(var(--indigo), var(--indigo)) 50% 100% / 100% 0% no-repeat; font-size: .8125em; font-weight: 800; line-height: 1; letter-spacing: 0; text-shadow: none;
+  transition: background-size .5s cubic-bezier(.2, .8, .2, 1), color .2s;
+}
+/* A finger needs more room than the eye, so small controls reach further than they look. */
+.info::after { content: ""; position: absolute; inset: -12px; }
+.textlink::after { content: ""; position: absolute; inset: -11px -8px; }
+.info:is(:hover, :focus-visible), .keep:has(+ .tell:popover-open) .info { background-size: 100% 104%; color: #fff; }
+.under .info:is(:hover, :focus-visible), .under .keep:has(+ .tell:popover-open) .info { color: var(--night); }
+.tell {
+  position: fixed; inset: 0 auto auto 0; margin: 0; width: max-content; max-width: min(350px, calc(100vw - 32px)); overflow: visible; padding: 15px 24px 17px 19px; pointer-events: auto;
+  --tint: .82; --blur: 20px; --indigo: var(--sky); --ripple: var(--ripple-sky);
+  font-size: .9688rem; font-weight: 400; line-height: 1.5; letter-spacing: 0; text-align: left; text-wrap: pretty; white-space: normal;
+}
+.tell:popover-open { animation: open-up .36s cubic-bezier(.2, 1.15, .35, 1); }
+@keyframes open-up { from { opacity: 0; scale: .88; } }
+
+/* What the browser draws for the first time makes it pause, so it draws these behind the loading screen. */
+.loading .learn { position: absolute; left: 0; bottom: 0; opacity: .01; font-size: 1rem; }
+.learn u { text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--indigo); }
+.learn b { display: inline-block; overflow: hidden; border-radius: 7px 20px 20px 7px; }
+.learn i { display: inline-block; will-change: transform; }
+.learn .glass { display: inline-block; width: 90px; height: 40px; }
+
+/* The logo: a D that is a hull above and water below */
+.lockup, .mark { flex: none; overflow: visible; fill: #f5f5f7; }
+/* A round seal next to every decision: 可 allowed, 否 refused, 未 not yet. */
+.seal {
+  display: inline-grid; place-items: center; flex: none; width: 1.62em; height: 1.62em; border-radius: 50%;
+  background: var(--indigo); color: #fff; font-weight: 800; line-height: 1; letter-spacing: 0; transform: rotate(-7deg);
+}
+.seal[data-is="over"], .seal[data-is="refused"] { background: var(--seal); }
+.seal[data-is="unknown"] { background: transparent; color: inherit; box-shadow: inset 0 0 0 .1em currentColor; }
+@keyframes stamp { from { transform: rotate(-16deg) scale(1.75); opacity: 0; } 55% { opacity: 1; } }
+@keyframes stamp-again { from { transform: rotate(-16deg) scale(1.75); opacity: 0; } 55% { opacity: 1; } }
+
+/* Header */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: var(--bar); padding-inline: var(--edge); position: relative; z-index: 4; color: #fff; --ripple: var(--ripple-sky); }
+.brand { display: block; padding: 6px 0; }
+.brand svg { display: block; }
+.menu { display: flex; gap: clamp(16px, 2vw, 28px); font-size: 0.9875rem; white-space: nowrap; }
+.menu a { text-decoration: none; padding: 6px 0; transition: color .2s; }
+.menu a:hover { background: none; animation: none; color: var(--sky); }
+.burger, .flood, .menu .extra { display: none; }
+.bar :focus-visible { outline-color: #fff; }
+
+/* The first shot: the camera looks up at the night, then tilts down. The sea, the ship and the
+   words come up from below, the bar comes down from above, and the stars were always there. */
+.is-opening {
+  .stage { background: #08070f; }
+  .day { visibility: hidden; }
+  .night, #sea, .captions { animation: tilt 2.1s .32s cubic-bezier(.62, 0, .16, 1) backwards; }
+  .night { --tilt-by: translateY(100svh) scaleY(calc(var(--horizon, .56) * 1.04)); }
+  .heavens { animation: come-out 1.5s .25s ease-out backwards; }
+  .ask > *, .answer-title, .answer-detail, .answer-source { animation: tilt 1.75s calc(.52s + var(--nth, 0) * .055s) cubic-bezier(.5, 0, .14, 1) backwards; }
+  .ask > :nth-child(2) { --nth: 1; }
+  .ask > :nth-child(3) { --nth: 2; }
+  .answer-title { --nth: 4; }
+  .answer-detail { --nth: 5; }
+  .answer-source { --nth: 6; }
+  .bar { animation: come-down .9s 1.55s cubic-bezier(.2, .8, .2, 1) backwards; }
+}
+@keyframes tilt { from { transform: var(--tilt-by, translateY(100svh)); } }
+@keyframes come-out { from { opacity: 0; } }
+@keyframes come-down { from { opacity: 0; transform: translateY(-100%); } }
+
+/* The first two screens share one sea. `--rise` goes from 0, the opening, to 1, the film
+   with all its text in place. Then the text holds too, for `--hold`, while the film plays. */
+.voyage {
+  --rise: 0;
+  --film-h: max(100svh, 560px);
+  --hold: 170svh;
+  position: relative; display: grid; grid-template: auto var(--film-h) var(--hold) / minmax(0, 1fr);
+  margin-top: calc(var(--bar) * -1); background: var(--sand);
+}
+.stage {
+  grid-area: 1 / 1 / -1 / 1; align-self: start; position: sticky; top: min(0px, calc(100svh - var(--stage-h, 100svh)));
+  height: var(--stage-h, 100svh); overflow: hidden; isolation: isolate; background: var(--night);
+}
+.stage > * { position: absolute; }
+.ask, .answer, .film-head > *, .frame { will-change: opacity; }
+#sea { inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
+.stage.ready #sea { opacity: 1; }
+/* Until the 3D view is there, plain bands of water and sand keep the text readable. */
+.stage::before {
+  content: ""; position: absolute; z-index: 1; inset: 0; transition: opacity .7s;
+  background: linear-gradient(transparent var(--surface, 58%), #17406e 0, #0b2342 calc(100% - 190px), var(--night-sand) 0);
+}
+.stage.ready::before { opacity: 0; }
+/* The sky over the sea, from the top of the picture to just behind the horizon. It is always
+   dark enough at the top for white text. */
+.sky, .sky > *, .heavens > *, .notes > * { position: absolute; }
+.sky, .sky > i, .notes { inset: 0; }
+.sky { overflow: hidden; }
+.day, .night, .dawn { transform: scaleY(calc(var(--horizon, .56) * 1.04)); transform-origin: top; will-change: opacity; }
+/* The day's sky is darkest at the top of the screen, where the film's heading is. On a phone the
+   picture is taller than the screen, and what is cut off above keeps that colour. */
+.day {
+  background: #0c3668 linear-gradient(#0c3668, #114072 9%, #174b7e 17%, #1f5c90 25%, #3374a5 33%, #5495bf 42%, #86bcd8 60%, #d3e7f0 85%, #eaf4f8 96%) 0 100% / 100% calc(100% - max(0px, var(--stage-h, 100svh) - 100svh) / .58) no-repeat;
+}
+.night { background: linear-gradient(#08070f, #0c0e29 26%, #131f50 52%, #214276 76%, #3a6ea0 96%); }
+.dawn { background: linear-gradient(rgb(90 60 130 / 0) 34%, rgb(236 122 96 / .5) 72%, rgb(255 196 128 / .92) 96%); opacity: 0; }
+.heavens { left: 0; top: 0; will-change: transform; }
+.heavens canvas, .heavens svg { left: 0; top: 0; width: 100%; height: 100%; }
+.heavens path { fill: none; stroke: #b4c8ff; stroke-opacity: .36; stroke-width: .0034; stroke-dasharray: 1; animation: trace 3.6s .9s cubic-bezier(.4, 0, .3, 1) backwards; }
+.heavens circle { animation: twinkle 4.6s var(--wait) ease-in-out infinite; }
+@keyframes trace { from { stroke-dashoffset: 1; } }
+@keyframes twinkle { 50% { opacity: .25; } }
+.meteor { left: 58%; top: 28%; width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgb(180 205 255 / 0)); opacity: 0; animation: fall 13s 5s linear infinite; }
+@keyframes fall { 0% { transform: rotate(-24deg) translateX(0); opacity: 0; } .8% { opacity: .9; } 5% { transform: rotate(-24deg) translateX(-330px); opacity: 0; } 100% { transform: rotate(-24deg) translateX(-330px); opacity: 0; } }
+/* The sun is far away, behind the haze: a bright heart in a glow that never comes to an edge. */
+.sky .sun { isolation: isolate; inset: 0 auto auto 0; width: 100px; height: 100px; visibility: hidden; }
+.sun::before, .sun::after { content: ""; position: absolute; inset: -340px; }
+.sun::before { background: radial-gradient(closest-side, #fffefa, rgb(255 253 244 / .98) 3%, rgb(255 253 244 / .88) 6%, rgb(255 253 244 / .7) 9.5%, rgb(255 253 244 / .5) 14%, rgb(255 253 244 / .34) 20%, rgb(255 253 244 / .21) 29%, rgb(255 253 244 / .115) 41%, rgb(255 253 244 / .05) 57%, rgb(255 253 244 / .014) 77%, rgb(255 253 244 / 0) 100%); }
+.sun::after { z-index: -1; opacity: var(--low, 0); background: radial-gradient(closest-side, rgb(255 188 112 / .9) 0%, rgb(255 188 112 / .72) 7%, rgb(255 188 112 / .5) 14%, rgb(255 188 112 / .32) 24%, rgb(255 188 112 / .17) 38%, rgb(255 188 112 / .07) 56%, rgb(255 188 112 / .02) 78%, rgb(255 188 112 / 0) 100%); }
+
+/* Opening: the question above water, the answer below it */
+.harbour { grid-area: 1 / 1; position: relative; z-index: 1; color: #f5f5f7; display: flex; flex-direction: column; min-height: 100svh; padding-top: var(--bar); }
+.ask, .answer { opacity: calc(1.3 - var(--rise) * 2.8); }
+.harbour :focus-visible { outline-color: #fff; }
+.touchable { cursor: var(--catch, pointer); }
+h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing: -0.038em; }
+.lede { max-width: 58ch; margin-top: 18px; font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.1875rem); line-height: 1.48; color: #dfe6f7; }
+
+.sentence { display: flex; align-items: center; gap: 14px; margin-top: 24px; font-size: clamp(1.25rem, 0.85rem + 1.7vw, 2rem); font-weight: 700; letter-spacing: -0.02em; }
+.sentence > input {
+  width: 5.6em; min-width: 0; border: 0; border-bottom: 2px solid #fff; border-radius: 0; background: transparent;
+  padding: 13px 0 0; margin-top: -13px; line-height: 1.32; font-variant-numeric: tabular-nums;
+}
+.sentence > input:focus-visible { outline: 0; border-bottom-color: var(--sky); box-shadow: 0 2px 0 var(--sky); }
+.sentence > input[aria-invalid="true"] { border-bottom-color: var(--seal-light); }
+.sentence fieldset { display: inline-flex; flex: none; font-size: 1.0625rem; letter-spacing: 0; }
+.sentence fieldset label { cursor: var(--catch, pointer); }
+.sentence fieldset input { position: absolute; opacity: 0; }
+.sentence fieldset span { position: relative; isolation: isolate; overflow: hidden; display: block; padding: 9px 16px; line-height: 1.5; border: 1.5px solid #fff; transition: color .2s .06s; }
+.sentence fieldset span::before { content: ""; position: absolute; z-index: -1; inset: -1px; background: #fff; transform: scaleX(0); transform-origin: right; transition: transform .34s cubic-bezier(.3, .8, .3, 1); }
+.sentence fieldset label:first-of-type span { border-radius: 7px 0 0 7px; }
+.sentence fieldset label:last-of-type span { border-radius: 0 24px 24px 0; margin-left: -1.5px; padding-right: 22px; }
+.sentence fieldset label:last-of-type span::before { transform-origin: left; }
+.sentence fieldset :checked + span { color: var(--ink); }
+.sentence fieldset :checked + span::before { transform: none; }
+.sentence fieldset :focus-visible + span { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.slider { position: relative; max-width: 470px; margin-top: 26px; }
+.slider input { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 42px; margin: 0; background: transparent; cursor: var(--catch, grab); }
+.slider input:active { cursor: var(--catch, grabbing); }
+/* A dark channel with a white rim that lights up as far as the lifebuoy, and turns red past the limit.
+   Warm colours, because everything around it is blue. */
+.slider {
+  --channel:
+    linear-gradient(90deg, #fff0cb, #ffc14a) 0 0 / min(var(--fill, 50%), var(--at, 100%)) 100% no-repeat,
+    linear-gradient(#ff5f40, #ff5f40) 0 0 / var(--fill, 50%) 100% no-repeat,
+    linear-gradient(90deg, #070a24 var(--at, 100%), #7c1d10 0);
+  --buoy: radial-gradient(circle, #0b1236 5.5px, transparent 6.5px), repeating-conic-gradient(from 36deg, #fffaf0 0 18deg, #f4461c 0 90deg);
+}
+.slider input::-webkit-slider-runnable-track { box-sizing: border-box; height: 14px; border-radius: 7px; border: 2px solid #fff; background: var(--channel); background-origin: border-box; box-shadow: 0 0 0 3px rgb(7 10 36 / .35); }
+.slider input::-moz-range-track { box-sizing: border-box; height: 14px; border-radius: 7px; border: 2px solid #fff; background: var(--channel); background-origin: border-box; box-shadow: 0 0 0 3px rgb(7 10 36 / .35); }
+.slider input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 34px; height: 34px; margin-top: -12px; border: 0; border-radius: 50%; background: var(--buoy); box-shadow: 0 0 0 2.5px #0b1236, 0 3px 12px rgb(3 8 26 / .65); }
+.slider input::-moz-range-thumb { box-sizing: border-box; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--buoy); box-shadow: 0 0 0 2.5px #0b1236, 0 3px 12px rgb(3 8 26 / .65); }
+/* The limit is a flag on the channel. */
+.slider-limit { position: absolute; top: -13px; left: var(--at, 74%); height: 46px; border-left: 3px solid var(--seal); pointer-events: none; }
+.slider-limit b { display: block; padding: 0 9px 2px 7px; background: var(--seal); font-size: 0.9375rem; line-height: 1.35; font-weight: 700; color: #fff; }
+.worth { min-height: 1.5em; font-size: 0.9375rem; max-width: 47ch; text-shadow: 0 0 12px rgb(8 7 15 / .75), 0 1px 3px rgb(8 7 15 / .5); }
+
+.answer-title { display: flex; align-items: center; gap: .42em; font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.25rem); line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; }
+.answer-title .seal { font-size: 1.02em; }
+.answer-title .seal[data-is="fits"] { background: #fff; color: var(--ink); }
+.answer-title .seal[data-is="fits"], .answer-title .seal[data-is="refused"] { animation: stamp .26s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.answer-title .seal[data-is="over"], .answer-title .seal[data-is="unknown"] { animation: stamp-again .26s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.answer-detail { max-width: 50ch; margin-top: 9px; font-size: 1.0313rem; line-height: 1.48; }
+.answer-source { margin-top: 9px; font-size: 0.875rem; }
+.answer-source .textlink { text-decoration-color: currentColor; }
+
+.captions { opacity: calc(1 - var(--rise) * 7); }
+.captions p { position: absolute; left: 0; top: 0; font-size: 0.875rem; line-height: 1.3; color: #eae6da; white-space: nowrap; will-change: transform; visibility: hidden; font-variant-numeric: tabular-nums; }
+.captions b { font-weight: 800; }
+
+@media (min-width: 960px) {
+  .harbour { min-height: max(100svh, 720px); }
+  .berth { display: none; }
+  h1 { font-size: clamp(2.7rem, min(4.5vw, 8.4vh), 5rem); max-width: 10.9em; }
+  .ask, .answer { position: relative; z-index: 1; margin-left: var(--edge); pointer-events: none; }
+  .ask > *, .answer > * { pointer-events: auto; }
+  .ask { padding-top: clamp(10px, 2.6vh, 40px); width: min(61%, 930px); }
+  .answer { flex: 1; margin-top: 46px; width: min(43%, 600px); min-height: 306px; }
+  .answer-source { position: absolute; left: 0; bottom: 18px; white-space: nowrap; color: #eae6da; }
+  .answer-title, .answer-detail { text-shadow: 0 1px 14px rgb(8 7 15 / .6); }
+  .answer .seal { text-shadow: none; }
+  .answer .textlink:hover { opacity: .8; }
+}
+/* Here the sea bed is close under the surface, and the answer has to fit in between. */
+@media (min-width: 960px) and (max-width: 1399.98px) {
+  .answer-title { font-size: 1.6rem; }
+  .answer-detail { margin-top: 3px; font-size: .9688rem; line-height: 1.42; }
+}
+@media (max-width: 959.98px) {
+  /* The verdict goes right under the slider that changes it, the reasons under the ship. */
+  .answer, .answer > div { display: contents; }
+  .ask { order: 1; padding: 14px var(--gutter) 0; }
+  .answer-title { order: 2; padding: 20px var(--gutter) 0; opacity: calc(1.3 - var(--rise) * 2.8); }
+  .berth { order: 3; flex: 1 0 clamp(300px, 92vw, 520px); margin-top: -34px; }
+  .answer-detail, .answer-source { padding-inline: var(--gutter); max-width: none; margin: 0; opacity: calc(1 - var(--rise) * 6); }
+  .answer-detail { order: 4; min-height: 6.1em; padding-top: 8px; }
+  .answer-source { order: 5; padding-block: 8px 34px; }
+  .sentence { gap: 10px; }
+  .sentence > input { flex: 1 1 0; }
+  .sentence fieldset span { padding: 10px 13px; }
+  .slider { max-width: none; }
+}
+
+/* How it works: a film in the same sea, between its heading and its chapters */
+.film {
+  grid-area: 2 / 1 / -1 / 1; align-self: start; position: sticky; top: min(0px, calc(100svh - var(--film-h))); z-index: 1;
+  display: flex; flex-direction: column; height: var(--film-h); pointer-events: none;
+  /* The sand of the 3D picture, in the light of the moment: the sum is the same as in its shader. */
+  --dusk: 1; --floor: color-mix(in srgb-linear, var(--night-sand) calc(var(--dusk) * 100%), var(--sand));
+}
+.film button { pointer-events: auto; }
+.film-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 48px; padding-block: clamp(24px, 2.2vw, 34px) clamp(14px, 1.2vw, 20px); color: #fff; text-shadow: 0 0 3px rgb(0 26 48 / .35), 0 0 12px rgb(0 26 48 / .55), 0 0 26px rgb(0 26 48 / .55); }
+.film-head h2 { opacity: calc(var(--rise) * 3 - 1.5); }
+.film-head p { max-width: 80ch; opacity: calc(var(--rise) * 7 - 6); }
+.frame { position: relative; z-index: 1; flex: 1; min-height: 0; opacity: calc(var(--rise) * 6 - 5); }
+/* The chapters stand on the sea bed, which is dark until the sun comes up. */
+.film-foot { position: relative; padding-bottom: clamp(20px, 2.4vw, 34px); background: var(--floor); box-shadow: 0 2px 0 var(--floor); }
+.film-foot::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: clamp(18px, 2.5vw, 38px); background: var(--floor);
+  -webkit-mask: var(--dune) 0 0 / 100% 100% no-repeat; mask: var(--dune) 0 0 / 100% 100% no-repeat;
+}
+.notes { pointer-events: none; }
+.notes > * { left: 0; top: 0; }
+.note { padding: 5px 12px 6px 11px; border-radius: 5px 14px 14px 5px; font-size: .9688rem; line-height: 1.25; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+.note b { font-weight: 800; }
+.note-lamp { text-align: center; }
+.note-lamp b { display: block; font-size: 1.125rem; }
+.note-tag { font-weight: 800; font-size: 1.0625rem; }
+.note.on, .rule.on { opacity: 1; }
+.chosen .note-lamp.on:not(.mid) { opacity: .5; }
+.rule { opacity: 0; transition: opacity .3s; }
+.rule-deep { width: 11px; border: solid #fff; border-width: 2px 0; margin-left: -5px; background: linear-gradient(#fff, #fff) 50% / 2px 100% no-repeat; }
+.rule-limit { height: 3px; background: var(--seal); transform-origin: right; }
+/* Dark glass, because the sky and the lighthouse behind it are bright by then. */
+.film-verdict {
+  position: absolute; left: var(--edge); top: clamp(12px, 7%, 60px); color: #fff; padding: .26em .85em .26em .3em; border-radius: .3em 1.2em 1.2em .3em;
+  background: var(--grain), rgb(6 30 68 / .62); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16);
+  display: flex; align-items: center; gap: .4em; font-size: clamp(1.375rem, 1rem + 1.6vw, 2.2rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
+.film-verdict:not([data-is="fits"], [data-is="refused"]) { visibility: hidden; }
+.film-verdict .seal { font-size: 1.1em; }
+.film-verdict[data-is="fits"] .seal { animation: stamp .3s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.film-verdict[data-is="refused"] .seal { background: var(--seal); animation: stamp-again .3s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+/* The water in this one shows how much of the film has played. */
+.film-button { --round: 23px; position: absolute; right: var(--edge); bottom: 20px; min-width: 7.9em; padding: 11px 26px 12px 18px; line-height: 1.3; }
+.film .film-button::before { background: linear-gradient(90deg, #b4b3ff, #b4b3ff 30%, #9be0ff); }
+
+.chapters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 clamp(16px, 2.2vw, 34px); padding-top: 24px; }
+.chapters li { position: relative; padding-top: 20px; color: #b7c0d6; transition: color .3s; }
+.chapters li[data-state="on"] { color: #fff; }
+.sunlit .chapters li { color: color-mix(in srgb, var(--ink) calc(var(--dusk) * 100%), var(--sand-ink)); }
+.sunlit .chapters li[data-state="on"] { color: var(--ink); }
+.chapters li > button { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; cursor: var(--catch, pointer); }
+.chapters li > button::before, .chapters li > button::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgb(255 255 255 / .2); }
+.chapters li > button::after { background: var(--sky); transform: scaleX(0); transform-origin: left; }
+.sunlit .chapters li > button::before { background: rgb(29 29 31 / .18); }
+.sunlit .chapters li > button::after { background: var(--indigo); }
+.chapters [data-state="past"] button::after { transform: none; }
+.chapters [data-state="on"] button::after { transform: scaleX(var(--p, 0)); }
+.chapters li > button:hover::before { background: rgb(255 255 255 / .5); }
+.sunlit .chapters li > button:hover::before { background: rgb(29 29 31 / .4); }
+.chapters h3 { font-size: 1.1875rem; line-height: 1.2; letter-spacing: -0.018em; }
+.chapters p { margin-top: 7px; font-size: .9844rem; line-height: 1.48; text-wrap: balance; }
+
+/* The beach: it continues the sand the ship sits over, and ends where the waves run up it. */
+.demo { position: relative; z-index: 1; background: var(--sand); padding-block: clamp(84px, 8vw, 116px) clamp(36px, 5vw, 72px); }
+.demo p { max-width: 48ch; }
+.demo h2 + p { margin-top: 20px; }
+.demo .button { margin-top: 28px; min-width: 15.4em; text-align: left; }
+.demo .aside { margin-top: 14px; font-size: 0.9375rem; color: var(--sand-ink); min-height: 1.5em; }
+.runs { counter-reset: run; border-top: 2px solid var(--ink); }
+.runs li { counter-increment: run; display: grid; grid-template-columns: 2.2em 1fr; gap: 2px 0; padding: 20px 0 22px; border-bottom: 1px solid rgb(29 29 31 / .3); }
+.runs li::before { content: counter(run); font-weight: 800; font-size: 1.25rem; line-height: 1.35; }
+.runs li > * { grid-column: 2; }
+.run-what { font-size: 1.25rem; font-weight: 800; line-height: 1.35; }
+.run-why { color: var(--sand-ink); }
+.run-result { margin-top: 8px; font-weight: 700; }
+.run-result .seal, .compare .seal { margin-right: .5em; vertical-align: -.34em; }
+.compare .seal[data-is="fits"] { color: var(--night); }
+.run-result .seal { animation: stamp .26s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.run-result[data-state="idle"] { font-weight: 400; }
+.run-result[data-state="refused"], .run-result[data-state="failed"] { color: var(--seal-ink); }
+.shore { position: absolute; left: 0; top: calc(100% - 1px); width: 100%; height: 300px; pointer-events: none; }
+.shore-sand { fill: var(--sand); }
+.shore-wet { fill: #cdb67f; }
+.shore-wash { fill: #fff; opacity: .95; }
+.shore-foam { fill: #fff; opacity: .55; }
+
+/* Under water. The canvas stays on the screen and sinks with the page, so none of the sections
+   has a background of its own. Until it is there, a plain gradient takes the same way down. */
+#deep { position: fixed; z-index: -1; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; visibility: hidden; }
+.deep #deep { visibility: visible; }
+.under {
+  --ink: #fff; --ink-soft: #d3e4f0; --line: rgb(255 255 255 / .28); --indigo: #64d2ff;
+  --seal-ink: #ff9d88;
+  --ripple: var(--ripple-sky);
+  position: relative; color: var(--ink); text-shadow: 0 0 16px rgb(3 16 38 / .5), 0 1px 3px rgb(3 16 38 / .35);
+}
+/* Just below the surface the water is still bright. */
+.checks { --ink-soft: #fff; text-shadow: 0 0 3px rgb(3 16 38 / .6), 0 0 11px rgb(3 16 38 / .95), 0 0 26px rgb(3 16 38 / .9); }
+.checks .info { text-shadow: inherit; }
+.under::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--abyss); transition: opacity .9s; }
+.dive::before { background: linear-gradient(#1b74a3, #12608f 16%, #0c4775 33%, #08305a 50%, #061f41 67%, #050f28 84%, var(--abyss)); }
+.deep .under::before { opacity: 0; }
+.dive { --room: clamp(110px, 24vh, 250px); padding: 290px 0 var(--room); }
+.dive, .foot { overflow-x: clip; } /* what comes in from the side must not widen the page */
+/* Wherever a link leads, the first line of the section stands at the same height, --land. */
+.dive > section { --over: 0px; --land: clamp(84px, 13vh, 130px); padding-block: var(--over) var(--room); scroll-margin-top: calc(var(--land) - var(--over)); }
+.dive > section + section { --over: var(--room); }
+
+/* Coming in and going out: --in and --out come from the scroll (src/tide.js). */
+.drifting { --off: calc(1 - var(--in)); opacity: calc(var(--in) * (1 - var(--out))); will-change: transform, opacity; }
+.drifting { transform: translate3d(calc(var(--off) * var(--from-x, 0px)), calc(var(--off) * var(--from-y, 46px) - var(--out) * 26px), 0) rotate(calc(var(--off) * var(--lean, 0deg))); }
+/* A heading comes up letter by letter, each on its own like a bubble, and settles in its place. */
+.bubbles { position: relative; }
+.air { position: absolute; inset: 0; visibility: hidden; text-shadow: none; }
+.air i { position: absolute; white-space: pre; }
+.bubbles.drifting { transform: none; opacity: 1; will-change: auto; }
+.bubbles.drifting .words { opacity: 0; }
+.bubbles.drifting .air { visibility: visible; }
+.bubbles.drifting i {
+  --own: clamp(0, var(--in) * 1.7 - var(--n) * .7, 1);
+  --low: calc((1 - var(--own)) * (1 - var(--own)));
+  opacity: calc(var(--own) * 1.6 * (1 - var(--out))); will-change: transform, opacity;
+  transform: translate3d(calc(var(--own) * var(--low) * var(--sway) * .3em), calc(var(--low) * .9em - var(--out) * (.3em + var(--n) * .45em)), 0);
+}
+
+/* Checks */
+.compare { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.compare th, .compare td { text-align: left; vertical-align: top; padding: 20px 28px 22px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
+.compare thead th:first-child { width: 25%; }
+.compare tbody tr:last-child > * { border-bottom: 0; padding-bottom: 0; }
+.compare thead th { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.015em; padding-top: 0; border-bottom: 2px solid rgb(255 255 255 / .75); }
+.compare tbody th { color: var(--ink-soft); }
+.compare strong { font-weight: 800; font-size: 1.1875rem; font-variant-numeric: tabular-nums; }
+.compare .sub { display: block; color: var(--ink-soft); font-size: 0.9375rem; }
+.prices { display: grid; grid-template-columns: max-content max-content 1fr; gap: 3px 18px; font-variant-numeric: tabular-nums; }
+.prices .sub { display: inline; }
+.compare [data-result="refused"] strong, .compare [data-result="unknown"] strong { color: var(--seal-ink); }
+.spread { display: block; width: 100%; max-width: 330px; height: 30px; margin-top: 10px; overflow: visible; }
+.spread line { stroke: rgb(255 255 255 / .5); stroke-width: 2; }
+.spread .end { stroke: var(--seal-light); }
+.spread circle { fill: var(--sky); stroke: #06284f; stroke-width: 2; }
+
+/* In the deep and on glass, the buttons are glass too, with their water inside. */
+.more, .ids button, .foot .button, dialog .button, .burger {
+  border: 1.5px solid rgb(255 255 255 / .62); text-shadow: none;
+  background: var(--grain), linear-gradient(155deg, rgb(200 234 255 / .2), rgb(200 234 255 / .05) 60%), rgb(3 16 38 / .4);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.more { --round: 21px; margin-top: 30px; padding: 10px 27px 11px 18px; }
+
+/* Incident */
+.dive > .incident { --over: max(70vh, min(460px, 96vh)); }
+.book { margin-top: clamp(56px, 7vw, 88px); }
+.book-scale { position: relative; height: 128px; }
+.book-line { position: absolute; left: 0; right: 0; top: 78px; border-top: 2px dashed rgb(255 255 255 / .6); transform: scaleX(var(--run, 1)); transform-origin: left; }
+.book-mark { position: absolute; left: var(--at); top: 0; height: 92px; border-left: 3px solid #fff; padding-left: 14px; display: flex; flex-direction: column; line-height: 1.15; }
+.book-mark b { font-size: clamp(1.7rem, 1rem + 2.4vw, 2.9rem); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.book-mark i { margin-top: 5px; font-size: 0.9375rem; }
+.book-mark-end { left: auto; right: calc(100% - var(--at)); border-left: 0; border-right: 3px solid var(--seal-light); padding: 0 14px 0 0; text-align: right; }
+.book-gap { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); white-space: nowrap; transition: opacity .3s; }
+.book-mark i { transition: opacity .3s; }
+.running :is(.book-gap, .book-mark-end i) { opacity: 0; }
+.book figcaption { font-size: 0.9375rem; color: var(--ink-soft); }
+.columns { display: grid; gap: 24px clamp(32px, 4vw, 64px); margin-top: 48px; }
+.columns p { max-width: 58ch; font-size: 1.125rem; }
+@media (min-width: 900px) { .columns { grid-template-columns: repeat(2, 1fr); } }
+
+/* Market */
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; overflow: visible; }
+.plot text { font: 400 13.5px "Murecho", sans-serif; fill: var(--ink-soft); }
+.plot .tag { fill: #fff; font-weight: 700; }
+.plot .axis { stroke: var(--line); }
+.plot .lead { stroke: #fff; stroke-width: 1; opacity: .5; }
+.plot .dot circle { stroke-width: 2; }
+.plot .allowed { fill: var(--sky); stroke: var(--sky); }
+.plot .refused { fill: rgb(6 28 60 / .75); stroke: var(--seal-light); }
+.plot .hit { fill: transparent; stroke: none; }
+.plot .dot.on circle:not(.hit) { stroke: #fff; stroke-width: 3; }
+/* The dots sink in from the left to the right, each to the depth it was measured at. */
+.plot.drifting { transform: none; opacity: 1; }
+.plot.drifting .dot { --own: clamp(0, var(--in) * 2.3 - var(--late) * 1.3, 1); opacity: var(--own); transform: translate(calc((1 - var(--own)) * -40px), calc((1 - var(--own)) * -150px)); }
+.plot.drifting :is(.lead, .tag) { opacity: calc(var(--in) * 5 - 4); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-bottom: 10px; font-size: 0.9375rem; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 9px; border-radius: 50%; border: 2px solid var(--sky); background: var(--sky); vertical-align: -1px; }
+.legend span + span::before { border-color: var(--seal-light); background: rgb(6 28 60 / .75); }
+.tip { position: absolute; z-index: 2; max-width: 250px; padding: 10px 15px 11px 13px; border-radius: 5px 17px 17px 5px; font-size: 0.875rem; line-height: 1.4; pointer-events: none; }
+.tip b { display: block; font-weight: 800; font-size: 1rem; }
+
+/* Integrate */
+.split-code { margin-top: 44px; }
+.code pre { --tint: .68; margin: 0; overflow-x: auto; padding: 26px 28px; font-size: 0.9063rem; line-height: 1.65; }
+.code code { font-size: 1em; font-variant-ligatures: none; }
+/* On a narrow screen a long line folds, and the rest of it hangs under its beginning. */
+.code pre { white-space: pre-wrap; }
+.code .line { display: inline-block; min-width: 100%; padding-left: var(--hang, 0); text-indent: calc(var(--hang, 0ch) * -1); }
+.code .add { position: relative; }
+.code .add::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 3px; background: var(--sky); }
+.code figcaption { margin-top: 14px; font-size: 0.9375rem; color: var(--ink-soft); }
+/* The check opens up inside a vault that only had its last line. */
+.code.drifting { transform: none; opacity: 1; }
+.code.drifting .add { --own: clamp(0, (var(--in) * 1.4 - var(--late) - .06) * 3, 1); opacity: var(--own); transform: translateX(calc((1 - var(--own)) * -34px)); }
+.answers div { padding: 14px 0 15px; border-bottom: 1px solid var(--line); }
+.answers div:first-child { padding-top: 0; }
+.answers dt { font-weight: 800; font-size: 1.125rem; }
+.ids { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 48px; margin-top: 48px; border-top: 2px solid var(--ink); }
+.ids div { display: grid; grid-template-columns: 1fr auto; gap: 0 20px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ids dt { grid-column: 1; font-size: 0.9375rem; color: var(--ink-soft); }
+.ids dd { grid-column: 1; font-size: .9375rem; overflow-wrap: anywhere; }
+.ids button { --round: 19px; grid-column: 2; grid-row: 1 / span 2; min-width: 6.4em; padding: 8px 20px 9px 14px; font-size: 0.9375rem; text-align: left; }
+
+/* What the name means */
+.name-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px clamp(48px, 7vw, 120px); }
+.name p { max-width: 60ch; }
+.name h2 + p { margin-top: 22px; }
+.name h2 ~ p + p { margin-top: 16px; }
+.name-figure .mark { display: block; width: min(100%, 460px, 78vh); margin-inline: auto; }
+.meanings { margin-top: 34px; border-top: 2px solid #fff; }
+.meanings li { border-bottom: 1px solid var(--line); padding: 13px 0 15px; }
+.meanings button { border: 0; padding: 4px 0; background: none; cursor: var(--catch, pointer); text-align: left; font-size: 1.1875rem; line-height: 1.3; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+.meanings b { display: inline-block; min-width: 6.2em; font-weight: 800; }
+.meanings [aria-pressed="true"] { transform: translateX(10px); }
+.meanings .reading { margin-left: .35em; font-size: .9375rem; color: var(--ink-soft); }
+.meanings p { color: var(--ink-soft); }
+.under :focus-visible { outline-color: #fff; }
+.name-figure .mark-hull { transition: opacity .35s; }
+.name-figure[data-part="liquidity"] .mark-hull { opacity: .22; }
+.name-figure.drifting { transform: none; opacity: calc(var(--in) * 1.4 * (1 - var(--out))); }
+.name-figure.drifting .mark-hull { transform: translate(calc(var(--off) * -34px), calc(var(--off) * -26px)) rotate(calc(var(--off) * -16deg)); }
+.name-figure.drifting .mark-water { transform: translate(calc(var(--off) * 34px), calc(var(--off) * 20px)) rotate(calc(var(--off) * -10deg)); }
+/* The orbit is drawn along the round side of the D first, and then closes behind it. */
+.mark-orbit path { fill: none; stroke: #ffe3a8; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .5s cubic-bezier(.4, 0, .6, 1), opacity .1s .4s; }
+.name-figure[data-part="orbit"] .mark-orbit path { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .7s cubic-bezier(.4, 0, .6, 1), opacity 0s; }
+.name-figure[data-part="orbit"] .mark-orbit path + path { transition-delay: .65s; }
+
+/* Limits, and the sea floor */
+.limits ul { margin-top: 32px; max-width: 74ch; }
+.limits li { padding: 15px 0; border-bottom: 1px solid var(--line); text-wrap: balance; }
+.limits li:first-child { border-top: 2px solid var(--ink); }
+.foot { padding-block: clamp(70px, 14vh, 150px) 36px; font-size: 0.9375rem; }
+.chest { position: absolute; left: 0; top: 0; border: 0; border-radius: 10px; background: none; -webkit-tap-highlight-color: transparent; }
+.foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; }
+.foot .button { flex: none; margin-right: auto; font-size: 1.0625rem; }
+.foot p a { display: inline-block; margin-right: 22px; padding: 4px 0; }
+.foot p a:last-child { margin-right: 0; }
+@media (pointer: coarse) {
+  .ids button { --round: 21px; padding-block: 10px 11px; }
+  .meanings button { padding-block: 6px 7px; }
+  .foot p a { padding-block: 9px; }
+  .menu a { padding-block: 9px; }
+}
+
+/* Sheets lie over the page. The page behind them stands still and keeps its length. */
+html:has(dialog[open]) { overflow: hidden; }
+dialog {
+  width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain;
+  padding: 28px 30px 26px; --tint: .6; --blur: 24px;
+}
+dialog[open] { animation: surface .55s cubic-bezier(.16, .9, .24, 1); }
+dialog::backdrop { background: rgb(4 7 26 / .4); animation: come-out .35s; }
+@keyframes surface { from { opacity: 0; transform: translateY(70px); } }
+dialog h2 { font-size: 1.6rem; max-width: none; }
+dialog p { margin-top: 8px; color: #d3e4f0; }
+dialog pre { margin: 18px 0 22px; padding: 18px 20px; background: rgb(3 9 26 / .45); border-radius: 6px 20px 20px 6px; overflow: auto; max-height: 50vh; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+dialog :focus-visible { outline-color: #fff; }
+dialog a { --ripple: var(--ripple-sky); text-decoration-color: var(--sky); }
+.sheet { width: min(960px, calc(100vw - 32px)); }
+.sheet[open] { display: flex; flex-direction: column; overflow: hidden; }
+.scroll { flex: 1; min-height: 0; margin: 18px 0 20px; overflow: auto; overscroll-behavior: contain; }
+.scroll table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.scroll th, .scroll td { text-align: left; padding: 9px 24px 9px 0; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.scroll thead th { position: sticky; top: 0; z-index: 1; background: rgb(17 48 92 / .82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-weight: 700; }
+.scroll th:first-child, .scroll td:first-child { padding-left: 14px; }
+.scroll thead th:first-child { border-radius: 6px 0 0 0; }
+
+.noscript { padding: 20px var(--gutter); background: var(--sand); }
+@supports not selector(:popover-open) { .info, .tell { display: none; } }
+
+/* Without WebGL a picture of the same sea takes its place (tools/still.html), and every word stays. */
+:is(.flat .stage, .stage.lost)::after {
+  content: ""; position: absolute; z-index: 1; inset: 0;
+  background: url(sea.webp) calc(var(--ship) - 18 * var(--unit)) calc(var(--surface) - 3.95 * var(--unit)) / calc(27 * var(--unit)) auto no-repeat;
+}
+.stage.lost #sea { visibility: hidden; }
+.flat .stage::before { background: linear-gradient(transparent var(--surface), #17406e 0, #0b2342 calc(var(--surface) + 1.72 * var(--unit)), var(--night-sand) 0); }
+.flat .voyage { --hold: 0px; grid-template-rows: auto auto 0; }
+.flat .stage { grid-area: 1 / 1; position: relative; top: 0; height: 100%; }
+.flat .film { grid-area: 2 / 1; position: static; height: auto; background: var(--sand); }
+.flat .film-head { color: var(--ink); text-shadow: none; padding-block: 48px 40px; }
+.flat .chapters li { color: #fff; }
+.flat .film-head > * { opacity: 1; }
+@media (max-width: 899.98px) {
+  .flat .chapters { grid-template-columns: 1fr; gap: 20px; }
+  .flat .chapters li { display: block; }
+  .flat .chapters li > button { display: none; }
+  .flat .chapters li > div { visibility: visible; }
+}
+.flat :is(.frame, .notes) { display: none; }
+
+@media (max-width: 959.98px) { .dive > .name { padding-top: 0; } } /* the logo brings room of its own */
+@media (min-width: 960px) {
+  .name-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; }
+  .split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .split-code { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}
+/* Side by side only where each address still fits on one line. */
+@media (min-width: 1280px) { .ids { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1280px) and (max-width: 1439.98px) { .ids dd { font-size: .8125rem; } }
+/* On a narrow screen the links are behind a button, and open as water that rises until it fills the
+   screen: the same water as in the buttons, with the sea bed at its foot. */
+@media (max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px) {
+  .burger {
+    display: grid; place-items: center; position: fixed; z-index: 2; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(var(--gutter) - 4px);
+    --round: 22px; width: 50px; height: 44px; padding: 0 3px 0 0; transition: translate .45s cubic-bezier(.2, .8, .2, 1), transform .45s cubic-bezier(.3, 1.9, .5, 1);
+  }
+  .burger.away:not(:focus-visible) { translate: 0 calc(-60px - env(safe-area-inset-top, 0px)); }
+  .burger path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .2s; }
+  .menu {
+    position: fixed; z-index: 1; inset: 0; flex-flow: column wrap; justify-content: safe center; align-content: flex-start; gap: 0 clamp(40px, 10vw, 90px);
+    padding: calc(var(--bar) + 22px) var(--gutter) 112px; overflow: hidden auto; overscroll-behavior: contain; visibility: hidden; transition: visibility 0s .8s;
+  }
+  .menu a {
+    display: block; padding: .15em 0 .19em; font-size: clamp(1.7rem, min(9.4vw, 5.1svh), 3.1rem); font-weight: 800; line-height: 1.2; letter-spacing: -.03em;
+    opacity: 0; transform: translateY(1.6em); transition: opacity .16s, transform 0s .3s;
+  }
+  .menu .extra { display: block; }
+  .menu .out { position: absolute; left: var(--gutter); bottom: calc(19px + env(safe-area-inset-bottom, 0px)); padding: .56em 0 .58em; font-size: 1.125rem; letter-spacing: -.01em; }
+  .flood {
+    display: block; position: fixed; z-index: -1; inset: 0; background: linear-gradient(#1c6f9f, #0f4b7c 30%, #08305a 62%, #06203f);
+    transform: translateY(calc(100% + 14px)); transition: transform .8s cubic-bezier(.6, 0, .3, 1);
+  }
+  .flood::before {
+    content: ""; position: absolute; left: -110px; right: -14px; bottom: calc(100% - 1px); height: 12px; background: #1c6f9f; animation: swell 2.2s linear infinite;
+    -webkit-mask: var(--swell) 0 0 / 96px 400px repeat-x; mask: var(--swell) 0 0 / 96px 400px repeat-x;
+  }
+  .flood::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: linear-gradient(#3d5670, #22344f);
+    -webkit-mask: var(--dune) 0 0 / 100% 34px no-repeat, linear-gradient(#000, #000) 0 100% / 100% 63px no-repeat; mask: var(--dune) 0 0 / 100% 34px no-repeat, linear-gradient(#000, #000) 0 100% / 100% 63px no-repeat;
+  }
+  .menu-open { overflow: hidden; }
+  .menu-open .menu { visibility: visible; transition: none; }
+  .menu-open .menu a { opacity: 1; transform: none; transition: opacity .4s calc(.26s + var(--n) * .045s), transform .8s calc(.26s + var(--n) * .045s) cubic-bezier(.16, 1, .3, 1); }
+  .menu-open .flood { transform: none; transition-timing-function: cubic-bezier(.5, 0, .15, 1); }
+  .menu-open .brand { position: fixed; z-index: 2; left: var(--edge); top: calc(9px + env(safe-area-inset-top, 0px)); animation: come-out .5s .3s backwards; }
+  .menu-open .burger { translate: none; }
+  .menu-open .burger path:nth-child(1) { transform: translateY(5.5px) rotate(45deg); }
+  .menu-open .burger path:nth-child(2) { transform: scaleX(0); opacity: 0; }
+  .menu-open .burger path:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
+}
+/* Below this width the table is a list: every check with its two answers under it, side by side
+   where there is room for that. */
+@media (max-width: 959.98px) {
+  .compare, .compare tbody, .compare tr, .compare th, .compare td { display: block; width: auto; }
+  .compare thead { display: none; }
+  .compare tr { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
+  .compare tbody tr:first-child { padding-top: 0; }
+  .compare tbody tr:last-child { padding-bottom: 0; border: 0; }
+  .compare tbody th { padding: 0; border: 0; font-weight: 800; color: var(--ink); font-size: 1.125rem; }
+  .compare td { padding: 10px 0 0; border: 0; }
+  .compare td::before { content: "XLM"; display: block; font-size: 0.9375rem; color: var(--ink-soft); }
+  .compare td + td::before { content: "BTC token on Stellar"; }
+}
+@media (min-width: 600px) and (max-width: 959.98px) {
+  .compare tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  .compare tbody th { grid-column: 1 / -1; }
+}
+@media (max-width: 759.98px) {
+  .book-mark i { max-width: 8em; }
+  .book-scale { height: 158px; }
+  .book-mark { height: 106px; }
+  .book-line { top: 98px; }
+  .book-gap { top: 116px; }
+  .code pre { padding: 20px 20px 20px 26px; font-size: 0.8125rem; }
+  dialog { padding: 22px 18px 18px; }
+  .pane { margin-inline: -8px; }
+  .scroll table { font-size: .9063rem; }
+  .scroll th, .scroll td { padding-right: 16px; }
+  .scroll th:first-child, .scroll td:first-child { padding-left: 10px; }
+  /* This table goes on to the right, so it fades there instead of being cut. */
+  #readings .scroll { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+  #readings :is(th, td):last-child { padding-right: 46px; }
+  .prices { column-gap: 14px; }
+  .ids dd { grid-column: 1 / -1; padding-top: 4px; }
+  .ids button { grid-row: 1; }
+  .foot p a { padding: 9px 0; }
+}
+/* The smallest phones */
+@media (max-width: 349.98px) {
+  .sentence { gap: 8px; font-size: 1.125rem; }
+  .sentence fieldset { font-size: 1rem; }
+  .sentence fieldset span { padding-inline: 10px; }
+  .sentence fieldset label:last-of-type span { padding-right: 17px; }
+  .prices { column-gap: 10px; }
+  .code pre { padding: 18px 12px 18px 22px; font-size: .75rem; }
+  .code .add::before { left: -13px; }
+  .more { padding-inline: 13px 18px; font-size: .9688rem; }
+}
+/* On narrow screens the five chapters become five segments with one text under them. */
+@media (max-width: 899.98px), (max-width: 1023.98px) and (max-height: 500px) {
+  .chapters { gap: 0 7px; padding-top: 4px; }
+  .chapters li { display: contents; }
+  .chapters li > button { position: relative; inset: auto; grid-row: 1; height: 44px; }
+  .chapters li > button::before, .chapters li > button::after { top: 20px; }
+  .chapters li > div { grid-row: 2; grid-column: 1 / -1; visibility: hidden; }
+  .chapters li[data-state="on"] > div { visibility: visible; }
+  .chapters h3 { font-size: 1.375rem; }
+  .chapters p { font-size: 1.0313rem; max-width: 56ch; }
+  .notes .note { font-size: .875rem; padding: 4px 8px 5px; }
+  .note-lamp b { font-size: 1rem; }
+  .notes .note-tag { font-size: 1rem; }
+  .film-button { bottom: 14px; padding: 10px 24px 11px 15px; }
+}
+/* On a short phone the film gets the room of the sentence above it. */
+@media (max-width: 1023.98px) and (max-height: 700px) {
+  .film-head { padding-block: 18px 6px; }
+  .film-head p { display: none; }
+  .film-verdict { top: 5px; }
+}
+/* A phone on its side is hardly higher than the film's own words. */
+@media (max-width: 1023.98px) and (max-height: 500px) {
+  h1 { font-size: 2.5rem; max-width: none; }
+  .berth { flex-basis: 78svh; }
+  .voyage { --film-h: max(100svh, 330px); }
+  .film-head { padding-block: 10px 2px; }
+  .film-head h2 { font-size: 1.3125rem; }
+  .film-verdict { font-size: 1.375rem; }
+  .film-foot { padding-bottom: 12px; }
+  .chapters { padding-top: 0; }
+  .chapters li > button { height: 32px; }
+  .chapters li > button::before, .chapters li > button::after { top: 14px; }
+  .chapters h3 { font-size: 1.125rem; }
+  .chapters p { margin-top: 2px; font-size: .9375rem; max-width: none; }
+}
+/* The mouse is a hand net, drawn by tools/net.html. Over anything that can be clicked it stands on end,
+   and a press swings it over that. While something is on its way it is a lifebuoy that turns.
+   src/net.js picks the picture; each has its hot spot behind it. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (cursor: image-set(url("net/still.png") 1x) 23 23, auto) {
+    :root {
+      --net: image-set(url("net/still.png") 1x, url("net/still@2x.png") 2x) 23 23;
+      --up: image-set(url("net/up.png") 1x, url("net/up@2x.png") 2x) 23 23;
+      --raised: image-set(url("net/rise.png") 1x, url("net/rise@2x.png") 2x) 23 23; --catch: var(--raised), pointer; cursor: var(--net), auto;
+      --lifebuoy: image-set(url("net/buoy-0.png") 1x, url("net/buoy-0@2x.png") 2x) 25 25; --wait: var(--net), progress;
+    }
+    :root[data-net="left-2"] { --net: image-set(url("net/left-2.png") 1x, url("net/left-2@2x.png") 2x) 23 23; }
+    :root[data-net="left-1"] { --net: image-set(url("net/left-1.png") 1x, url("net/left-1@2x.png") 2x) 23 23; }
+    :root[data-net="right-1"] { --net: image-set(url("net/right-1.png") 1x, url("net/right-1@2x.png") 2x) 23 23; }
+    :root[data-net="right-2"] { --net: image-set(url("net/right-2.png") 1x, url("net/right-2@2x.png") 2x) 23 23; }
+    :root[data-net="rise"] { --net: image-set(url("net/rise.png") 1x, url("net/rise@2x.png") 2x) 23 23; }
+    :root:active { --net: image-set(url("net/dip.png") 1x, url("net/dip@2x.png") 2x) 23 23; }
+    :root[data-net="up"] { --raised: var(--up); }
+    :root[data-net="up-left"] { --raised: image-set(url("net/up-left.png") 1x, url("net/up-left@2x.png") 2x) 23 23; }
+    :root[data-net="up-right"] { --raised: image-set(url("net/up-right.png") 1x, url("net/up-right@2x.png") 2x) 23 23; }
+    :root[data-net="swing-1"] { --net: image-set(url("net/swing-1.png") 1x, url("net/swing-1@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root[data-net="swing-2"] { --net: image-set(url("net/swing-2.png") 1x, url("net/swing-2@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root[data-net="swing-3"] { --net: image-set(url("net/swing-3.png") 1x, url("net/swing-3@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root[data-net="swing-4"] { --net: image-set(url("net/swing-4.png") 1x, url("net/swing-4@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root[data-net="swing-5"] { --net: image-set(url("net/swing-5.png") 1x, url("net/swing-5@2x.png") 2x) 42 24; --raised: var(--net); }
+    :root.is-loading { --net: var(--lifebuoy); }
+    :root[data-net="buoy"] { --net: var(--lifebuoy); --raised: var(--net); animation: buoy .4s step-end infinite; }
+    @keyframes buoy { 0% { --net: image-set(url("net/buoy-0.png") 1x, url("net/buoy-0@2x.png") 2x) 25 25; } 12.5% { --net: image-set(url("net/buoy-1.png") 1x, url("net/buoy-1@2x.png") 2x) 25 25; } 25% { --net: image-set(url("net/buoy-2.png") 1x, url("net/buoy-2@2x.png") 2x) 25 25; } 37.5% { --net: image-set(url("net/buoy-3.png") 1x, url("net/buoy-3@2x.png") 2x) 25 25; } 50% { --net: image-set(url("net/buoy-4.png") 1x, url("net/buoy-4@2x.png") 2x) 25 25; } 62.5% { --net: image-set(url("net/buoy-5.png") 1x, url("net/buoy-5@2x.png") 2x) 25 25; } 75% { --net: image-set(url("net/buoy-6.png") 1x, url("net/buoy-6@2x.png") 2x) 25 25; } 87.5% { --net: image-set(url("net/buoy-7.png") 1x, url("net/buoy-7@2x.png") 2x) 25 25; } }
+    :root[data-net="net-big"] { --net: image-set(url("net/net-big.png") 1x, url("net/net-big@2x.png") 2x) 23 23; --raised: var(--net); }
+    :root[data-net="net-small"] { --net: image-set(url("net/net-small.png") 1x, url("net/net-small@2x.png") 2x) 23 23; --raised: var(--net); }
+    :root[data-net="buoy-small"] { --net: image-set(url("net/buoy-small.png") 1x, url("net/buoy-small@2x.png") 2x) 25 25; --raised: var(--net); }
+    :root[data-net="buoy-big"] { --net: image-set(url("net/buoy-big.png") 1x, url("net/buoy-big@2x.png") 2x) 25 25; --raised: var(--net); }
+    @media (prefers-reduced-motion: reduce) { :root { --raised: var(--up); --wait: var(--lifebuoy), progress; } }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voyage { --hold: 0px; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The hand net and the lifebuoy</title>
+<style>
+  body { margin: 24px; font: 16px/1.5 system-ui, sans-serif; background: linear-gradient(90deg, #ead9a4 33%, #1b74a3 33% 66%, #08070f 66%); }
+  figure { display: inline-block; margin: 0 18px 18px 0; } img { display: block; } figcaption { background: #fff; padding: 0 6px; }
+</style>
+<!-- Draws the mouse pointers in web/net from a small 3D model, in the colours of the ship. Open it
+     from the web folder (npx serve web, then /tools/net.html) and save the pictures it shows. The
+     ones in web/net are these, reduced to 256 colours. -->
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.min.js" } }</script>
+<script type="module">
+import * as THREE from "three";
+
+const TAU = Math.PI * 2;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+const scene = new THREE.Scene();
+const key = new THREE.DirectionalLight(0xfff3dc, 2.9);
+key.position.set(-3, 5, 6);
+scene.add(key, new THREE.HemisphereLight(0xeaf6fb, 0x6f7fa8, 1.7));
+
+const UNIT = 10.6; // pixels per world unit
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 40);
+camera.position.z = 20;
+
+const paint = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, ...more });
+const [wood, red, cream, cord] = [paint(0xe2b252), paint(0xd0452b), paint(0xfaf8f0), paint(0xf2fbff, { roughness: 0.9 })];
+const orange = paint(0xf0360f, { emissive: 0xff2a00, emissiveIntensity: 0.14 });
+const film = new THREE.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
+
+const LONG = 4.4; // from the middle of the hoop to the end of the handle
+
+/**
+ * `pole` is the way the handle goes, from straight down (0) to the right (a quarter turn). `tip` leans
+ * the hoop back, `side` turns its mouth to the right, and `bag` is where the end of the bag hangs.
+ * `lean` swings the whole net to the right about the hand that holds it.
+ */
+function net({ pole: way = 0.79, tip = -0.5, side = 0.42, turn = 0, bag = [0.42, -1], size = 1, lean = 0 }) {
+  const head = new THREE.Group();
+  // A hoop in the red and cream of a lifebuoy.
+  for (let i = 0; i < 8; i++) {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.17, 14, 14, TAU / 8), i % 2 ? cream : red);
+    arc.rotation.z = (i * TAU) / 8 - TAU / 16 - TAU / 8;
+    head.add(arc);
+  }
+  // The bag hangs behind the hoop, down and away from the way it is moved.
+  const DEEP = 7;
+  const AROUND = 12;
+  const at = (i, j) => {
+    const v = j / DEEP;
+    const a = ((i + (j % 2) / 2) / AROUND) * TAU;
+    const r = 1.2 * Math.sqrt(Math.max(0, 1 - v ** 2.4)) + 0.03;
+    const bend = v ** 1.35;
+    return new THREE.Vector3(Math.cos(a) * r + bend * bag[0], Math.sin(a) * r + bend * bag[1], -2.1 * v);
+  };
+  const strand = (a, b) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, a.distanceTo(b), 5), cord);
+    m.position.copy(a).lerp(b, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    head.add(m);
+  };
+  for (let j = 0; j < DEEP; j++) {
+    for (let i = 0; i < AROUND; i++) {
+      strand(at(i, j), at(i, j + 1));
+      strand(at(i, j), at(i + (j % 2 ? 1 : -1), j + 1));
+    }
+  }
+  const skin = [];
+  for (let j = 0; j < DEEP; j++)
+    for (let i = 0; i < AROUND * 3; i++) {
+      const p = (a, b) => {
+        const [i0, f] = [Math.floor(a / 3), (a % 3) / 3];
+        return at(i0 - (b % 2) / 2, b).lerp(at(i0 + 1 - (b % 2) / 2, b), f);
+      };
+      skin.push(p(i, j), p(i + 1, j), p(i, j + 1), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1));
+    }
+  head.add(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(skin), film));
+  const pole = new THREE.Group();
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 2.9, 14), wood);
+  stick.position.y = -2.7;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 14), red);
+  collar.position.y = -1.5;
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.9, 14), red);
+  grip.position.y = -3.95;
+  pole.add(stick, collar, grip);
+  pole.rotation.z = way;
+  head.add(pole);
+  head.rotation.set(tip, side, turn);
+  head.scale.setScalar(size);
+  const hand = new THREE.Group();
+  hand.position.y = -LONG * size;
+  hand.rotation.z = -lean;
+  head.position.y = LONG * size;
+  hand.add(head);
+  return hand;
+}
+
+/** A red orange lifebuoy with four thin white bands and a line around it. A quarter turn brings the same picture back. */
+function buoy({ turn = 0, size = 1 }) {
+  const BAND = 0.24; // radians of white
+  const ring = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const quarter = new THREE.Group();
+    const white = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.53, 20, 6, BAND), cream);
+    white.rotation.z = TAU / 4 - BAND;
+    const line = [];
+    for (let k = 0; k <= 12; k++) {
+      const a = TAU / 4 - BAND / 2 + ((k / 12) * TAU) / 4;
+      const r = 1.88 + 0.22 * Math.sin((k / 12) * Math.PI);
+      line.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0.1));
+    }
+    quarter.add(
+      new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.5, 20, 26, TAU / 4 - BAND), orange),
+      white,
+      new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 24, 0.075, 8), cream),
+    );
+    quarter.rotation.z = (i * TAU) / 4 - turn;
+    ring.add(quarter);
+  }
+  ring.rotation.set(-0.34, 0.3, 0);
+  ring.scale.setScalar(size);
+  return ring;
+}
+
+const raised = { pole: 0.04, tip: -0.3, side: 0.3, size: 1.1 };
+const POSES = {
+  "left-2": { bag: [1.37, -0.8], turn: 0.16 }, // moved to the left, fast
+  "left-1": { bag: [0.9, -0.9], turn: 0.08 },
+  still: {},
+  "right-1": { bag: [-0.06, -0.9], turn: -0.08 },
+  "right-2": { bag: [-0.53, -0.8], turn: -0.16 },
+  dip: { tip: -0.08, side: 0.22, turn: 0.14 }, // pressed where there is nothing to catch
+  // Something that can be clicked pushes the net up until it stands on end ...
+  rise: { pole: 0.42, tip: -0.42, bag: [0.8, -0.6], size: 1.05 },
+  up: { ...raised, bag: [1.15, -0.15] },
+  "up-left": { ...raised, bag: [1.7, 0.1], turn: 0.1 },
+  "up-right": { ...raised, bag: [0.3, -0.5], turn: -0.1 },
+  // ... and pressed, it draws back to the left, sweeps to the right with its mouth ahead, comes down,
+  // and goes back. `from` is where a sweep started: it leaves a trail.
+  "swing-1": { ...raised, side: 0.75, bag: [1.2, 0.2], lean: -0.44 },
+  "swing-2": { ...raised, side: 1.12, bag: [0.1, 0.35], lean: 0.02, from: -0.4 },
+  "swing-3": { ...raised, side: 1.2, bag: [0, 0.75], lean: 0.52, from: 0.08 },
+  "swing-4": { ...raised, tip: 0.1, side: 0.85, bag: [0.5, 0.95], lean: 0.98 },
+  "swing-5": { ...raised, side: 0.1, bag: [1.5, -0.1], lean: 0.46 },
+  // While something is on its way the net pops away and a lifebuoy pops up, and turns.
+  "net-big": { size: 1.1 },
+  "net-small": { size: 0.5 },
+  "buoy-small": { make: buoy, size: 0.5, turn: -0.5 },
+  "buoy-big": { make: buoy, size: 1.12, turn: -0.2 },
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`buoy-${i}`, { make: buoy, turn: (i * TAU) / 32 }])),
+};
+/** How large each picture is, and where in it the place lies that is pointed at. In CSS pixels. */
+const frameOf = (name) => (name.startsWith("buoy") ? { w: 50, h: 50, x: 25, y: 25 } : name.startsWith("swing") ? { w: 112, h: 84, x: 42, y: 24 } : /^(up|rise)/.test(name) ? { w: 72, h: 80, x: 23, y: 23 } : { w: 64, h: 64, x: 23, y: 23 });
+
+/** Scaled down in halves, which keeps the thin cords. */
+function scaled(from, w, h) {
+  let now = from;
+  while (now.width > w) {
+    const next = Object.assign(document.createElement("canvas"), { width: Math.max(w, now.width / 2), height: Math.max(h, now.height / 2) });
+    const c = next.getContext("2d");
+    c.imageSmoothingQuality = "high";
+    c.drawImage(now, 0, 0, next.width, next.height);
+    now = next;
+  }
+  return now;
+}
+
+const FINE = 16; // drawn this many times as large, and scaled down
+window.pictures = {};
+for (const [name, { from = null, make = net, ...pose }] of Object.entries(POSES)) {
+  const { w, h, x, y } = frameOf(name);
+  renderer.setSize(w * FINE, h * FINE, false);
+  Object.assign(camera, { left: -x / UNIT, right: (w - x) / UNIT, top: y / UNIT, bottom: (y - h) / UNIT });
+  camera.updateProjectionMatrix();
+  const draw = (c, more = {}) => {
+    const model = make({ ...pose, ...more });
+    scene.add(model);
+    renderer.render(scene, camera);
+    scene.remove(model);
+    c.drawImage(renderer.domElement, 0, 0);
+  };
+  const sheet = Object.assign(document.createElement("canvas"), { width: w * FINE, height: h * FINE });
+  const c = sheet.getContext("2d");
+  if (from !== null) {
+    const STEPS = 7;
+    for (let i = 0; i < STEPS; i++) {
+      c.globalAlpha = 0.05 + (0.2 * i) / STEPS;
+      draw(c, { lean: from + ((pose.lean - from) * (i + 0.5)) / STEPS });
+    }
+    c.globalAlpha = 1;
+  }
+  // A soft shadow keeps it readable on sand and on the white of the foam.
+  Object.assign(c, { shadowColor: "rgb(3 16 38 / .55)", shadowBlur: 1.8 * FINE, shadowOffsetX: 0.7 * FINE, shadowOffsetY: 1.05 * FINE });
+  draw(c);
+  for (const scale of [1, 2]) {
+    const url = scaled(sheet, w * scale, h * scale).toDataURL("image/png");
+    const file = `${name}${scale === 2 ? "@2x" : ""}.png`;
+    window.pictures[file] = url;
+    const box = document.createElement("figure");
+    box.innerHTML = `<a download="${file}" href="${url}"><img src="${url}" width="${w * 2}" height="${h * 2}" alt=""></a><figcaption>${file}</figcaption>`;
+    document.body.append(box);
+  }
+}
+document.body.dataset.done = "yes";
+</script>
+</html>

@@ -1,0 +1,1190 @@
+{
+ "source": "fixtures/bands.json",
+ "takenAt": "2026-12-23T01:58:33Z",
+ "rows": [
+  {
+   "code": "1",
+   "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "0.097902537511282436639355900970473643810157766378",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "1x",
+   "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "0.00656314501581388860855706731080789112449134071",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH",
+    "WASH_TRADE_SUSPECTED"
+   ]
+  },
+  {
+   "code": "4T",
+   "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "0.000083039704379816236827079473563105226581792298",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH",
+    "WASH_TRADE_SUSPECTED"
+   ]
+  },
+  {
+   "code": "ACT",
+   "issuer": "GAHHULDPDVGB5WS5PH7BCGLJ7ZHECDBIIMKB62UPVDUOCHNFL7HX3FS7",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "AFR",
+   "issuer": "GBX6YI45VU7WNAAKA3RBFDR3I3UKNFHTJPQ5F6KOOKSGYIAM4TRQN54W",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "53.217637600007612153048225",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "AIus",
+   "issuer": "GDBYZGMIKX6AVEH53TH2MEXQVUPSWOMSDBTRNAEYTKSHYNBLQK3Z4QWU",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "AIXDOGEX",
+   "issuer": "GDQ3MN2EOI46K5CM5I3IONKRMPC2KVEAI5ZIWZ4F4RUJC4IJNHPBJUJL",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "3.162235256208504478073932058107143735391525598064",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "AMM",
+   "issuer": "GARQ7O5JPBD2DDVEFFZ2LVWH77BYSC7K7RMGI7W5GLRVSWPHZBNGBDOQ",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "AQUA",
+   "issuer": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA",
+   "band": "HIGH",
+   "confidence": "full",
+   "maxSafeCollateral": "1803.145882442950724879491997224995718971703730671928",
+   "flags": [
+    "MANIPULATION_RATIO_LOW",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "AUDD",
+   "issuer": "GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "59.820703972304477125815775",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "BASH",
+   "issuer": "GBQ42A3K32ZFOKGB3JJCDXJW7LNAS3GEPQM7J43KYCR7OKVIUON7D65N",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "55.206690862355459199516447169326742891429200775068",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "BEER",
+   "issuer": "GBL2VH6MT5QGTNQ7P725U2U6HI4MXEAKDCX3NO7OHAM2B6JNZSXLSHNN",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "BTC",
+   "issuer": "GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "250.3361646073046872176579",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "BTCLN",
+   "issuer": "GDPKQ2TSNJOFSEE7XSUXPWRP27H6GFGLWD7JCHNEYYWQVGFA543EVBVT",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0.0045179750243713549075",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "Cleanshave",
+   "issuer": "GCTZJCIPAJQ5OTNL5MJGA6ETMG7A3GOKYYZUO6JJPWUZCJSSUYNVAISG",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "2.264324829960450735751533766187617567215867848994",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "DicInu",
+   "issuer": "GDMNBJWZBNQFCDUDPTG4DFLLUT6WPTMALBNX63OIM2YP5RLULTCFCNEA",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "eBTC",
+   "issuer": "GCEAHWRSUTM2T6ATHI7DFGLXV4COMFL4OGJLAELLJIE6S6AWBGUEEBTC",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH",
+    "WASH_TRADE_SUSPECTED"
+   ]
+  },
+  {
+   "code": "EMN",
+   "issuer": "GAKIOVTNEZUTBT7EZMGAIGNW536KS7JBPBBLEBN6ZPWKVGW45TDPV74I",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "3.4200802",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "ETH",
+   "issuer": "GBFXOHVAS43OIWNIO7XLRJAHT3BICFEIKOJLZVXNT572MISM4CMGSOCC",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "39.46081814697957895801013657571381703597641194352",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "SPREAD_EXTREME",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "EURC",
+   "issuer": "GAQRF3UGHBT6JYQZ7YSUYCIYWAF4T2SAA5237Q5LIQYJOHHFAWDXZ7NM",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "4.88503484369333283466582017348071988077525434764",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "EURC",
+   "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+   "band": "LOW",
+   "confidence": "full",
+   "maxSafeCollateral": "21728.5706408621506801781374825",
+   "flags": []
+  },
+  {
+   "code": "EURMTL",
+   "issuer": "GACKTN5DAZGWXRWB2WLM6OPBDHAMT6SJNGLJZPQMEZBUR4JUGBX2UK7V",
+   "band": "MEDIUM",
+   "confidence": "full",
+   "maxSafeCollateral": "1658.72474827658918122923593158183907894302548687158",
+   "flags": [
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "FRED",
+   "issuer": "GCA73U2PZFWAXJSNVMEVPNPPJCZGETWPWZC6E4DJAIWP3ZW3BAGYZLV6",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0.00000672500114089236384",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "Fucupcakes",
+   "issuer": "GAYLMXU2ACEUZCHCFZM4OAIUJCJTU6QZBWUTVRGOB5JHLWKNVGNP2P6B",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "3.233420681451167051402394480456845865900693212982",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "FUNT",
+   "issuer": "GBUYUAI75XXWDZEKLY66CFYKQPET5JR4EENXZBUZ3YXZ7DS56Z4OKOFU",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "18.775153684091151711276610950005419786485413804976",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "GOLD",
+   "issuer": "GBC5ZGK6MQU3XG5Y72SXPA7P5R5NHYT2475SNEJB2U3EQ6J56QLVGOLD",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "1.464572461447073893417079459679477267558012490725",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "SPREAD_EXTREME",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "GOLD",
+   "issuer": "GBCB4WO6J4ET55RWK2SVX76LUQ4PQ7TCDHG2YFILQML7D6XR3HACLXAU",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "GQX",
+   "issuer": "GD7TC72O5HML5UMZXQCIXGBR4KJ3MYM2ICPOR4BBN56K6JUSRVWTDAQF",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "GROG",
+   "issuer": "GBE2P44LQXAXCRGGQARWIIM6C6Y6MS3S5FE2RENGO3S5JZFA6H5YTECL",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "34.949077459837448973561549275515461304838864519526",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "GYEN",
+   "issuer": "GDF6VOEGRWLOZ64PQQGKD2IYWA22RLT37GJKS2EJXZHT2VLAGWLC5TOB",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0.668298397743536486482227478661980819457347314244",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "SPREAD_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "GZC",
+   "issuer": "GCGZCF3IK52DJ6JAFAMDQUGSSTFXNCCLZI5YL2WQZ4SJ4B66T4FRIGZC",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "71.473785426699227308883128484936727786322572510654",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "HU",
+   "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "0.022662525580313784638602510514731764999745493892",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH",
+    "WASH_TRADE_SUSPECTED"
+   ]
+  },
+  {
+   "code": "IDRT",
+   "issuer": "GDPKQ2TSNJOFSEE7XSUXPWRP27H6GFGLWD7JCHNEYYWQVGFA543EVBVT",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0.63934137500025",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "Indocoin",
+   "issuer": "GDJZKTSK7S5C5ATFX5JCPXW4IBF55XHWMWLDHA5XK6WJEW6NL2RPFTSS",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "0.697055035060801912640500835501518428073859832426",
+   "flags": [
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "JDMC",
+   "issuer": "GDZ7MGCU3TH4EVXU6S7EZSCRH6VCL36L4Q436MNVLEEFFVXRLRMHGZX2",
+   "band": "MEDIUM",
+   "confidence": "partial",
+   "maxSafeCollateral": "4.007128088998269196815449165819286487966935695784",
+   "flags": [
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "LFI",
+   "issuer": "GDX4QYQYGNMZXFTYLFZWUJSP32ASCBVQVOIRV55IVMDZKTRSYGZ3TWNJ",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "LGSb",
+   "issuer": "GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "2.329523773237741838004918395930587955502048924816",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "LGSr",
+   "issuer": "GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "2.048426832522442124142113186018793973891802999022",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "LGSu",
+   "issuer": "GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "1.979409848423718817951871690161756765251500434056",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "LGSw",
+   "issuer": "GANE2MZDRECTZL3KXPO2SEQNOMPV3TXD6U6T2KQDOJKAWPWCKTF2LGST",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "2.03228757059288011249233532024646959447197504522",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "LIBRE",
+   "issuer": "GAYCCWKECNGDRHYU3UTREBD2XLC3CUQN6FV22TKM4WCQER3IWR7TF5CY",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "LSP",
+   "issuer": "GAB7STHVD5BDH3EEYXPI3OM7PCS4V443PYB5FNT6CFGJVPDLMKDM24WK",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "LTC",
+   "issuer": "GBVOL67TMUQBGL4TZYNMY3ZQ5WGQYFPFD5VJRWXR72VA33VFNL225PL5",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "neco",
+   "issuer": "GB5NWTBDWP4S5YEPLXOPAUFAENOK7KM3Q6ZFZ55TGGQYIZEPFT22OL4S",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "PAYBO",
+   "issuer": "GDNUDY5LNUVCO55LLK6H2RCOILB6EO7UOVAOGDTV3FB7Y2U45TMAXD3D",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "18.4658303836487342565394667878049670651032279961",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "PYBC",
+   "issuer": "GBVB43NLVIP2USHXSKI7QQCZKZU2Z6U6A5PAHMIW7LLNVMQJTOX2BZI5",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "Ral",
+   "issuer": "GDIPUPLA4BOINFWB4TQURSOUCGSUYTCB7BC6XBXH7ZRY454R2GN2UTHV",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "RBT",
+   "issuer": "GCMSCRWZ3QBOI6AF75B5ZWDBXOSMIRW4FSBZH5OI65Y4H4GVH7LPSOYS",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "RCW",
+   "issuer": "GCEDS7HGAF5OEPC6BRY42OOZF5IKLFNDGVQJ5AG767K6TNBWY26CFYXG",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "6.580570637231679282130029826260792425854012515102",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "REAL8",
+   "issuer": "GBVYYQ7XXRZW6ZCNNCL2X2THNPQ6IM4O47HAA25JTAG7Z3CXJCQ3W4CD",
+   "band": "MEDIUM",
+   "confidence": "partial",
+   "maxSafeCollateral": "41.245852929849206954502370509238999082133705416106",
+   "flags": [
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "RUV",
+   "issuer": "GBJGR7HDC4QPCZ6SA5VBH73V7L5SSZ5GAS6US23PFSGV4SQXJLYGERYX",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "1.662374725000607634028054362288321001739407689948",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "SBB",
+   "issuer": "GCJJT5KK5AHQOZ2P33AO2G36KJVTHSACOR3I7U4UISKDC6TMZ2BIRFSD",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "4.089096826516980894430431241006289081659608930066",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "SCROOGE",
+   "issuer": "GD2TQV2VEAVBXMPR6YKFJLPXTA6AUBIWZ753NVLAKKAG6KVLJ5SPE6YA",
+   "band": "MEDIUM",
+   "confidence": "full",
+   "maxSafeCollateral": "53.601351615927541400452899860458917948427248447216",
+   "flags": [
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "SHX",
+   "issuer": "GDSTRSHXHGJ7ZIVRBXEYE5Q74XUVCUSEKEBR7UCHEUUEK72N7I7KJ6JH",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "295.38910485074568256453645",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "SLVR",
+   "issuer": "GBZVELEQD3WBN3R3VAG64HVBDOZ76ZL6QPLSFGKWPFED33Q3234NSLVR",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "1.003849596237325388790759741105510208168336442616",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "SOLS",
+   "issuer": "GAWTJMZIR4KPCZ7BQZK6QRAJYT6FOIM3YP2MKGWOYHPJYQQOIEJWFRED",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "SSLX",
+   "issuer": "GBHFGY3ZNEJWLNO4LBUKLYOCEK4V7ENEBJGPRHHX7JU47GWHBREH37UR",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "28.597552441861854708707433705237378605969289021881",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "sUSD",
+   "issuer": "GCHW7CWI7GMIYQYFXMFJNJX5645XGWIINIAEQK3SABQO6CAYL5T7JYIH",
+   "band": "MEDIUM",
+   "confidence": "full",
+   "maxSafeCollateral": "6008.059737168141951585969032786528239832628678172928",
+   "flags": [
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "SWTHRT",
+   "issuer": "GAFLLIM32XXHOVKRDTMI7SKLR6XHRDOSJXMA3ZBBF3X7L4JTCEXQUDDZ",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "4.34392201392777165061526895735476414860790099811",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "TFT",
+   "issuer": "GBOVQKJYHXRR3DX6NOX2RRYFRCUMSADGDESTDNBDS6CDVLGVESRTAC47",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0.0000035000358703762035",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "TGM",
+   "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "0.001481425154045307359455106262247463911438207854",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH",
+    "WASH_TRADE_SUSPECTED"
+   ]
+  },
+  {
+   "code": "THE1",
+   "issuer": "GBGRBCUB6L7LH4JQ6EPDP7REH2DDACMCUQI76M3P6DM52QWU2Z5LIEVW",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "0.000124218045201168073314110011314416179179898044",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH",
+    "WASH_TRADE_SUSPECTED"
+   ]
+  },
+  {
+   "code": "TREAD",
+   "issuer": "GANMKTF7SVYEHZ4CTLRKT2MG2OUJNDEA3JGZGTUTHQZOZSWJHHUF6VLM",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "2.321262426488321148924903304561108043708763130932",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "TRNPC",
+   "issuer": "GBOCPMDDPVEROZINIDLCQYW3JVVKY7FWZTM2TSLLGAJ5OF4JB4WDHH7K",
+   "band": "HIGH",
+   "confidence": "partial",
+   "maxSafeCollateral": "5.525647412315368730561099650245469208152101110046",
+   "flags": [
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "UAF",
+   "issuer": "GDT5EUZMXIABSKZAQA4HNTWYOJI2D64DATP6KNVTV4WDZJ3K7FZDRC5E",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "USDGLO",
+   "issuer": "GBBS25EGYQPGEZCGCFBKG4OAGFXU6DSOQBGTHELLJT3HZXZJ34HWS6XV",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "26.555213722491075",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "USDM",
+   "issuer": "GDHDC4GBNPMENZAOBB4NCQ25TGZPDRK6ZGWUGSI22TVFATOLRPSUUSDM",
+   "band": "MEDIUM",
+   "confidence": "full",
+   "maxSafeCollateral": "7.5438825256742521316275353197983345434708481915485",
+   "flags": [
+    "THIN_DEPTH_5PCT",
+    "WASH_TRADE_SUSPECTED"
+   ]
+  },
+  {
+   "code": "USDT",
+   "issuer": "GCQTGZQQ5G4PTM2GL7CDIFKUBIPEC52BROAQIAPW53XBRJVN6ZJVTG6V",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "USDx",
+   "issuer": "GAVH5ZWACAY2PHPUG4FL3LHHJIYIHOFPSIUGM2KHK25CJWXHAV6QKDMN",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0.000003978",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "USDZ",
+   "issuer": "GAKTLPC4ZV37SSCITQ5IS5AQ4WPF4CF4VZJQPPAROSGXMYOATF5U6XPR",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "1051.126632769999767242929295",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "USTRY",
+   "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+   "band": "HIGH",
+   "confidence": "full",
+   "maxSafeCollateral": "66196.300183155574851070528515",
+   "flags": [
+    "HOLDER_CONCENTRATION_EXTREME",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "VAQM",
+   "issuer": "GC2BHMM5X2OYOVQPYC3PZ4SJ5BFF52QFWF2NRXFDOJ4NIS47PU5QBVCD",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "5.046526189193048026732061524223994509513735084334",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "VELO",
+   "issuer": "GDM4RQUQQUVSKQA7S6EM7XBZP3FCGH4Q7CL6TABQ7B2BEJ5ERARM2M5M",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "56.7393619143216745584711269532091687492118142594495",
+   "flags": [
+    "ZERO_DEPTH_2PCT",
+    "MANIPULATION_CHEAP",
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "X",
+   "issuer": "GB3JS5OPYP46NLVXWQ5V77B3NVDCEUKZ7JS77HJ76KHU5GIMCFJP4LEA",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "XAG",
+   "issuer": "GB4I3O6EGAQU2HV62DKBPQXBCQVSCUHB3TLOGEPTVKFCZMPNGKYCLXAG",
+   "band": "CRITICAL",
+   "confidence": "partial",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "NO_GENUINE_TRADE_30D",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "XAU",
+   "issuer": "GBCB4WO6J4ET55RWK2SVX76LUQ4PQ7TCDHG2YFILQML7D6XR3HACLXAU",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "THIN_DEPTH_5PCT"
+   ]
+  },
+  {
+   "code": "XH5",
+   "issuer": "GA6N7EVPWJL4266JTJN52TRIRPDAKMUJWFZ5Q2RN4Z23KXCKPUTURFBF",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D"
+   ]
+  },
+  {
+   "code": "XLM",
+   "issuer": null,
+   "band": "LOW",
+   "confidence": "partial",
+   "maxSafeCollateral": "72599.8627243998202636060705927337301356643910035445155",
+   "flags": []
+  },
+  {
+   "code": "XLMFISHz",
+   "issuer": "GBLLGU7TWV4QKUKNQ7IAXC7VA55PLBY7LZSAKUQW2WBLUVHI3475SLGZ",
+   "band": "HIGH",
+   "confidence": "full",
+   "maxSafeCollateral": "88.447294348743782040248658025867964214949470907211",
+   "flags": [
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "XRF",
+   "issuer": "GCHI6I3X62ND5XUMWINNNKXS2HPYZWKFQBZZYBSMHJ4MIP2XJXSZTXRF",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0.247134577253109919354995",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "XRP",
+   "issuer": "GBXRPL45NPHCVMFFAYZVUVFFVKSIZ362ZXFP7I2ETNQ3QKZMFLPRDTD5",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "387.853325019311228958680975",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "HOLDER_CONCENTRATION_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "xRUNES",
+   "issuer": "GCLQS7XDYZN4KPW5STJVVLHSSYH5DYBQXDCMZG5PCWBGTX2EAUI54ZCS",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "NO_GENUINE_TRADE_30D",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "XTAR",
+   "issuer": "GAORYJ3KBDGIM7FFSKVUJHJ5NEFWIRDIAGGBJBJS7TY6ECZS53257IG4",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "0",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "PRICE_SOURCE_CONFLICT",
+    "SPREAD_EXTREME",
+    "THIN_DEPTH_5PCT",
+    "NO_GENUINE_TRADE_7D",
+    "HOLDER_CONCENTRATION_HIGH"
+   ]
+  },
+  {
+   "code": "yUSDC",
+   "issuer": "GDGTVWSM4MGS4T7Z6W4RPWOCHE2I6RDFCIFZGS3DOA63LWQTRNZNTTFF",
+   "band": "LOW",
+   "confidence": "full",
+   "maxSafeCollateral": "194604.0102503213053979732261975",
+   "flags": []
+  },
+  {
+   "code": "yXLM",
+   "issuer": "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
+   "band": "CRITICAL",
+   "confidence": "full",
+   "maxSafeCollateral": "12.59409773590065367780832",
+   "flags": [
+    "MANIPULATION_CHEAP",
+    "MANIPULATION_RATIO_LOW",
+    "THIN_DEPTH_5PCT"
+   ]
+  }
+ ]
+}

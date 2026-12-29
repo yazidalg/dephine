@@ -1,0 +1,51 @@
+name: Web
+
+# Tests for the landing page in web/. It has no build and no packages, so Node is all they need.
+# They also compare the page with the deployment of record, the contracts' own names and the Keel
+# snapshot, so a change to any of those runs them too.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "docs/DEPLOYMENTS.md"
+      - "contracts/types/src/lib.rs"
+      - "contracts/demo-vault/src/lib.rs"
+      - "fixtures/bands.json"
+      - ".github/workflows/publisher.yml"
+      - ".github/workflows/web.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "docs/DEPLOYMENTS.md"
+      - "contracts/types/src/lib.rs"
+      - "contracts/demo-vault/src/lib.rs"
+      - "fixtures/bands.json"
+      - ".github/workflows/publisher.yml"
+      - ".github/workflows/web.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Web (test, Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test "test/*.test.js"

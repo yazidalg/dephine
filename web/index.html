@@ -2,146 +2,491 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keel Guard status</title>
-<style>
-  :root {
-    --bg: #f7f7f5; --card: #ffffff; --ink: #1b1d1f; --muted: #5f6368; --line: #e2e2de;
-    --ok: #1e7f4f; --reduce: #a66300; --reject: #b3261e; --unknown: #5f6368;
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dephine: collateral limits for lending pools on Stellar</title>
+<meta name="description" content="Dephine is a Soroban contract that lending pools on Stellar can ask before they take collateral. It compares three price oracles, reads how much the market could absorb, and answers with a limit. Live on testnet.">
+<meta name="theme-color" content="#0b0a0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dephine">
+<meta property="og:title" content="Dephine: how much collateral is too much?">
+<meta property="og:description" content="Lending pools on Stellar can ask this contract before they take collateral. Try it live on testnet, no wallet needed.">
+<meta property="og:url" content="https://dephine.vercel.app/">
+<meta property="og:image" content="https://dephine.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Dephine logo over a night sea with a loaded container ship, and the question: How much collateral is too much?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://dephine.vercel.app/">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="site.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Dephine",
+      "url": "https://dephine.vercel.app/",
+      "inLanguage": "en",
+      "publisher": { "@id": "https://dephine.vercel.app/#team" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://dephine.vercel.app/#team",
+      "name": "Dephine",
+      "url": "https://dephine.vercel.app/",
+      "logo": "https://dephine.vercel.app/icon-512.png",
+      "sameAs": ["https://github.com/yazidalg/dephine"]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Dephine",
+      "description": "A Soroban contract that lending pools on Stellar can ask before they take collateral. It compares three price oracles, reads how much the market could absorb, and answers with a limit.",
+      "codeRepository": "https://github.com/yazidalg/dephine",
+      "programmingLanguage": ["Rust", "JavaScript", "TypeScript"],
+      "runtimePlatform": "Soroban",
+      "image": "https://dephine.vercel.app/og.png"
+    }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://soroban-testnet.stellar.org" crossorigin>
+<script type="importmap">
+{
+  "imports": {
+    "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.mjs",
+    "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.module.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.min.js"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.mjs": "sha384-k4Gj4BWWhyF2UilR+69MoBF/Dx0iVY/zFveqJYV3u29eWPyzGl1i5GpGZHCNz0qZ",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.module.min.js": "sha384-2q6V8BW5r9AnUVi4cXF8nyYbLd2CecIjXxJHim9wfpP6QeY+X5j6zDKliTjoQA+E",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.min.js": "sha384-tmo7ZLNag6yZ6UENSaIPsno7ZvfCIi6CGXNjWp+vzdktIVr9a8xra9D5itgyWT0s"
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #121314; --card: #1c1e20; --ink: #ececea; --muted: #a0a4a8; --line: #2e3134;
-      --ok: #5cc68f; --reduce: #f0a640; --reject: #f2786f; --unknown: #a0a4a8;
+}
+</script>
+<!-- Everything the first screen needs is asked for at once, not one file after the other. -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.mjs" integrity="sha384-k4Gj4BWWhyF2UilR+69MoBF/Dx0iVY/zFveqJYV3u29eWPyzGl1i5GpGZHCNz0qZ" crossorigin>
+<link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.module.min.js" integrity="sha384-2q6V8BW5r9AnUVi4cXF8nyYbLd2CecIjXxJHim9wfpP6QeY+X5j6zDKliTjoQA+E" crossorigin>
+<link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.188.0/three.core.min.js" integrity="sha384-tmo7ZLNag6yZ6UENSaIPsno7ZvfCIi6CGXNjWp+vzdktIVr9a8xra9D5itgyWT0s" crossorigin>
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/harbour.js">
+<link rel="modulepreload" href="src/reef.js">
+<link rel="modulepreload" href="src/ship.js">
+<link rel="modulepreload" href="src/wash.js">
+<link rel="modulepreload" href="src/lights.js">
+<link rel="modulepreload" href="src/glsl.js">
+<link rel="modulepreload" href="src/creatures.js">
+<link rel="modulepreload" href="src/deep.js">
+<link rel="modulepreload" href="src/abyss.js">
+<link rel="modulepreload" href="src/chest.js">
+<link rel="modulepreload" href="src/spill.js">
+<link rel="modulepreload" href="src/flight.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/demo.js">
+<link rel="modulepreload" href="src/dive.js">
+<link rel="modulepreload" href="src/explain.js">
+<link rel="modulepreload" href="src/film.js">
+<link rel="modulepreload" href="src/format.js">
+<link rel="modulepreload" href="src/guard.js">
+<link rel="modulepreload" href="src/info.js">
+<link rel="modulepreload" href="src/loading.js">
+<link rel="modulepreload" href="src/mark.js">
+<link rel="modulepreload" href="src/market.js">
+<link rel="modulepreload" href="src/menu.js">
+<link rel="modulepreload" href="src/net.js">
+<link rel="modulepreload" href="src/scroll.js">
+<link rel="modulepreload" href="src/shore.js">
+<link rel="modulepreload" href="src/sky.js">
+<link rel="modulepreload" href="src/tide.js">
+<link rel="modulepreload" href="src/voyage.js">
+<style>
+  .loading { display: none; }
+  html { scrollbar-gutter: stable; }
+  .is-loading, .is-opening { overflow: hidden; background: #0c0e29; } /* the strip beside the page as well, where the scrollbar will be */
+  .is-loading .loading, .loading.leaving { display: grid; place-content: center; position: fixed; z-index: 10; inset: 0; background: linear-gradient(#08070f, #0c0e29 45%, #17255c); }
+  .loading.leaving { opacity: 0; pointer-events: none; transition: opacity .7s; }
+  .leaving .loading-round { opacity: 0; transition: opacity .34s; }
+  .is-opening .loading.leaving { transition: opacity .8s .3s; }
+  .loading p { position: absolute; opacity: 0; }
+  .loading-round { position: relative; width: 132px; height: 132px; border-radius: 50%; overflow: hidden; }
+  .loading-ship { position: absolute; inset: 0; animation: approach 2.8s linear both; }
+  .loading-wave { position: absolute; left: 0; bottom: 0; width: 200%; height: 57%; animation: roll 3.4s linear infinite; }
+  .wave-back { height: 61%; fill: #3a3fae; animation: roll 5.2s linear infinite reverse; }
+  .wave-front { fill: #5b7cf0; }
+  @keyframes roll { to { transform: translateX(-25%); } }
+  /* Every step makes the ship half as large again, the way something looks that comes at a steady pace. */
+  @keyframes approach {
+    0% { transform: scale(.05); } 14% { transform: scale(.075); } 28% { transform: scale(.115); } 42% { transform: scale(.18); }
+    56% { transform: scale(.3); } 70% { transform: scale(.5); } 82% { transform: scale(.74); } 92% { transform: scale(.93); } 100% { transform: scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) { .loading-ship, .loading-wave { animation: none; } }
+</style>
+<script>
+  {
+    const page = document.documentElement;
+    page.classList.add("is-loading");
+    // Without the script below the page must not stay covered.
+    setTimeout(() => {
+      if (!page.classList.contains("is-loading")) return;
+      page.classList.remove("is-loading");
+      delete page.dataset.net;
+    }, 15000);
+    // The mouse is a lifebuoy meanwhile. It starts to turn when all of its pictures are there.
+    if (matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) {
+      const turns = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => Object.assign(new Image(), { src: `net/buoy-${n}${devicePixelRatio > 1 ? "@2x" : ""}.png` }).decode());
+      Promise.all(turns).then(() => page.classList.contains("is-loading") && (page.dataset.net = "buoy"), () => {});
     }
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 16px; margin: 32px 0 12px; }
-  p.sub { color: var(--muted); margin: 0 0 24px; }
-  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
-  .card h3 { margin: 0 0 8px; font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; }
-  .pill { font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; }
-  .Ok { color: var(--ok); } .Reduce { color: var(--reduce); }
-  .Reject { color: var(--reject); } .Unevaluated { color: var(--unknown); }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
-  dt { color: var(--muted); } dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .stale { color: var(--reject); font-weight: 600; }
-  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
-  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  th { color: var(--muted); font-weight: 500; font-size: 13px; }
-  tr:last-child td { border-bottom: 0; }
-  a { color: inherit; }
-  code { font-size: 13px; }
-  footer { color: var(--muted); font-size: 13px; margin-top: 32px; }
-  #error { color: var(--reject); }
-</style>
+</script>
+<script type="module" src="src/app.js"></script>
 </head>
 <body>
-<main>
-  <h1>Keel Guard status</h1>
-  <p class="sub">Live from Stellar testnet. Guard <code id="guard"></code>.
-    <span id="read">Reading…</span></p>
-  <p id="error" hidden></p>
+<div class="loading" id="loading">
+  <div class="loading-round" aria-hidden="true">
+    <svg class="loading-wave wave-back" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 14Q25 0 50 14T100 14T150 14T200 14T250 14T300 14T350 14T400 14V100H0Z"/></svg>
+    <svg class="loading-ship" viewBox="-100 -100 200 200">
+      <path fill="#faf8f0" d="M-2-95h4v15h-4zM-40-82h80v30h-80z"/><path fill="#ffd08a" d="M-32-75h64v8h-64z"/>
+      <path fill="#0f4670" d="M-58-62h116v22h-116z"/>
+      <path fill="#e2b252" d="M-58-62h27.5v22h-27.5z"/><path fill="#d64a2e" d="M-28.5-62h27v22h-27z"/><path fill="#9ccbe0" d="M1.5-62h27v22h-27z"/><path fill="#3f97c4" d="M30.5-62h27.5v22h-27.5z"/>
+      <path fill="#14619a" d="M-72-44Q-30-38 0-50Q30-38 72-44Q60 14 0 60Q-60 14-72-44Z"/>
+      <path fill="#d0452b" d="M-61-7Q-26-2 0-13Q26-2 61-7Q44 30 0 60Q-44 30-61-7Z"/>
+      <path fill="none" stroke="#faf8f0" stroke-width="5" d="M-62-9Q-26-4 0-15Q26-4 62-9"/>
+    </svg>
+    <svg class="loading-wave wave-front" viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 14Q25 0 50 14T100 14T150 14T200 14T250 14T300 14T350 14T400 14V100H0Z"/></svg>
+  </div>
+  <p role="status">Loading</p>
+  <!-- The browser needs a third of a second to learn each of these. It does so here, unseen. -->
+  <p class="learn under" aria-hidden="true"><u>Dephine</u> <b><i>Dephine</i></b> <span class="glass"></span></p>
+</div>
 
-  <div class="grid" id="assets"></div>
+<!-- The styles come after the loading screen, so that it does not have to wait for them. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Murecho:wght@400..900&display=swap">
+<link rel="stylesheet" href="styles.css">
 
-  <h2>Bands published in the last day</h2>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Closed (UTC)</th><th>Asset</th><th>Keel band</th><th>Max safe (USD)</th><th>Mainnet ledger</th><th>Tx</th></tr></thead>
-      <tbody id="events"><tr><td colspan="6">Reading…</td></tr></tbody>
-    </table>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <a class="brand" href="#main" aria-label="Dephine, back to the top">
+    <svg class="lockup" viewBox="0 0 270 60" width="135" height="30" aria-hidden="true">
+      <defs><linearGradient id="water-a" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="60" y2="24"><stop stop-color="#5e5ce6"/><stop offset="1" stop-color="#64d2ff"/></linearGradient></defs>
+      <path class="mark-hull" d="M0 8A8 8 0 0 1 8 0H30A30 30 0 0 1 58.87 21.84C47.3 27.77 41.26 37.62 30 37.62C18.38 37.62 12.32 27.13 0 21.28Z"/><path class="mark-water" fill="url(#water-a)" d="M0 28.05C9.81 33.67 16.86 43.62 30 43.62C43.12 43.62 50.16 33.71 59.94 28.08A30 30 0 0 1 30 60H8A8 8 0 0 1 0 52Z"/>
+      <path class="mark-word" d="M79.71 48.19V11.81H91.81Q100.52 11.81 105.21 16.55Q109.9 21.29 109.9 30.05Q109.9 38.76 105.29 43.48Q100.67 48.19 92.12 48.19ZM86.38 42.4H91.81Q97.5 42.4 100.26 39.33Q103.03 36.25 103.03 30.05Q103.03 23.75 100.26 20.67Q97.5 17.6 91.81 17.6H86.38ZM126.04 48.81Q121.94 48.81 118.92 47.04Q115.89 45.27 114.26 42.04Q112.62 38.81 112.62 34.51Q112.62 30.2 114.26 27Q115.89 23.8 118.89 22.01Q121.89 20.21 125.89 20.21Q129.78 20.21 132.73 21.95Q135.68 23.7 137.27 26.98Q138.85 30.26 138.85 34.87V36.35H119.43Q119.64 39.94 121.4 41.76Q123.17 43.58 126.09 43.58Q128.3 43.58 129.76 42.58Q131.22 41.58 131.78 39.79L138.5 40.2Q137.37 44.2 134.06 46.5Q130.76 48.81 126.04 48.81ZM119.43 31.95H132.09Q131.88 28.62 130.19 27Q128.5 25.39 125.89 25.39Q123.27 25.39 121.56 27.08Q119.84 28.77 119.43 31.95ZM143.21 55.88V20.83H149.51L149.67 26.67L149 26.36Q150.03 23.34 152.36 21.77Q154.69 20.21 157.82 20.21Q161.71 20.21 164.3 22.16Q166.89 24.11 168.17 27.34Q169.45 30.56 169.45 34.51Q169.45 38.46 168.14 41.68Q166.83 44.91 164.25 46.86Q161.66 48.81 157.76 48.81Q155.71 48.81 153.95 48.09Q152.18 47.37 150.92 46.04Q149.67 44.71 149.15 42.91L149.77 42.4V55.88ZM156.23 43.48Q159.2 43.48 160.92 41.1Q162.63 38.71 162.63 34.51Q162.63 30.31 160.92 27.92Q159.2 25.54 156.23 25.54Q154.23 25.54 152.79 26.54Q151.36 27.54 150.56 29.54Q149.77 31.54 149.77 34.51Q149.77 37.48 150.54 39.48Q151.31 41.48 152.77 42.48Q154.23 43.48 156.23 43.48ZM173.75 48.19V11.81H180.31V27.08H179.49Q179.9 24.72 181.13 23.21Q182.36 21.7 184.16 20.95Q185.95 20.21 188.1 20.21Q191.13 20.21 193.2 21.52Q195.28 22.83 196.33 25.18Q197.38 27.54 197.38 30.61V48.19H190.82V32.2Q190.82 28.87 189.69 27.21Q188.56 25.54 186.16 25.54Q183.49 25.54 181.9 27.28Q180.31 29.03 180.31 32.36V48.19ZM203.27 48.19V20.83H209.83V48.19ZM203.17 17.19V11.35H209.99V17.19ZM215.78 48.19V20.83H221.72L221.98 28.51L221.21 28.21Q221.62 25.34 222.9 23.59Q224.18 21.85 226.03 21.03Q227.87 20.21 230.07 20.21Q233.1 20.21 235.17 21.54Q237.25 22.88 238.33 25.21Q239.4 27.54 239.4 30.61V48.19H232.84V32.72Q232.84 30.41 232.38 28.82Q231.92 27.23 230.87 26.39Q229.82 25.54 228.08 25.54Q225.46 25.54 223.9 27.39Q222.34 29.23 222.34 32.72V48.19ZM257.13 48.81Q253.03 48.81 250.01 47.04Q246.99 45.27 245.35 42.04Q243.71 38.81 243.71 34.51Q243.71 30.2 245.35 27Q246.99 23.8 249.98 22.01Q252.98 20.21 256.98 20.21Q260.87 20.21 263.82 21.95Q266.77 23.7 268.36 26.98Q269.94 30.26 269.94 34.87V36.35H250.52Q250.73 39.94 252.5 41.76Q254.26 43.58 257.18 43.58Q259.39 43.58 260.85 42.58Q262.31 41.58 262.87 39.79L269.59 40.2Q268.46 44.2 265.15 46.5Q261.85 48.81 257.13 48.81ZM250.52 31.95H263.18Q262.98 28.62 261.28 27Q259.59 25.39 256.98 25.39Q254.37 25.39 252.65 27.08Q250.93 28.77 250.52 31.95Z"/>
+    </svg>
+  </a>
+  <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6.5Q7.5 4.5 12 6.5T21 6.5"/><path d="M3 12Q7.5 10 12 12T21 12"/><path d="M3 17.5Q7.5 15.5 12 17.5T21 17.5"/></svg>
+  </button>
+  <nav class="menu" id="menu" aria-label="Page" data-lenis-prevent>
+    <i class="flood"></i>
+    <a href="#how">How it works</a>
+    <a href="#demo">Run the demo</a>
+    <a href="#checks">What it checks</a>
+    <a href="#incident">A real hack</a>
+    <a class="extra" href="#market">85 assets</a>
+    <a href="#integrate">Add it to a pool</a>
+    <a class="extra" href="#limits">What to know</a>
+    <a class="extra" href="#name">Defining Dephine</a>
+    <a class="out" href="https://github.com/yazidalg/dephine">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- One sea for the opening and the film. It stays on screen while the text moves over it. -->
+<div class="voyage" id="voyage">
+  <div class="stage" id="stage">
+    <div class="sky" aria-hidden="true">
+      <i class="day"></i><i class="night"></i><i class="dawn"></i>
+      <div class="heavens"><canvas></canvas><svg></svg><i class="meteor"></i></div>
+      <i class="sun"></i>
+    </div>
+    <canvas id="sea" aria-hidden="true"></canvas>
+    <div class="captions" aria-hidden="true">
+      <p id="cap-past"></p>
+      <p id="cap-low"></p>
+      <p id="cap-now"></p>
+    </div>
+    <div class="notes" aria-hidden="true">
+      <p class="note note-lamp"></p>
+      <p class="note note-lamp"></p>
+      <p class="note note-lamp"></p>
+      <p class="note note-tag"></p>
+      <i class="rule rule-deep"></i>
+      <p class="note note-deep">The market could absorb <b></b></p>
+      <i class="rule rule-limit"></i>
+      <p class="note note-limit">Limit <b></b></p>
+    </div>
   </div>
 
-  <footer>
-    Every value above is read on page load by simulating <code>get_band</code> and
-    <code>check</code> on the guard, and by reading its <code>band</code> events. Nothing is
-    signed or sent. A band older than its expiry means the publisher is down, and every
-    verdict for that asset becomes <code>Unevaluated</code>. Refreshes every 60 s.
-  </footer>
+<section class="harbour" id="harbour" data-ground="water" aria-labelledby="title">
+  <div class="ask">
+    <h1 id="title">How much collateral is too much?</h1>
+    <p class="lede">Lending pools on Stellar can ask Dephine before they take collateral. It answers with a <span class="keep">limit. <button class="info" type="button" popovertarget="about-dephine" aria-label="What Dephine does">i</button></span><span class="tell glass" id="about-dephine" popover>Dephine is a smart contract. It takes the middle price of three oracles, reads how much of the asset the market could absorb, and works out the most a pool or vault may hold. This page asks the one on Stellar testnet.</span></p>
+    <form id="deposit" autocomplete="off">
+      <div class="sentence">
+        <label for="amount">Deposit</label>
+        <input id="amount" type="text" inputmode="decimal" value="500,000" aria-describedby="worth" spellcheck="false">
+        <fieldset>
+          <legend class="sr">Asset</legend>
+          <label><input type="radio" name="asset" value="XLM" checked><span>XLM</span></label>
+          <label><input type="radio" name="asset" value="BTC"><span>BTC</span></label>
+        </fieldset>
+      </div>
+      <div class="slider">
+        <input id="size" type="range" min="0" max="1000" value="500" aria-label="Deposit size">
+        <span class="slider-limit" id="slider-limit" hidden><b>limit</b></span>
+      </div>
+      <p class="worth" id="worth">Reading prices from testnet</p>
+    </form>
+  </div>
+
+  <div class="berth" id="berth" aria-hidden="true"></div>
+
+  <div class="answer" id="answer">
+    <div aria-live="polite">
+      <p class="answer-title"><span class="seal" id="seal" data-is="unknown" aria-hidden="true">未</span><span id="answer-title">Asking the contract</span></p>
+      <p class="answer-detail" id="answer-detail">Reading it live from Stellar testnet.</p>
+    </div>
+    <p class="answer-source"><span id="answer-source"></span> <button type="button" class="textlink" id="raw-open" hidden>See the raw answer</button></p>
+  </div>
+</section>
+
+<section class="film" id="how" aria-labelledby="how-title">
+  <div class="wrap film-head">
+    <h2 id="how-title">How it works</h2>
+    <p>Follow one deposit. The numbers are live from testnet.</p>
+  </div>
+  <div class="frame" id="frame">
+    <p class="film-verdict" aria-hidden="true" data-is=""><span class="seal"></span><b></b></p>
+    <button type="button" class="film-button">Play</button>
+  </div>
+  <div class="film-foot">
+    <ol class="wrap chapters">
+      <li data-state="on">
+        <button type="button" aria-label="Show: A deposit arrives"></button>
+        <div><h3>A deposit arrives</h3><p>Someone offers <span id="film-amount">500,000 XLM</span>. The vault asks Dephine before taking it.</p></div>
+      </li>
+      <li data-state="next">
+        <button type="button" aria-label="Show: Three oracles price it"></button>
+        <div><h3>Three oracles price it</h3><p>Dephine takes the middle of Reflector, RedStone and <span class="keep">Chainlink. <button class="info" type="button" popovertarget="about-oracles" aria-label="When a price does not count">i</button></span><span class="tell glass" id="about-oracles" popover>Prices that are too old do not count, and at least two must be fresh. If they are too far apart, nothing gets in.</span></p></div>
+      </li>
+      <li data-state="next">
+        <button type="button" aria-label="Show: The depth is on record"></button>
+        <div><h3>The depth is on record</h3><p>Every 15 minutes the contract learns how much the market could <span class="keep">absorb. <button class="info" type="button" popovertarget="about-depth" aria-label="Where the depth comes from">i</button></span><span class="tell glass" id="about-depth" popover>Keel, a separate engine, measures it on Stellar mainnet. Each reading expires after an hour, and then nothing gets in until a new one arrives.</span></p></div>
+      </li>
+      <li data-state="next">
+        <button type="button" aria-label="Show: The limit comes back"></button>
+        <div><h3>The limit comes back</h3><p>Depth divided by price is the most the vault may hold.</p></div>
+      </li>
+      <li data-state="next">
+        <button type="button" aria-label="Show: Anything above is refused"></button>
+        <div><h3>Anything above is refused</h3><p>Past the limit the vault says no. The tokens never leave the borrower.</p></div>
+      </li>
+    </ol>
+  </div>
+</section>
+</div>
+
+<section class="demo" id="demo" aria-labelledby="demo-title">
+  <div class="wrap split">
+    <div>
+      <h2 id="demo-title">Send real deposits</h2>
+      <p>The button tries three on our demo vault, which asks Dephine about each one. You don't need a <span class="keep">wallet. <button class="info" type="button" popovertarget="about-demo" aria-label="What the button does">i</button></span><span class="tell glass" id="about-demo" popover>It makes a throwaway account in this page, funds it with free testnet XLM and deposits from there. What the vault refuses stops in the simulation, so only an accepted deposit becomes a transaction. The account is forgotten when you close the page.</span></p>
+      <button type="button" class="button" id="demo-run">Send the three deposits</button>
+      <p class="aside" id="demo-note" role="status">Takes about 20 seconds.</p>
+    </div>
+    <ol class="runs" id="runs">
+      <li>
+        <p class="run-what">100 XLM</p>
+        <p class="run-why">Far below the limit.</p>
+        <p class="run-result" data-state="idle">Should be accepted</p>
+      </li>
+      <li>
+        <p class="run-what">1 XLM more than the limit</p>
+        <p class="run-why">The oracles agree on the price, but the market can't absorb this much.</p>
+        <p class="run-result" data-state="idle">Should be refused</p>
+      </li>
+      <li>
+        <p class="run-what">1 BTC</p>
+        <p class="run-why">The oracles agree again, but this token has almost no market on Stellar.</p>
+        <p class="run-result" data-state="idle">Should be refused</p>
+      </li>
+    </ol>
+  </div>
+  <svg class="shore" id="shore" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="shallows" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="300"><stop stop-color="#d9ecd8" stop-opacity=".92"/><stop offset=".3" stop-color="#8fcfd6" stop-opacity=".62"/><stop offset="1" stop-color="#3b9ac6" stop-opacity="0"/></linearGradient></defs>
+    <path class="shore-shallow" fill="url(#shallows)"/><path class="shore-foam"/><path class="shore-wet"/><path class="shore-wash"/><path class="shore-sand"/>
+  </svg>
+</section>
+
+<!-- From the beach down to the sea floor. One canvas behind all of it sinks with the page. -->
+<canvas id="deep" aria-hidden="true"></canvas>
+<div class="dive under" id="dive">
+<section class="checks" id="checks" aria-labelledby="checks-title">
+  <div class="wrap">
+    <h2 id="checks-title">What it checks</h2>
+    <p class="intro">Three prices and one measure of depth, read live from <span class="keep">testnet. <button class="info" type="button" popovertarget="about-reading" aria-label="How the numbers get there">i</button></span><span class="tell glass" id="about-reading" popover>Dephine asks the oracles itself, in the same transaction as the deposit. Keel measures market depth on Stellar mainnet, and a new reading is written to the contract about every 15 minutes. It expires after an hour.</span></p>
+    <div class="glass pane">
+    <table class="compare" id="compare">
+      <thead>
+        <tr><th scope="col"><span class="sr">Check</span></th><th scope="col">XLM</th><th scope="col">BTC token on Stellar</th></tr>
+      </thead>
+      <tbody>
+        <tr id="row-prices"><th scope="row">Price from each <span class="keep">oracle <button class="info" type="button" popovertarget="about-prices" aria-label="Which prices count">i</button></span><span class="tell glass" id="about-prices" popover>Each oracle's own answer on testnet. One that is older than <span id="max-age">6 h</span> does not count, and at least two must be fresh. The BTC prices are for bitcoin itself, not for this token.</span></th><td>Reading</td><td>Reading</td></tr>
+        <tr id="row-spread"><th scope="row">Distance between <span class="keep">them <button class="info" type="button" popovertarget="about-distance" aria-label="How the distance is measured">i</button></span><span class="tell glass" id="about-distance" popover>From the lowest price to the highest, as a share of the middle one. The dots show where each price sits around the middle.</span></th><td>Reading</td><td>Reading</td></tr>
+        <tr id="row-depth"><th scope="row">What the market could <span class="keep">absorb <button class="info" type="button" popovertarget="about-absorb" aria-label="What this number means">i</button></span><span class="tell glass" id="about-absorb" popover>Keel's safe collateral for the whole market, less 1%, in US dollars. It is at most half of what could be sold before the price falls 10%. Every reading names its mainnet ledger, so anyone can check it.</span></th><td>Reading</td><td>Reading</td></tr>
+        <tr id="row-answer"><th scope="row">What the vault may <span class="keep">hold <button class="info" type="button" popovertarget="about-cap" aria-label="How the limit is worked out">i</button></span><span class="tell glass" id="about-cap" popover>Depth divided by the middle price. XLM gets Reduce at best, because Keel can't run two of its checks on a native asset.</span></th><td>Reading</td><td>Reading</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <button type="button" class="more" data-opens="readings">See the last day's readings <span id="log-count"></span></button>
+  </div>
+</section>
+
+<section class="incident" id="incident" aria-labelledby="incident-title">
+  <div class="wrap">
+    <h2 id="incident-title">A real hack</h2>
+    <figure class="book">
+      <div class="book-scale" role="img" aria-label="Order book for USTRY against USDC on a scale from 0 to 110 dollars. The best offer to buy is at 1.057 and the best offer to sell is at 106.74, with nothing in between.">
+        <span class="book-line"></span>
+        <span class="book-mark" style="--at:.961%"><b>1.057</b><i>best offer to buy</i></span>
+        <span class="book-gap">no offers in between</span>
+        <span class="book-mark book-mark-end" style="--at:97.03%"><b>106.74</b><i>best offer to sell</i></span>
+      </div>
+      <figcaption>USTRY in USDC on the Stellar DEX, 22 February 2026, ledger 61,340,263. <a href="https://github.com/yazidalg/dephine/blob/main/fixtures/ustry-pre-exploit.json">The recorded numbers</a></figcaption>
+    </figure>
+    <div class="columns">
+      <p>USTRY was worth about $1.06. Then someone paid about five dollars for 0.05 of it. The oracle took that price, about 106.7 USDC, and a YieldBlox pool on Blend lent 61.2 million XLM and 1 million USDC against <span class="keep">it. <button class="info" type="button" popovertarget="about-hack" aria-label="What went wrong">i</button></span><span class="tell glass" id="about-hack" popover>USTRY's only market maker had left, so one small trade set the price. Blend's contracts did what they were written to do. <a href="https://www.halborn.com/blog/post/explained-the-yieldblox-hack-february-2026">Halborn</a> and <a href="https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain">BlockSec</a> have the details.</span></p>
+      <p>Our <a href="https://github.com/yazidalg/dephine/blob/main/contracts/guard/src/test.rs">unit test</a> replays that ledger with the recorded numbers. Even with all three oracles at 106.74, Dephine answers <span class="keep"><code>Reject</code>. <button class="info" type="button" popovertarget="about-replay" aria-label="Why it says no">i</button></span><span class="tell glass" id="about-replay" popover>Keel rates that order book CRITICAL, and Dephine refuses that at any size. The replay never ran on chain, because the testnet oracles have no price for USTRY.</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="market" id="market" aria-labelledby="market-title">
+  <div class="wrap">
+    <h2 id="market-title">Most markets are thin</h2>
+    <p class="intro">Going by Keel's risk band on 23 December, Dephine would give <span id="market-allowed">9</span> of the 85 a limit and refuse the other <span class="keep"><span id="market-refused">76</span>. <button class="info" type="button" popovertarget="about-market" aria-label="Where these numbers come from">i</button></span><span class="tell glass" id="about-market" popover>Keel sorts the 85 assets it follows on Stellar mainnet into risk bands by depth, trading, holders and how cheaply the price can be moved. Anyone can open a pool on Blend and choose its collateral, the thin ones too.</span></p>
+    <div class="glass pane"><div class="plot" id="plot"></div></div>
+    <button type="button" class="more" data-opens="assets">See all 85 as a table</button>
+  </div>
+</section>
+
+<section class="integrate" id="integrate" aria-labelledby="integrate-title">
+  <div class="wrap">
+    <h2 id="integrate-title">Add it to a pool</h2>
+    <p class="intro">Call <code>check</code> with everything you would hold after the deposit. Keep it out of <span class="keep">liquidations. <button class="info" type="button" popovertarget="about-liquidations" aria-label="Why not in liquidations">i</button></span><span class="tell glass" id="about-liquidations" popover>A check that can block a liquidation would freeze the pool when it most needs to act.</span></p>
+    <div class="split split-code">
+      <figure class="code">
+        <pre class="glass" tabindex="0"><code>let after = total + amount;
+let v = guard.check(&amp;asset, &amp;after);
+
+match v.status {
+    Status::Ok =&gt; {}
+    Status::Reduce if after &lt;= v.cap_amount =&gt; {}
+    Status::Reduce =&gt; return Err(VaultError::AboveCap),
+    Status::Reject =&gt; return Err(VaultError::Rejected),
+    Status::Unevaluated =&gt; return Err(VaultError::Unevaluated),
+}
+
+token.transfer(&amp;user, &amp;vault, &amp;amount);</code></pre>
+        <figcaption>Shortened from <a href="https://github.com/yazidalg/dephine/blob/main/contracts/demo-vault/src/lib.rs">the demo vault</a>. The marked lines are the ones you add.</figcaption>
+      </figure>
+      <dl class="answers">
+        <div><dt>Ok</dt><dd>Take the deposit.</dd></div>
+        <div><dt>Reduce</dt><dd>Take it if the total stays within <code>cap_amount</code>.</dd></div>
+        <div><dt>Reject</dt><dd>Take nothing. The market is too risky or the oracles disagree.</dd></div>
+        <div><dt>Unevaluated</dt><dd>Take nothing. A fresh price or depth reading is missing.</dd></div>
+      </dl>
+    </div>
+    <dl class="ids" id="ids"></dl>
+  </div>
+</section>
+
+<section class="limits" id="limits" aria-labelledby="limits-title">
+  <div class="wrap">
+    <h2 id="limits-title">What to know</h2>
+    <ul>
+      <li>It runs on testnet, and nobody has audited it.</li>
+      <li>One key writes the depth <span class="keep">readings. <button class="info" type="button" popovertarget="about-key" aria-label="What that key could do">i</button></span><span class="tell glass" id="about-key" popover>Whoever holds it could write a false one, and the contract would believe it. Every reading names the mainnet ledger it was measured at, so anyone can work it out again with Keel. An admin key sets the oracles and how far apart they may be.</span></li>
+      <li>Depth comes from Keel, which existed before this <span class="keep">hackathon. <button class="info" type="button" popovertarget="about-keel" aria-label="What is Keel's and what is ours">i</button></span><span class="tell glass" id="about-keel" popover>Keel is a separate engine with its own <a href="https://github.com/keel-risk/keel-backend">repository</a>, and its method is still a draft. Ours calls its API and contains none of its code.</span></li>
+      <li>XLM gets a limit, never a plain <span class="keep"><code>Ok</code>. <button class="info" type="button" popovertarget="about-ok" aria-label="Why XLM never gets Ok">i</button></span><span class="tell glass" id="about-ok" popover>Keel can't run two of its checks on a native asset, so Dephine answers Reduce at best. Ok has only happened in unit tests.</span></li>
+      <li>If the readings stop, everything is refused within the <span class="keep">hour. <button class="info" type="button" popovertarget="about-expiry" aria-label="What happens then">i</button></span><span class="tell glass" id="about-expiry" popover>Answers turn into Unevaluated until the readings resume.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="name" id="name" aria-labelledby="name-title">
+  <div class="wrap name-grid">
+    <div class="name-figure" id="name-figure">
+      <svg class="mark" viewBox="-14 -14 88 88" role="img" aria-label="The Dephine logo: a letter D cut in two by a wave, a white hull above and blue water below">
+        <defs><linearGradient id="water-b" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="60" y2="24"><stop stop-color="#5e5ce6"/><stop offset="1" stop-color="#64d2ff"/></linearGradient></defs>
+        <path class="mark-hull" d="M0 8A8 8 0 0 1 8 0H30A30 30 0 0 1 58.87 21.84C47.3 27.77 41.26 37.62 30 37.62C18.38 37.62 12.32 27.13 0 21.28Z"/><path class="mark-water" fill="url(#water-b)" d="M0 28.05C9.81 33.67 16.86 43.62 30 43.62C43.12 43.62 50.16 33.71 59.94 28.08A30 30 0 0 1 30 60H8A8 8 0 0 1 0 52Z"/>
+        <g class="mark-orbit"><path d="M30 0A30 30 0 0 1 30 60" pathLength="1"/><path d="M30 60A30 30 0 0 1 30 0" pathLength="1"/></g>
+      </svg>
+    </div>
+    <div>
+      <h2 id="name-title">Defining Dephine</h2>
+      <p>DeFi joined with <span lang="ja">値</span> (ne), a Japanese word for price. Said aloud it is close to "define", from the Latin for setting a limit.</p>
+      <p>The logo is a D, a hull above and water below. The line between them is the draft: how deep a load makes a ship sit.</p>
+      <ul class="meanings">
+        <li><button type="button" data-part="security"><b>Security</b> <span lang="ja">安全</span> <span class="reading" lang="ja-Latn">anzen</span></button><p>The gap between hull and water is the margin.</p></li>
+        <li><button type="button" data-part="leverage"><b>Leverage</b> <span lang="ja">梃子</span> <span class="reading" lang="ja-Latn">teko</span></button><p>The more the hull carries, the deeper the line bends.</p></li>
+        <li><button type="button" data-part="liquidity"><b>Liquidity</b> <span lang="ja">流動性</span> <span class="reading" lang="ja-Latn">ryūdōsei</span></button><p>The water is what the market can absorb.</p></li>
+        <li><button type="button" data-part="orbit"><b>Orbit</b> <span lang="ja">軌道</span> <span class="reading" lang="ja-Latn">kidō</span></button><p>The round side of the D is half an orbit, for Stellar.</p></li>
+        <li><button type="button" data-part="meaning"><b>Meaning</b> <span lang="ja">意味</span> <span class="reading" lang="ja-Latn">imi</span></button><p>Closed up, the halves are one letter, the D in define.</p></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</div>
+
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.4.0/dist/stellar-sdk.min.js"
-  integrity="sha384-XFLlFedMV0w1RG+x1e/VrR49BGtuDQzvn5/guUY+sDYOP/+yiKIVgBn8OuTH/eye"
-  crossorigin="anonymous"></script>
-<script type="module">
-  import { CONFIG, loadStatus, fixed } from "./status.js";
+<footer class="foot under" id="foot">
+  <button class="chest" type="button" aria-label="Treasure chest" aria-expanded="false" hidden></button>
+  <div class="wrap">
+    <a class="button up" href="#main">Back to the surface</a>
+    <p>Built for Stellar Hacks: Full Orbit, December 2026. MIT license.</p>
+    <p><a href="https://github.com/yazidalg/dephine">Source code</a> <a href="https://github.com/yazidalg/dephine/blob/main/docs/DECISIONS.md">Design decisions</a> <a href="https://github.com/yazidalg/dephine/blob/main/docs/DEPLOYMENTS.md">Deployments and demo runs</a></p>
+  </div>
+</footer>
 
-  const $ = (id) => document.getElementById(id);
-  const el = (tag, attrs = {}, ...kids) => {
-    const n = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-    n.append(...kids);
-    return n;
-  };
-  const row = (dl, k, v, cls) => dl.append(el("dt", {}, k), el("dd", cls ? { class: cls } : {}, v));
-  const short = (s) => `${s.slice(0, 8)}…${s.slice(-4)}`;
-  const expert = (kind, id) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
-  const age = (secs) => {
-    const m = Math.round(Math.abs(secs) / 60);
-    return secs >= 0 ? `expires in ${m} min` : `EXPIRED ${m} min ago`;
-  };
+<dialog class="glass" id="raw" data-lenis-prevent aria-labelledby="raw-title">
+  <h2 id="raw-title">The raw answer</h2>
+  <p>A read-only call to the contract, simulated by the testnet RPC.</p>
+  <pre tabindex="0"><code id="raw-body"></code></pre>
+  <form method="dialog"><button class="button">Close</button></form>
+</dialog>
 
-  $("guard").append(el("a", { href: expert("contract", CONFIG.guard) }, short(CONFIG.guard)));
+<dialog class="glass sheet" id="readings" data-lenis-prevent aria-labelledby="readings-title">
+  <h2 id="readings-title">Depth readings</h2>
+  <p>From the last day, the newest first. Each one is a transaction on testnet.</p>
+  <div class="scroll" tabindex="0" role="region" aria-labelledby="readings-title">
+    <table>
+      <thead><tr><th scope="col">Written (UTC)</th><th scope="col">Asset</th><th scope="col">Could absorb</th><th scope="col">Risk band</th><th scope="col">Mainnet ledger</th><th scope="col">Transaction</th></tr></thead>
+      <tbody id="log"><tr><td colspan="6">Reading</td></tr></tbody>
+    </table>
+  </div>
+  <form method="dialog"><button class="button">Close</button></form>
+</dialog>
 
-  function render(s) {
-    $("read").textContent = `Read at ${s.readAt.toISOString().slice(11, 19)} UTC.`;
-    const grid = $("assets");
-    grid.replaceChildren();
-    for (const a of s.assets) {
-      const v = a.verdict;
-      const dl = el("dl");
-      row(dl, `check(${a.sampleLabel})`, `${v.status}${v.reasons.length ? ": " + v.reasons.join(", ") : ""}`, v.status);
-      row(dl, "Oracles used", `${v.oraclesUsed} of 3`);
-      row(dl, "Median price", v.price > 0n ? `$${fixed(v.price, 14, 4)}` : "none");
-      row(dl, "Cap now", `${fixed(v.cap, 7, 2)} ${a.name}`);
-      if (a.band) {
-        row(dl, "Keel band", `${a.band.band}, ${a.band.confidence} confidence`);
-        row(dl, "Max safe", `$${fixed(a.band.maxSafeUsd, 7, 0)}`);
-        row(dl, "Mainnet ledger", String(a.band.sourceLedger));
-        row(dl, "Band", age(a.band.secondsLeft), a.band.secondsLeft < 0 ? "stale" : "");
-      } else {
-        row(dl, "Keel band", "none published", "stale");
-      }
-      grid.append(el("div", { class: "card" },
-        el("h3", {}, el("a", { href: expert("contract", a.id) }, a.name), el("span", { class: `pill ${v.status}` }, v.status)),
-        dl));
-    }
-    const body = $("events");
-    body.replaceChildren();
-    if (s.eventsError) {
-      body.append(el("tr", {}, el("td", { colspan: "6" }, `Could not read events: ${s.eventsError}`)));
-    } else if (s.events.length === 0) {
-      body.append(el("tr", {}, el("td", { colspan: "6" }, "No band published in the last day.")));
-    }
-    for (const e of s.events) {
-      body.append(el("tr", {},
-        el("td", {}, e.closedAt.replace("T", " ").replace("Z", "")),
-        el("td", {}, e.asset),
-        el("td", {}, `${e.band}, ${e.confidence}`),
-        el("td", {}, `$${fixed(e.maxSafeUsd, 7, 0)}`),
-        el("td", {}, String(e.sourceLedger)),
-        el("td", {}, el("a", { href: expert("tx", e.tx) }, el("code", {}, short(e.tx))))));
-    }
-  }
+<dialog class="glass sheet" id="assets" data-lenis-prevent aria-labelledby="assets-title">
+  <h2 id="assets-title">85 assets by depth</h2>
+  <p>Measured by Keel on Stellar mainnet, 23 December 2026, the deepest first.</p>
+  <div class="scroll" tabindex="0" role="region" aria-labelledby="assets-title">
+    <table>
+      <thead><tr><th scope="col">Asset</th><th scope="col">Could absorb</th><th scope="col">By band alone</th><th scope="col">Risk band</th></tr></thead>
+      <tbody id="market-table"></tbody>
+    </table>
+  </div>
+  <form method="dialog"><button class="button">Close</button></form>
+</dialog>
 
-  async function refresh() {
-    try {
-      render(await loadStatus(window.StellarSdk));
-      $("error").hidden = true;
-    } catch (e) {
-      $("error").hidden = false;
-      $("error").textContent = `Could not read the guard: ${e instanceof Error ? e.message : e}`;
-    }
-  }
-  refresh();
-  setInterval(refresh, 60_000);
-</script>
+<noscript><p class="noscript">This page reads the contract from your browser, so it needs JavaScript. The same demo runs from a terminal with <code>./scripts/demo.sh</code>.</p></noscript>
 </body>
 </html>
