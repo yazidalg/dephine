@@ -187,16 +187,17 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 }
 
 /* The first shot: the camera looks up at the night, then tilts down. The sea, the ship and the
-   words come up from below, the bar comes down from above, and the stars were always there. */
+   words come up from below, the bar comes down from above, and the stars were always there.
+   Everything is named here: a `> *` would make the browser go through the whole page again when it ends. */
 .is-opening {
   .stage { background: #08070f; }
   .day { visibility: hidden; }
   .night, #sea, .captions { animation: tilt 2.1s .32s cubic-bezier(.62, 0, .16, 1) backwards; }
   .night { --tilt-by: translateY(100svh) scaleY(calc(var(--horizon, .56) * 1.04)); }
   .heavens { animation: come-out 1.5s .25s ease-out backwards; }
-  .ask > *, .answer-title, .answer-detail, .answer-source { animation: tilt 1.75s calc(.52s + var(--nth, 0) * .055s) cubic-bezier(.5, 0, .14, 1) backwards; }
-  .ask > :nth-child(2) { --nth: 1; }
-  .ask > :nth-child(3) { --nth: 2; }
+  .ask > h1, .lede, #deposit, .answer-title, .answer-detail, .answer-source { animation: tilt 1.75s calc(.52s + var(--nth, 0) * .055s) cubic-bezier(.5, 0, .14, 1) backwards; }
+  .lede { --nth: 1; }
+  #deposit { --nth: 2; }
   .answer-title { --nth: 4; }
   .answer-detail { --nth: 5; }
   .answer-source { --nth: 6; }

@@ -97,6 +97,15 @@ test("code from other servers is pinned to one version and checked against a has
   for (const url of all(html, /<link rel="stylesheet" href="(https?:[^"]+)"/g)) assert.equal(new URL(url).hostname, "fonts.googleapis.com");
 });
 
+test("the typeface is asked for with every character the page can show", () => {
+  const asked = new Set(new URL(all(html, /href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)"/g)[0]).searchParams.get("text"));
+  const written = Object.values(scripts).flatMap((code) => all(code, /("[^"\n]*"|`[^`]*`)/g));
+  const typed = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
+  const shown = new Set([html.slice(html.indexOf("<body")), ...written, ...typed].join("").replace(/[\n\r]/g, ""));
+  // The Greek letters only name the stars of the Milky Way in sky.js.
+  assert.deepEqual([...shown].filter((letter) => !asked.has(letter) && !/\p{Script=Greek}/u.test(letter)), []);
+});
+
 test("links into this repository lead to files it has", async () => {
   const paths = all(html, /href="https:\/\/github\.com\/yazidalg\/dephine\/blob\/main\/([^"#]+)/g);
   assert.ok(paths.length > 3);
