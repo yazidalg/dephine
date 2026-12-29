@@ -705,6 +705,8 @@ export function buildReef(uniforms, { groundAt, keelOf }) {
       rubble.setMatrixAt(i, matrix.compose(p.pos, quat.setFromAxisAngle(p.spin, p.angle), scale.setScalar(p.size)));
     });
     rubble.instanceMatrix.needsUpdate = true;
+    rubble.visible = pieces.some((p) => p.size > 1e-4);
+    bubbleMesh.visible = bubbles.some((b) => b.size > 0);
   }
 
   const middle = new THREE.Vector3();

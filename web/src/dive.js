@@ -6,13 +6,15 @@ export function createDive({ canvas, root, foot, scroll, calm = false }) {
   let deep = null;
   let top = 0; // of the dive, in pixels from the top of the page
   let near = false;
+  let view = window.innerHeight; // asked for once, because on a phone the answer takes a layout
+  window.addEventListener("resize", () => (view = window.innerHeight));
 
   // The chest on the floor is drawn, so an unseen button lies over it, for the keyboard as well.
   const lid = foot.querySelector(".chest");
   let below = Infinity; // where the foot begins on the page
   let covered = "";
   function cover() {
-    if (!deep || scroll.y + window.innerHeight < below - 400) return;
+    if (!deep || scroll.y + view < below - 400) return;
     const { x, y, w, h } = deep.chest;
     const place = `width:${w.toFixed()}px;height:${h.toFixed()}px;transform:translate(${x.toFixed(1)}px,${(y - below + scroll.y).toFixed(1)}px)`;
     if (place !== covered) lid.style.cssText = covered = place;
@@ -65,7 +67,7 @@ export function createDive({ canvas, root, foot, scroll, calm = false }) {
   }
   scroll.each(() => {
     const y = scroll.y - top;
-    const now = y > -window.innerHeight;
+    const now = y > -view;
     if (now) {
       deep?.setScroll(y);
       cover();

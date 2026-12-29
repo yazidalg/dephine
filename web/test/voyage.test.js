@@ -126,7 +126,7 @@ test("the page holds until the film has ended, and lets go then", () => {
     assert.ok(scroll.y >= last, "it only moves on");
     last = scroll.y;
   });
-  assert.ok(Math.abs(scroll.y - (start + (film.time / END) * (end - start))) < 1, "the scroll bar is where the film is");
+  assert.ok(Math.abs(scroll.y - (start + (film.time / END) * (end - start))) < 25, "the scroll bar keeps up with the film");
   run(END);
   assert.equal(film.time, END);
   assert.ok(Math.abs(scroll.y - end) < 1);

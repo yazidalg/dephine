@@ -1,5 +1,6 @@
 // Lamps: the ones on the ship, and three lighthouses, one for each oracle.
 import * as THREE from "three";
+import { join } from "./weld.js";
 
 const PLACES = [
   { x: -9.6, z: -11, size: 1.0 },
@@ -73,38 +74,45 @@ export function buildLighthouses() {
   const paint = (color, opts) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...opts });
   const [white, blue, rock] = [paint(0xfaf8f0), paint(0x0d4a78), paint(0x3c6680, { flatShading: true })];
 
-  const lights = PLACES.map(({ x, z, size }) => {
-    const tower = new THREE.Group();
-    const add = (geometry, material, y) => {
-      const m = new THREE.Mesh(geometry, material);
-      m.position.y = y;
-      tower.add(m);
-      return m;
-    };
-    add(new THREE.IcosahedronGeometry(1, 1).scale(1.6, 0.44, 1.1), rock, 0.02);
-    add(new THREE.CylinderGeometry(0.2, 0.36, 3.1, 24), white, 1.9);
-    add(new THREE.CylinderGeometry(0.262, 0.312, 0.78, 24), blue, 2.0);
-    add(new THREE.CylinderGeometry(0.34, 0.3, 0.1, 24), blue, 3.5);
-    const lamp = add(new THREE.CylinderGeometry(0.17, 0.17, 0.42, 16), new THREE.MeshBasicMaterial(), LAMP);
-    add(new THREE.ConeGeometry(0.27, 0.28, 24), blue, 4.1);
-    tower.scale.setScalar(size);
-    const [halo, beam] = [buildHalo(0xffe6b0), buildBeam()];
-    group.add(tower, halo, beam);
-    return { x, z, size, tower, lamp, halo, beam, at: new THREE.Vector3() };
-  });
+  // The three are alike, so each part of them is drawn once for all.
+  const all = (geometry, material) => {
+    const parts = new THREE.InstancedMesh(geometry, material, PLACES.length);
+    parts.frustumCulled = false;
+    group.add(parts);
+    return parts;
+  };
+  const tube = (top, foot, high, sides, y) => new THREE.CylinderGeometry(top, foot, high, sides).translate(0, y, 0);
+  const lamps = all(tube(0.17, 0.17, 0.42, 16, LAMP), new THREE.MeshBasicMaterial());
+  const towers = [
+    all(new THREE.IcosahedronGeometry(1, 1).scale(1.6, 0.44, 1.1).translate(0, 0.02, 0), rock),
+    all(tube(0.2, 0.36, 3.1, 24, 1.9), white),
+    all(join([tube(0.262, 0.312, 0.78, 24, 2.0), tube(0.34, 0.3, 0.1, 24, 3.5), new THREE.ConeGeometry(0.27, 0.28, 24).translate(0, 4.1, 0)]), blue),
+    lamps,
+  ];
 
   const off = new THREE.Color(0x35566c);
   const lit = new THREE.Color(0xfff3d2);
+  const tint = new THREE.Color();
+  const lights = PLACES.map(({ x, z, size }, i) => {
+    const [halo, beam] = [buildHalo(0xffe6b0), buildBeam()];
+    group.add(halo, beam);
+    lamps.setColorAt(i, off);
+    return { x, z, size, halo, beam, at: new THREE.Vector3() };
+  });
+
   const dir = new THREE.Vector3();
   let apart = 1;
   let ahead = 0;
+  const matrix = new THREE.Matrix4();
   function stand() {
-    for (const l of lights) {
-      l.tower.position.set(l.x * apart - ahead, 0, l.z);
+    lights.forEach((l, i) => {
       l.at.set(l.x * apart - ahead, LAMP * l.size, l.z);
       l.halo.position.copy(l.at);
       l.beam.position.copy(l.at);
-    }
+      matrix.makeScale(l.size, l.size, l.size).setPosition(l.at.x, 0, l.z);
+      for (const part of towers) part.setMatrixAt(i, matrix);
+    });
+    for (const part of towers) part.instanceMatrix.needsUpdate = true;
   }
   stand();
   return {
@@ -130,8 +138,9 @@ export function buildLighthouses() {
         pointBeam(l.beam, dir, length, 1.25, on);
         l.halo.visible = on > 0.002;
         l.halo.scale.setScalar(2.6 * l.size * on);
-        l.lamp.material.color.lerpColors(off, lit, on);
+        lamps.setColorAt(i, tint.lerpColors(off, lit, on));
       });
+      lamps.instanceColor.needsUpdate = true;
     },
   };
 }

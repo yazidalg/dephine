@@ -48,6 +48,10 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
   renderer.setClearColor(0xffffff, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // The shadow is that of a ship which hardly moves. A phone draws it anew on every third frame only.
+  renderer.shadowMap.autoUpdate = false;
+  const shadowEvery = !reducedMotion && matchMedia("(pointer: coarse)").matches ? 3 : 1;
+  let frames = 0;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 120);
@@ -218,13 +222,15 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     }
     // The slope both ways gives the normal. This runs on every frame while the bed moves.
     for (let j = 0; j < ROWS; j++) {
-      const [near, far] = [Math.max(0, j - 1), Math.min(ROWS - 1, j + 1)];
+      const near = Math.max(0, j - 1);
+      const far = Math.min(ROWS - 1, j + 1);
+      const deep = zs[far] - zs[near];
       for (let i = 0; i < SAMPLES; i++) {
-        const [left, right] = [Math.max(0, i - 1), Math.min(SAMPLES - 1, i + 1)];
-        const height = (ii, jj) => bedPos[3 * (jj * SAMPLES + ii) + 1];
-        const nx = -(height(right, j) - height(left, j)) / (xs[right] - xs[left]);
-        const nz = -(height(i, far) - height(i, near)) / (zs[far] - zs[near]);
-        const long = Math.hypot(nx, 1, nz);
+        const left = Math.max(0, i - 1);
+        const right = Math.min(SAMPLES - 1, i + 1);
+        const nx = (bedPos[3 * (j * SAMPLES + left) + 1] - bedPos[3 * (j * SAMPLES + right) + 1]) / (xs[right] - xs[left]);
+        const nz = (bedPos[3 * (near * SAMPLES + i) + 1] - bedPos[3 * (far * SAMPLES + i) + 1]) / deep;
+        const long = Math.sqrt(nx * nx + 1 + nz * nz);
         const k = 3 * (j * SAMPLES + i);
         bedNormal[k] = nx / long;
         bedNormal[k + 1] = 1 / long;
@@ -646,7 +652,8 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     ship.group.rotation.x = 0.009 * Math.sin(t * 0.8 + 1) * swell - 0.085 * now.aground;
     ship.group.rotation.z = 0.005 * Math.sin(t * 0.62) * swell + 0.022 * now.aground + 0.012 * cruise;
 
-    if (grains.life > 0) {
+    dust.visible = grains.life > 0;
+    if (dust.visible) {
       grains.life = Math.max(0, grains.life - dt / 2.4);
       for (let i = 0; i < GRAINS * 3; i++) {
         grains.vel[i] *= 1 - dt * 1.4;
@@ -695,6 +702,7 @@ export function createHarbour(canvas, { reducedMotion = false, onTick = () => {}
     const { uRise } = surface.material.uniforms;
     probe.set(2 * s.sun.x - 1, 1 - (2 * horizon) / view.h, 0.5).unproject(camera).sub(camera.position);
     uRise.value.set(probe.x, probe.z, 0).normalize().setZ(s.sun.light);
+    renderer.shadowMap.needsUpdate = frames++ % shadowEvery === 0;
     renderer.render(scene, camera);
     onFrame({ ...floats, toScreen, onHull, view, berthLeft, berthRight, horizon, dusk: s.dusk, lamps: lights.lamps });
     dirty = false;

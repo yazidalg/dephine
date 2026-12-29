@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { submerge } from "./glsl.js";
 import { buildBeam, buildHalo, pointBeam } from "./lights.js";
+import { weld } from "./weld.js";
 
 const LENGTH = 6.6;
 const BEAM = 1.9;
@@ -225,7 +226,8 @@ export function buildShip(uniforms, unitsPerUsd) {
 
   // Rudder and propeller.
   const dark = lit(COLORS.dark);
-  box(0.26, 0.78, 0.06, lit(COLORS.antifouling), -LENGTH / 2 + 0.24, 0.08);
+  const red = lit(COLORS.antifouling);
+  box(0.26, 0.78, 0.06, red, -LENGTH / 2 + 0.24, 0.08);
   const brass = lit(COLORS.brass, { roughness: 0.35, metalness: 0.4, emissive: 0x7a4f14 }); // seen through the water, too
   const screw = new THREE.Group();
   screw.position.set(-LENGTH / 2 + 0.5, 0.46, 0);
@@ -251,15 +253,15 @@ export function buildShip(uniforms, unitsPerUsd) {
   const windows = [[2, 7], [4], [0, 5], [3, 8]].map((asleep, i) => {
     const y = top + 0.16 + i * 0.25;
     const pane = glass(10, asleep);
-    box(0.752, 0.075, 1.2, pane, hx, y);
-    box(0.5, 0.075, 1.452, pane, hx, y);
+    box(0.752, 0.075, 1.2, pane, hx, y).castShadow = false; // the wall behind it does that
+    box(0.5, 0.075, 1.452, pane, hx, y).castShadow = false;
     return pane;
   });
   const bridge = glass(12, []);
   windows.push(bridge);
-  box(0.616, 0.1, 1.86, bridge, hx + 0.04, top + 1.185);
-  box(0.44, 0.1, 1.992, bridge, hx + 0.04, top + 1.185);
-  box(0.36, 1.0, 0.6, lit(COLORS.antifouling), hx - 0.62, top);
+  box(0.616, 0.1, 1.86, bridge, hx + 0.04, top + 1.185).castShadow = false;
+  box(0.44, 0.1, 1.992, bridge, hx + 0.04, top + 1.185).castShadow = false;
+  box(0.36, 1.0, 0.6, red, hx - 0.62, top);
   box(0.37, 0.2, 0.61, dark, hx - 0.62, top + 0.84);
   // Radar mast: a stepped post with the scanner on top and a satellite dome beside it.
   box(0.16, 0.16, 0.2, house, hx, top + 1.39);
@@ -360,10 +362,15 @@ export function buildShip(uniforms, unitsPerUsd) {
 
   // Lamps for the night, where a ship has to carry them: white on both masts and astern, red to
   // port and green to starboard. The last one only burns when the ship is aground.
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.026, 12, 8), new THREE.MeshBasicMaterial(), 6);
+  group.add(bulbs);
+  const unlit = new THREE.Color(0x24323c);
+  const tint = new THREE.Color();
+  let hung = 0;
   const lamp = (color, x, y, z, size) => {
-    const bulb = add(new THREE.SphereGeometry(0.026, 12, 8), new THREE.MeshBasicMaterial({ color }), x, y, z);
-    bulb.castShadow = false;
-    const halo = buildHalo(color);
+    const [bulb, halo] = [hung++, buildHalo(color)];
+    bulbs.setMatrixAt(bulb, matrix.makeTranslation(x, y, z));
+    bulbs.setColorAt(bulb, unlit);
     halo.position.set(x, y, z);
     group.add(halo);
     return { halo, bulb, size, color: new THREE.Color(color) };
@@ -377,12 +384,12 @@ export function buildShip(uniforms, unitsPerUsd) {
   ];
   const flashing = lamp(0xfff4dc, foremast.x, foremast.y, 0, 0.8);
   const alarm = lamp(0xff3a24, hx, top + 1.5, -0.3, 1.5);
-  const unlit = new THREE.Color(0x24323c);
   const shine = ({ halo, bulb, size, color }, on) => {
     halo.visible = on > 0.01;
     halo.scale.setScalar(size * (0.35 + 0.65 * on));
     halo.material.opacity = on;
-    bulb.material.color.lerpColors(unlit, color, Math.min(1, on * 1.4));
+    bulbs.setColorAt(bulb, tint.lerpColors(unlit, color, Math.min(1, on * 1.4)));
+    bulbs.instanceColor.needsUpdate = true;
   };
   // Working light from the bridge over the deck, and a searchlight that looks at the water ahead.
   const deckLight = new THREE.PointLight(0xffd59a, 0, 7, 1.5);
@@ -412,6 +419,9 @@ export function buildShip(uniforms, unitsPerUsd) {
     spot.z = Math.sin(swing) * 2.5;
     radar.rotation.y = time * 1.7;
   }
+
+  weld(screw);
+  weld(group, [screw, radar]);
 
   return {
     group,

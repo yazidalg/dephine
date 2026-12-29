@@ -79,6 +79,9 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 :is(.button, .film-button, .ids button, .more, .burger):active { transform: translateY(3px) scale(.97); transition-duration: .08s; }
 @keyframes swell { to { translate: 96px 0; } }
 @keyframes slosh { 25% { rotate: -2.6deg; } 50% { rotate: 1.8deg; } 75% { rotate: -.8deg; } }
+/* What nobody sees stands still, because every wave and every star costs a phone something on every frame. */
+.unseen, .unseen::before, .unseen *, .by-day *, .flood::before { animation-play-state: paused !important; }
+.menu-open .flood::before { animation-play-state: running !important; }
 .button[disabled] { cursor: var(--wait, progress); }
 .button[disabled]::before { --full: inherit; }
 .textlink {
@@ -204,7 +207,9 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 @keyframes come-down { from { opacity: 0; transform: translateY(-100%); } }
 
 /* The first two screens share one sea. `--rise` goes from 0, the opening, to 1, the film
-   with all its text in place. Then the text holds too, for `--hold`, while the film plays. */
+   with all its text in place. Then the text holds too, for `--hold`, while the film plays.
+   Whatever shows it gets the number itself, and nothing inside of that has to be worked out again. */
+@property --rise { syntax: "<number>"; inherits: false; initial-value: 0; }
 .voyage {
   --rise: 0;
   --film-h: max(100svh, 560px);
@@ -242,7 +247,8 @@ section[tabindex="-1"]:focus-visible, main:focus-visible { outline: 0; }
 .heavens { left: 0; top: 0; will-change: transform; }
 .heavens canvas, .heavens svg { left: 0; top: 0; width: 100%; height: 100%; }
 .heavens path { fill: none; stroke: #b4c8ff; stroke-opacity: .36; stroke-width: .0034; stroke-dasharray: 1; animation: trace 3.6s .9s cubic-bezier(.4, 0, .3, 1) backwards; }
-.heavens circle { animation: twinkle 4.6s var(--wait) ease-in-out infinite; }
+.heavens i { aspect-ratio: 1; border-radius: 50%; animation: twinkle 4.6s var(--wait) ease-in-out infinite; }
+@media (pointer: coarse) { .heavens i:nth-of-type(n + 6) { animation: none; } }
 @keyframes trace { from { stroke-dashoffset: 1; } }
 @keyframes twinkle { 50% { opacity: .25; } }
 .meteor { left: 58%; top: 28%; width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgb(180 205 255 / 0)); opacity: 0; animation: fall 13s 5s linear infinite; }
@@ -374,7 +380,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .note-lamp { text-align: center; }
 .note-lamp b { display: block; font-size: 1.125rem; }
 .note-tag { font-weight: 800; font-size: 1.0625rem; }
-.note.on, .rule.on { opacity: 1; }
+.note.on, .rule.on { opacity: 1; will-change: transform, opacity; }
 .chosen .note-lamp.on:not(.mid) { opacity: .5; }
 .rule { opacity: 0; transition: opacity .3s; }
 .rule-deep { width: 11px; border: solid #fff; border-width: 2px 0; margin-left: -5px; background: linear-gradient(#fff, #fff) 50% / 2px 100% no-repeat; }
@@ -399,7 +405,7 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
 .sunlit .chapters li[data-state="on"] { color: var(--ink); }
 .chapters li > button { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; cursor: var(--catch, pointer); }
 .chapters li > button::before, .chapters li > button::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgb(255 255 255 / .2); }
-.chapters li > button::after { background: var(--sky); transform: scaleX(0); transform-origin: left; }
+.chapters li > button::after { background: var(--sky); transform: scaleX(0); transform-origin: left; will-change: transform; }
 .sunlit .chapters li > button::before { background: rgb(29 29 31 / .18); }
 .sunlit .chapters li > button::after { background: var(--indigo); }
 .chapters [data-state="past"] button::after { transform: none; }
@@ -471,6 +477,10 @@ h1 { font-size: clamp(2.7rem, 8.6vw, 4.6rem); line-height: 0.97; letter-spacing:
   opacity: calc(var(--own) * 1.6 * (1 - var(--out))); will-change: transform, opacity;
   transform: translate3d(calc(var(--own) * var(--low) * var(--sway) * .3em), calc(var(--low) * .9em - var(--out) * (.3em + var(--n) * .45em)), 0);
 }
+/* On a touch screen both numbers are only ever 0 or 1, and the way from one to the other takes its own time. */
+.timed.drifting { will-change: auto; transition: transform .8s cubic-bezier(.2, .75, .25, 1), opacity .55s; }
+.timed.bubbles.drifting { transition: none; }
+.timed.bubbles.drifting i { will-change: auto; transition: transform .8s calc(var(--n) * .5s) cubic-bezier(.2, .8, .3, 1), opacity .35s calc(var(--n) * .5s); }
 
 /* Checks */
 .compare { width: 100%; border-collapse: collapse; table-layout: fixed; }

@@ -12,6 +12,7 @@ export function createScroll({ calm = false } = {}) {
   let going = false; // a link is taking the page somewhere
   let locked = false;
   const everyFrame = new Set();
+  const gliding = () => lenis?.isScrolling === "smooth";
 
   const hand = (way = 0) => {
     input = performance.now();
@@ -35,16 +36,22 @@ export function createScroll({ calm = false } = {}) {
     );
   }
 
+  // Where the page is, asked once when it moves. Whoever asks the browser after something has been written
+  // makes it lay the page out on the spot, and on a phone that alone used to take half the frame.
+  let place = null; // as long as a frame lasts
+  let told = window.scrollY;
+  window.addEventListener("scroll", () => (told = window.scrollY), passive);
   let last = 0;
   requestAnimationFrame(function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     lenis?.raf(now);
+    place = gliding() ? window.scrollY : told;
     for (const fn of everyFrame) fn(dt, now);
+    place = null;
   });
 
-  const gliding = () => lenis?.isScrolling === "smooth";
   /** While on, the wheel does not move the page. Turning it on ends whatever Lenis was easing towards. */
   function lock(on) {
     locked = on;
@@ -58,11 +65,11 @@ export function createScroll({ calm = false } = {}) {
 
   return {
     get y() {
-      return window.scrollY;
+      return place ?? window.scrollY;
     },
     /** Where the page is heading: past the present position while a wheel turn is easing out. */
     get goal() {
-      return gliding() ? lenis.targetScroll : window.scrollY;
+      return gliding() ? lenis.targetScroll : (place ?? window.scrollY);
     },
     get gliding() {
       return gliding();
@@ -84,6 +91,8 @@ export function createScroll({ calm = false } = {}) {
     jump(y) {
       if (gliding()) halt();
       window.scrollTo({ top: y, behavior: "instant" });
+      told = window.scrollY;
+      if (place !== null) place = told;
     },
     /** Travels there the way a click on a link does. */
     go(y, done = () => {}) {

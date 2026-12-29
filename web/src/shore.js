@@ -11,12 +11,14 @@ export function reachAt(x, t, late = 0) {
   return 118 - 52 * up + 13 * Math.sin(x / 210 + t * 0.22 + late) + 7 * Math.sin(x / 96 - t * 0.35) + 3 * Math.sin(x / 41 + t * 0.6);
 }
 
-export function createShore(svg, { calm = false } = {}) {
+/** A slow device draws it on every second frame only, which nobody can see in waves this slow. */
+export function createShore(svg, { calm = false, slow = false } = {}) {
   const [wet, shallow, wash, foam] = ["wet", "shallow", "wash", "foam"].map((name) => svg.querySelector(`.shore-${name}`));
   const sand = svg.querySelector(".shore-sand");
   let width = 0;
   let seen = false;
   let frame = 0;
+  let turn = 0;
 
   /** A smooth line through an edge, from left to right or back. */
   function line(edge, back = false) {
@@ -40,7 +42,7 @@ export function createShore(svg, { calm = false } = {}) {
 
   function tick(time) {
     frame = seen && !document.hidden ? requestAnimationFrame(tick) : 0;
-    draw(time / 1000);
+    if (!slow || turn++ % 2) draw(time / 1000);
   }
   function resize() {
     width = svg.clientWidth;
